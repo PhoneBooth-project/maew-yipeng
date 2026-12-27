@@ -1,70 +1,26 @@
 import { describe, expect, test } from "bun:test";
 import { BoxGeometry, Float32BufferAttribute, Matrix4, PerspectiveCamera, Scene } from "three";
-import { createBuildings } from "./buildings.js";
-import { createCitySkin } from "./city.js";
+import { createCitySkin, greenery, mitres } from "./city.js";
 
-const squareBuildings = () => ({
-  n: 1,
-  start: new Uint32Array([0, 4]),
-  xz: new Float32Array([-5, -5, 5, -5, 5, 5, -5, 5]),
-  height: new Float32Array([8]),
-  flag: new Uint8Array([0]),
-});
-
-const templeBuilding = () => ({ ...squareBuildings(), flag: new Uint8Array([1]) });
-
-describe("city building skin", () => {
-  test("walls follow terrain and details use real geometry", () => {
-    const layer = createBuildings(squareBuildings(), new Scene(), { groundAt: (x) => x * 0.1 });
-    layer.more(100);
-    expect(layer.visible).toBe(1);
-    const tile = layer.group.children[0];
-    expect(tile.getObjectByName("DETAIL_SHOPS")).toBeUndefined();
-    const camera = new PerspectiveCamera(); camera.position.set(0, 2, 0); layer.update(camera, 500); layer.more(100);
-    expect(tile.getObjectByName("DETAIL_SHOPS")).toBeTruthy();
-    const ys = Array.from(tile.children[0].geometry.attributes.position.array).filter((_, i) => i % 3 === 1);
-    expect(Math.min(...ys)).toBeCloseTo(-0.5, 5);
-    expect(Math.max(...ys)).toBeGreaterThan(10);
-    camera.position.set(5000, 2, 5000); layer.update(camera, 1000);
-    expect(tile.getObjectByName("DETAIL_SHOPS")).toBeUndefined();
-    camera.position.set(0, 2, 0); layer.update(camera, 1500); layer.more(100);
-    expect(tile.getObjectByName("DETAIL_SHOPS")).toBeTruthy();
+describe("streets outside the old town", () => {
+  test("the pieces of a street meet in every bend: both sides share their corners", () => {
+    const p = [[0, 0], [10, 0], [18, 6], [18, 20]], sides = mitres(p, 3);
+    expect(sides.length).toBe(4); expect(sides[0]).toEqual([-0, 3]); expect(Math.hypot(...sides[1])).toBeGreaterThan(3); expect(Math.hypot(...sides[1])).toBeLessThan(3.6);
+    // A hairpin does not send its corner to the other end of the city.
+    expect(Math.hypot(...mitres([[0, 0], [10, 0], [0, .5]], 3)[1])).toBeLessThan(6.8);
+    const skin = createCitySkin({ roads: [{ k: "residential", one: false, lanes: 2, p }], trees: [] }, new Scene()), at = skin.roads.children[0].geometry.attributes.position;
+    for (let k = 0; k < 2; k++) for (const [a, b] of [[2, 1], [3, 0]]) for (const c of [0, 2]) expect(at.array[3 * (4 * k + a) + c]).toBeCloseTo(at.array[3 * (4 * k + 4 + b) + c], 4);
   });
-
-  test("from kilometres away only the biggest houses of a square are drawn", () => {
-    const n = 10, xz = [], height = [];
-    for (let i = 0; i < n; i++) { const x = i * 30 - 150, half = 3 + i % 5; xz.push(x - half, -half, x + half, -half, x + half, half, x - half, half); height.push(3 + i); }
-    const layer = createBuildings({ n, start: Uint32Array.from({ length: n + 1 }, (_, i) => 4 * i), xz: new Float32Array(xz), height: new Float32Array(height), flag: new Uint8Array(n) }, new Scene());
-    layer.more(100);
-    const camera = new PerspectiveCamera(), bodies = layer.group.children.map((tile) => tile.children[0].geometry);
-    const drawn = () => bodies.map((g) => Math.min(g.index.count, g.drawRange.count));
-    camera.position.set(0, 2, 0); layer.update(camera, 500);
-    expect(drawn()).toEqual(bodies.map((g) => g.index.count));
-    camera.position.set(7000, 700, 0); layer.update(camera, 900);
-    for (const g of bodies) {
-      expect(g.drawRange.count).toBeLessThan(g.index.count * 0.7);
-      const top = (from, to) => { let y = 0; for (let i = from; i < to; i++) y = Math.max(y, g.attributes.position.getY(g.index.getX(i))); return y; };
-      expect(top(0, g.drawRange.count)).toBeGreaterThan(top(g.drawRange.count, g.index.count));
-    }
+  test("they stop at its border, and are as wide as they were measured", () => {
+    const skin = createCitySkin({ roads: [{ k: "residential", one: false, lanes: 2, w: 4, p: [[-60, 0], [60, 0]] }], trees: [] }, new Scene(), { town: [-20, -20, 20, 20] }), xs = [], zs = [];
+    for (const m of skin.roads.children) for (let i = 0; i < m.geometry.attributes.position.count; i++) { xs.push(m.geometry.attributes.position.getX(i)); zs.push(m.geometry.attributes.position.getZ(i)); }
+    expect(xs.every((x) => Math.abs(x) >= 19.99)).toBeTrue(); expect(Math.max(...zs)).toBeCloseTo(2, 5); expect(skin.lanes.children.length).toBe(0);
   });
-
-  test("cut rectangles remove city footprints", () => {
-    const layer = createBuildings(squareBuildings(), new Scene(), { cuts: [[-6, -6, 6, 6]] });
-    expect(layer.pending).toBe(0);
-    expect(layer.visible).toBe(0);
-  });
-
-  test("temples use colored tiers and glowing eaves while the far-window shader preserves fog", () => {
-    const layer = createBuildings(templeBuilding(), new Scene()); layer.more(100);
-    const tile = layer.group.children[0], body = tile.children[0];
-    expect(tile.getObjectByName("TEMPLE_GLOW_EAVES")).toBeTruthy();
-    const colors = body.geometry.attributes.color.array;
-    const unique = new Set(); for (let i = 0; i < colors.length; i += 3) unique.add(`${colors[i].toFixed(2)},${colors[i + 1].toFixed(2)},${colors[i + 2].toFixed(2)}`);
-    expect(unique.size).toBeGreaterThan(4);
-    const shader = { vertexShader: "#include <common>\n#include <begin_vertex>\n#include <fog_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n#include <fog_fragment>" };
-    body.material.onBeforeCompile(shader);
-    expect(shader.fragmentShader).toContain("totalEmissiveRadiance");
-    expect(shader.fragmentShader).toContain("#include <fog_fragment>");
+  test("trees grow where it is green today", () => {
+    const file = new Uint8Array(384 * 192); for (let j = 192; j < 200; j++) for (let i = 96; i < 100; i++) file[j * 192 + i] = 0xff;
+    const green = greenery(file.buffer); expect(green(30, 30)).toBe(1); expect(green(-30, 30)).toBe(0); expect(green(9000, 0)).toBe(0);
+    const buildings = { n: 0, start: new Uint32Array([0]), xz: new Float32Array(0) }, skin = createCitySkin({ roads: [], trees: [], water: [], box: [-300, -300, 300, 300] }, new Scene(), { buildings, green });
+    expect(skin.trees.extra).toBeGreaterThan(40); for (const [x, z] of skin.trees.spots) { expect(x).toBeGreaterThan(-12); expect(x).toBeLessThan(172); expect(z).toBeGreaterThan(-12); }
   });
 });
 

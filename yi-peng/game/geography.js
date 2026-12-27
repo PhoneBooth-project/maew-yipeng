@@ -2,6 +2,17 @@
 export function cityRect({at: [x, z], cut: [l, b, r, t]}) {
   return [x + l, z - t, x + r, z - b]
 }
+// What the modelled places keep for themselves. `cuts`: the ground there is theirs. `own`: only their things stand there, on the ground
+// of the town. `busy`: the middle of a street full of stalls, where the town puts neither posts nor trees.
+export function reserved(places) {
+  const cuts=[],own=[],busy=[]
+  for(const p of places) {
+    if(p.own) own.push(...p.own.map(cut=>cityRect({at:p.at,cut})))
+    else cuts.push(cityRect(p))
+    if(p.busy) busy.push({line:p.busy,half:p.busy_width})
+  }
+  return {cuts,own,busy}
+}
 export const contains = ([l, n, r, s], x, z) => x >= l && z >= n && x <= r && z <= s
 export const clamp = (v, a, b) => Math.max(a, Math.min(v, b))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -52,6 +63,8 @@ export function shoreline(poly) {
 
 const roadWidths={motorway:13,trunk:12,primary:10,secondary:8,tertiary:7,residential:5.8,unclassified:5.8,service:4}
 export function roadWidth(road) {
+  // Small streets were measured, see city/tools/clear-streets.py.
+  if(road.w)return road.w
   return Math.max(3.2,(road.lanes||(road.one?1:2))*3,roadWidths[road.k?.replace('_link','')]||5)
 }
 function gridIndex() {
@@ -93,9 +106,11 @@ export function indexStreets(routes){
   return {onRoad,nearbyStreets}
 }
 
-export function geography(city, coast, hill, cuts) {
+export function geography(city, coast, hill, {cuts=[],own=[],busy=[]}={}) {
   const shore = shoreline(coast.land), water = gridIndex(), streets=indexStreets(city.roads)
-  const insideCut = (x,z) => cuts.some(rect=>contains(rect,x,z))
+  const ownFloor = (x,z) => cuts.some(rect=>contains(rect,x,z))
+  const insideCut = (x,z) => ownFloor(x,z) || own.some(rect=>contains(rect,x,z))
+  const crowded = (x,z) => insideCut(x,z) || busy.some(({line,half})=>line.some((a,i)=>i&&sqDist(x,z,line[i-1],a)<half*half))
   for (const w of city.water) {
     const xs=w.map(p=>p[0]), zs=w.map(p=>p[1])
     water.add(w,Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
@@ -124,5 +139,5 @@ export function geography(city, coast, hill, cuts) {
     }
     return null
   }
-  return {...streets,groundAt, insideCut, isWater, wet, cuts, shore, proximity, hill}
+  return {...streets,groundAt, insideCut, ownFloor, crowded, isWater, wet, cuts, shore, proximity, hill}
 }

@@ -1,0 +1,45 @@
+{
+ "zone": "kings",
+ "at_city": [
+  153,
+  -214
+ ],
+ "ground": 0.0,
+ "cut": [
+  -91,
+  -42.5,
+  46.5,
+  44
+ ],
+ "triangles": 159054,
+ "meshes": 22,
+ "draws": 43,
+ "objects": 326,
+ "box": [
+  [
+   -91.0,
+   -43.0,
+   -0.1
+  ],
+  [
+   46.5,
+   44.0,
+   18.2
+  ]
+ ],
+ "marks": [
+  "FX_incense",
+  "LAMP_hall_north",
+  "LAMP_hall_south",
+  "LAMP_kings_north",
+  "LAMP_kings_south",
+  "LAMP_porch",
+  "LAMP_way",
+  "LAMP_wing_north",
+  "LAMP_wing_south",
+  "RIDE_1",
+  "SPAWN"
+ ],
+ "broken": [],
+ "glb_mb": 5.28
+}

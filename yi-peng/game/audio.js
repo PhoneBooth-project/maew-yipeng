@@ -332,13 +332,33 @@ function circle(context, [name, seconds, model]) {
   return buffer;
 }
 
+// The roar of a jet: broad noise, more of it below, that boils slowly and never repeats within earshot.
+function roar(out, noise, name, rate) {
+  const low = band(95, 120, rate), middle = band(430, 520, rate), high = band(2300, 2600, rate), long = out.length;
+  for (let i = 0; i < long; i++) {
+    const turn = TAU * i / long, white = noise();
+    out[i] = (1.9 * low(white) + .8 * middle(white) + .16 * high(white)) * (.86 + .08 * Math.sin(turn * 5) + .06 * Math.sin(turn * 17 + 1));
+  }
+  const seam = Math.round(rate * .25);
+  for (let i = 0; i < seam; i++) { const k = i / seam; out[i] = out[i] * k + out[long - seam + i] * (1 - k); }
+}
+const ROAR = ["roar", 5.2, roar];
+// How loud an aircraft is from `far` metres, how much of its high sounds arrives, and how its pitch shifts when it comes closer by `closing` metres a second.
+export function heard({ thrust, far, closing = 0, kind = "jet" }) {
+  const power = Math.pow(Math.max(0, thrust), 1.25), size = kind === "jet" ? .5 : .24;
+  return { loud: size * power * Math.pow(100 / (100 + far), 1.12), cut: 240 + 5200 * Math.exp(-far / 850) * (.35 + .65 * thrust), pitch: Math.min(1.35, Math.max(.75, 343 / (343 - Math.min(250, closing)))) };
+}
+
 // How an engine turns: how often its cylinders fire in a second, standing, and from gear to gear.
 export const ENGINES = {
   car: { idle: 27, high: 108, gears: [7, 12.5, 18.5, 26], cut: 460, rough: .12 },
   songthaew: { idle: 23, high: 86, gears: [6, 10.5, 15.5, 21], cut: 380, rough: .3 },
   truck: { idle: 18, high: 62, gears: [4, 7.5, 11.5, 18], cut: 300, rough: .36 },
   bus: { idle: 18, high: 60, gears: [4, 7.5, 11.5, 17], cut: 290, rough: .34 },
+  scooter: { idle: 24, high: 116, gears: [6, 11.5, 20], cut: 880, rough: .42 },
   tuktuk: { idle: 21, high: 92, gears: [5.5, 10.5, 18], cut: 640, rough: .62 },
+  // Four cylinders and a propeller on one shaft: no gears, only the hand on the throttle.
+  plane: { idle: 26, high: 88, gears: [70], cut: 520, rough: .2 },
 };
 export function revs(kind, speed, gas) {
   const { idle, high, gears } = ENGINES[kind], v = Math.abs(speed);
@@ -820,19 +840,48 @@ class YiPengAudio {
     // A boat has no engine: the river is heard, louder the faster it goes.
     if (car.kind === "boat") { to(m.out, 0, .1); to(m.loops.squeal, 0, .05); to(m.loops.flame, 0, .1); to(m.loops.lap, .02 + Math.min(.075, Math.abs(car.speed) * .016), .4); return; }
     to(m.loops.lap, 0, .3);
-    const { kind, speed, gas = 0, slide = 0, lamps = 0, air = false } = car, { cut, rough } = ENGINES[kind];
+    const { kind, speed, gas = 0, slide = 0, lamps = 0, air = false, thrust = 0 } = car, { cut, rough, idle, high } = ENGINES[kind], plane = kind === "plane";
     // In the air the engine rests, and the flames are heard.
-    const f = revs(kind, air ? 0 : speed, gas), work = Math.abs(gas);
+    const f = plane ? idle + (high - idle) * thrust : revs(kind, air ? 0 : speed, gas), work = plane ? thrust : Math.abs(gas);
     to(m.voice[0].frequency, f, .07); to(m.voice[1].frequency, f * .502, .07); to(m.putt, f / 2, .07);
     to(m.tone, cut + f * 5 + work * 420, .09); to(m.depth, rough * .55, .1);
-    to(m.out, (air ? .018 : .05 + .045 * work) * (kind === "tuktuk" ? .85 : 1), .12);
+    to(m.out, (air && !plane ? .018 : .05 + .045 * work) * (kind === "tuktuk" ? .85 : 1), .12);
     to(m.loops.squeal, Math.min(.075, Math.max(0, slide - 2.6) * .022), .05);
     to(m.loops.flame, lamps * lamps * (air ? .085 : .05), .14);
   }
 
+  // The aircraft that are heard: [{kind, thrust, far, closing, side}], side from -1 left to 1 right. The two loudest have a voice each. Once a picture.
+  aircraft(list) {
+    if (!this.started || !list.length && !this.wings) return;
+    const { context } = this, now = context.currentTime;
+    if (!this.wings) {
+      const buffer = circle(context, ROAR);
+      this.wings = [0, 1].map((n) => {
+        const out = context.createGain(), pan = context.createStereoPanner(), tone = context.createBiquadFilter(), source = context.createBufferSource();
+        out.gain.value = 0; tone.type = "lowpass"; tone.Q.value = .3; source.buffer = buffer; source.loop = true;
+        source.connect(tone).connect(out).connect(pan); pan.connect(this.band.seats[2]); source.start(now, n * 1.9);
+        const whine = [1, 1.52].map(() => { const o = context.createOscillator(), g = context.createGain(); o.type = "triangle"; g.gain.value = 0; o.connect(g).connect(pan); o.start(); return { frequency: o.frequency, gain: g.gain }; });
+        const buzz = context.createOscillator(), low = context.createBiquadFilter(), hum = context.createGain();
+        buzz.type = "sawtooth"; low.type = "lowpass"; low.frequency.value = 420; hum.gain.value = 0; buzz.connect(low).connect(hum).connect(pan); buzz.start();
+        return { out: out.gain, pan: pan.pan, tone: tone.frequency, rate: source.playbackRate, whine, buzz: buzz.frequency, hum: hum.gain };
+      });
+    }
+    const to = (parameter, value, tau) => parameter.setTargetAtTime(value, now, tau);
+    const best = list.map(p => ({ ...p, ...heard(p) })).filter(p => p.loud > .0012).sort((a, b) => b.loud - a.loud);
+    this.wings.forEach((w, i) => {
+      const p = best[i];
+      if (!p) { to(w.out, 0, .25); to(w.hum, 0, .25); for (const h of w.whine) to(h.gain, 0, .25); return; }
+      const jet = p.kind === "jet", near = Math.exp(-p.far / 420);
+      to(w.out, Math.min(.42, p.loud * (jet ? 1 : .5)), .14); to(w.tone, p.cut, .2); to(w.rate, p.pitch, .14); to(w.pan, (p.side ?? 0) * .7, .14);
+      // The fan sings, and only close by one hears it. A propeller hums far across the fields.
+      w.whine.forEach((h, k) => { to(h.frequency, (780 + 1500 * p.thrust) * [1, 1.52][k] * p.pitch, .14); to(h.gain, jet ? p.loud * near * [.05, .03][k] : 0, .14); });
+      to(w.buzz, (78 + 26 * Math.min(1, p.thrust * 1.6)) * p.pitch, .14); to(w.hum, jet ? 0 : Math.min(.2, p.loud * 1.1), .14);
+    });
+  }
+
   honk(kind = "car") {
     if (!this.started || !this.enabled) return;
-    const now = this.context.currentTime, pitch = { car: 1, songthaew: .88, truck: .6, bus: .66, tuktuk: 1.5 }[kind] ?? 1;
+    const now = this.context.currentTime, pitch = { car: 1, songthaew: .88, truck: .6, bus: .66, tuktuk: 1.5, scooter: 1.32 }[kind] ?? 1;
     if (now - (this.honked ?? -9) < .32) return;
     this.honked = now;
     if (kind === "boat") return void this.band.play("bell", 3, now, .16, 2);

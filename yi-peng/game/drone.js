@@ -79,6 +79,8 @@ export function skyline(collision,geo,trees){
       const {box}=item
       if(ground+item.height>high&&x>=box.minX&&x<=box.maxX&&z>=box.minZ&&z<=box.maxZ&&pointInPolygon(x,z,item.polygon))high=ground+item.height
     }
+    // Roofs over a place where one can walk.
+    for(const {box:[a,b,c,d],height,polygon} of collision.roofs??[])if(ground+height>high&&x>=a&&x<=c&&z>=b&&z<=d&&pointInPolygon(x,z,polygon))high=ground+height
     high=Math.max(high,trees?.over(x,z,y)??high)
     if(geo.insideCut(x,z)){
       const hit=collision._raycast(from.set(x,y+45,z),down,y+200,collision.nearbyColliders(x,z,.3))

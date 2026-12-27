@@ -1,6 +1,7 @@
 import {albumView} from './album.js'
-import {droneMark,kittenMark,lanternMark} from './minimap.js'
+import {cityMap} from './citymap.js'
 import {sweep,thumbPad} from './pads.js'
+import {guideView} from './guide-panel.js'
 const $=id=>document.getElementById(id)
 function element(tag,parent,text='',cls=''){
   const el=document.createElement(tag)
@@ -16,7 +17,7 @@ function button(parent,title,action){
 }
 // On a site without a game server nobody else can be met: there no button leads to them. pages.py sets the mark.
 const alone=globalThis.document?.documentElement?.dataset?.alone!==undefined,here=name=>!alone||name!=='friends'
-const toolsOrder=['map','who','drone','tuktuk','friends','album','photo','time','sound','help'].filter(here),ROLES=['cat','sai','sri','drone','tuktuk']
+const toolsOrder=['guide','map','who','drone','tuktuk','friends','album','photo','time','sound','help'].filter(here),ROLES=['cat','sai','sri','drone','tuktuk']
 const paths={
   move:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   use:'M3 6h14l4 6v5H3zM3 12h18M16 6v6M9 17a2 2 0 1 1-4 0M19 17a2 2 0 1 1-4 0',
@@ -30,6 +31,7 @@ const paths={
   mute:'M3 9h4l5-4v14l-5-4H3zM16 9l6 6M16 15l6-6',
   drone:'M6 6l4 4M18 6l-4 4M6 18l4-4M18 18l-4-4M10 10h4v4h-4zM8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1M12 17v.1',
+  guide:'M12 21.5s-6.8-6.4-6.8-11.7a6.8 6.8 0 1 1 13.6 0c0 5.3-6.8 11.7-6.8 11.7M8.8 10.2l2.4 2.4 4.2-4.8',
   tuktuk:'M3 17.5V9.5h9l5.5 5h3.5v3M3 9.5q4.5-2.5 9 0M9 17.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 17.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M9 17.5h7M5.5 7V3.5M9.5 7V2',
   wheel:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 1 1 5.2 0M2.4 10.4h7.4M14.2 10.4h7.4M12 14.6v7.2',
   horn:'M3 10v4h4l8 4V6l-8 4zM18 9q2 3 0 6M20.5 6.5q4 5.5 0 11',
@@ -54,54 +56,6 @@ function icon(b,name,title,caption=''){
   b.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
   if(caption)element('small',b,caption)
 }
-// The whole city. The upper layer is alive: every car of the game, the kitten and its drone, where they are now.
-function mapView(parent,city,places,words,live){
-  const box=element('div',parent,'','mapbox'),map=element('canvas',box,'','map'),over=element('canvas',box,'','map live')
-  map.width=over.width=1296;map.height=over.height=800
-  const g=map.getContext('2d'),k=.101
-  const X=x=>Math.round((x+7200)*k),Z=z=>Math.round((z+2900)*k)
-  g.fillStyle='#18283a';g.fillRect(0,0,map.width,map.height)
-  function path(points){
-    g.moveTo(X(points[0][0]),Z(points[0][1]))
-    for(const [x,z] of points) g.lineTo(X(x),Z(z))
-  }
-  g.fillStyle='#154b57'
-  for(const w of city.water){g.beginPath();path(w);g.fill()}
-  for(const big of [false,true]){
-    g.beginPath()
-    for(const road of city.roads) if(/primary|secondary|trunk|motorway/.test(road.k)===big) path(road.p)
-    g.lineWidth=big?2.15:.85;g.strokeStyle=big?'#b49078':'#55707a';g.stroke()
-  }
-  const offsets={ping:[32,8],thaphae:[35,-36],street:[-10,-80],chediluang:[-70,76],doisuthep:[25,58],sea:[28,-16]}
-  g.lineJoin='round'
-  for(const p of places){
-    const [x,z]=p.at,[u,v]=offsets[p.id]
-    const tx=X(x)+u,tz=Z(z)+v
-    g.beginPath();g.moveTo(X(x),Z(z));g.lineTo(tx,tz)
-    g.strokeStyle='#ffc78c';g.lineWidth=2;g.stroke()
-    g.textAlign=u<0?'right':'left'
-    const name=words.places[p.id]
-    g.font='27px Kanit'
-    g.lineWidth=8;g.strokeStyle='#142336';g.strokeText(name,tx,tz)
-    g.fillStyle=p.root?'#ffe6b5':'#9ba8ab';g.fillText(name,tx,tz)
-    lanternMark(g,X(x),Z(z),11,p.root&&p.count<5)
-  }
-  const top=over.getContext('2d')
-  return ()=>{
-    const {cars,fleet,count,kitten,drone}=live()
-    top.clearRect(0,0,over.width,over.height)
-    for(const red of [false,true]){
-      top.fillStyle=red?'#ff6a55':'#ffeec4'
-      for(let i=0;i<count;i++)if(cars.ON[i]&&(fleet[i].kind==='songthaew')===red)top.fillRect((cars.X[i]+7200)*k-1,(cars.Z[i]+2900)*k-1,2,2)
-    }
-    const mark=(draw,{x,z,yaw},size)=>{
-      top.save();top.translate(X(x),Z(z));top.rotate(Math.PI-yaw);draw(top,size);top.restore()
-    }
-    mark(kittenMark,kitten,17)
-    if(drone)mark(droneMark,drone,14)
-  }
-}
-
 // The published labels separate each action and its shortcut by two spaces.
 // The action itself can contain a space, as in the ride/dismount control.
 export function controlLabels(words,book,touch){
@@ -115,8 +69,10 @@ export function panels(words,places,city,kitten,actions,book){
   document.body.classList.toggle('touch',touchscreen)
   const labels={...controlLabels(words,book,touchscreen),...touchscreen?words.touch:{}}
   const panel=$('panel'),tools=$('tools'),buttons={}
-  let redraw=null,drawnAt=0
+  let atlas=null
   function close(){if(panel.open)panel.close()}
+  // The browser tells of it a moment later: by then the map may be open again.
+  panel.addEventListener('close',()=>{if(!panel.open||panel.dataset.page!=='map')atlas?.close()})
   function open(name,title){
     if(panel.open && panel.dataset.page===name){close();return false}
     close()
@@ -130,7 +86,7 @@ export function panels(words,places,city,kitten,actions,book){
     return true
   }
   function credit(){element('small',panel,words.credit,'credit')}
-  const cards=albumView(places,words,book,{panel,open,button,element,icon})
+  const cards=albumView(places,words,book,{panel,open,button,element,icon}),guided=guideView(words,()=>actions.guide(),{panel,open,close,button,element,icon},touchscreen,$('caption'))
   function help(){
     if(!open('help',labels.help))return
     const grid=element('div',panel,'',touchscreen?'keys gestures':'keys')
@@ -157,12 +113,11 @@ export function panels(words,places,city,kitten,actions,book){
   }
   // Who else is walking in the city tonight.
   function friends(){if(!alone&&open('online',words.online.title))actions.online.page(panel)}
+  // The city as a map for the pocket: citymap.js. It is made when somebody asks for it the first time.
   function map(){
-    if(!open('map',labels.map))return
-    redraw=mapView(panel,city,places,words,actions.live);redraw()
-    const list=element('div',panel,'','places')
-    for(const p of places)element('div',list,words.places[p.id]+'  ·  '+(p.root?p.count+' / 5':words.coming))
-    credit()
+    if(!open('map',words.map.title))return
+    atlas??=cityMap({...actions.atlas,places,words,actions,credit:words.credit})
+    atlas.open(panel)
   }
   function ride(origin){
     if(!open('ride',words.ride_where))return
@@ -172,8 +127,10 @@ export function panels(words,places,city,kitten,actions,book){
       element('small',b,p.root?p.count+' / 5':words.coming)
     }
   }
+  // On a phone the guide waits under the small map, where its directions appear later.
+  icon($('take'),'guide',labels.guide);element('b',$('take'),words.guide.go);$('take').onclick=()=>actions.key('guide')
   // On a phone the small map opens the big one, and a row of faces says who is played, the drone among them.
-  for(const name of touchscreen?toolsOrder.filter(name=>!['map','who','drone','tuktuk'].includes(name)):toolsOrder){
+  for(const name of touchscreen?toolsOrder.filter(name=>!['guide','map','who','drone','tuktuk'].includes(name)):toolsOrder){
     const b=button(tools,'',()=>actions.key(name))
     icon(b,name,labels[name])
     // While the game has the mouse, the pictures show their keys.
@@ -266,7 +223,7 @@ export function panels(words,places,city,kitten,actions,book){
   // of the tuk-tuk go up and down like the drone.
   function wheel(kind){
     if(!changed('wheel',kind))return
-    const {classList}=document.body,floats=kind==='tuktuk'
+    const {classList}=document.body,floats=kind==='tuktuk'||kind==='plane'
     classList.toggle('driving',Boolean(kind));classList.toggle('floating',floats);classList.toggle('sailing',kind==='boat')
     if(!touchscreen)return
     icon($('stick').firstElementChild,kind?'wheel':'paw',labels.move)
@@ -275,11 +232,11 @@ export function panels(words,places,city,kitten,actions,book){
     if(!kind)element('small',$('jump'),words.caps.up,'up')
     icon($('call'),kind?'horn':'call',labels.call,kind?kind==='boat'?words.caps.bell:words.caps.horn:words.caps.call)
   }
-  function tick(now){
-    if(!panel.open||panel.dataset.page!=='map'||!redraw||now-drawnAt<100)return
-    drawnAt=now;redraw()
-  }
+  // The map draws itself as long as the page shows pictures. This is for a page that is told when to draw.
+  function tick(now){if(panel.open&&panel.dataset.page==='map')atlas?.draw(now)}
   $('mini').onclick=()=>actions.key('map')
   $('mini').setAttribute('aria-label',labels.map)
-  return {map,help,friends,close,ride,photo,prompt,crew,setAudio,touch,hints,cards,fly,wheel,tick,album:cards.album,get open(){return panel.open}}
+  return {guide:guided,map,help,friends,close,ride,photo,prompt,crew,setAudio,touch,hints,cards,fly,wheel,tick,album:cards.album,get open(){return panel.open},
+    // The map hides the town: nothing behind it has to be drawn.
+    get covers(){return panel.open&&panel.dataset.page==='map'},get atlas(){return atlas}}
 }

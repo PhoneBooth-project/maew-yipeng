@@ -17,7 +17,7 @@ export async function ground(place){
   const data=await Bun.file(new URL('../'+glb,import.meta.url)).arrayBuffer()
   const {scene}=await loader.parseAsync(data,'')
   scene.position.set(at[0],ground,at[1])
-  const collision=new CollisionWorld({insideCut:()=>true}).addScene(scene)
+  const collision=new CollisionWorld({insideCut:()=>true,ownFloor:()=>!world[place].own}).addScene(scene)
   const mark=name=>scene.getObjectByName(name).getWorldPosition(scene.position.clone())
   const forward=scene.getObjectByName('RIDE_1').getWorldDirection(scene.position.clone())
   return {collision,spawn:mark('SPAWN'),stop:mark('RIDE_1'),forward}

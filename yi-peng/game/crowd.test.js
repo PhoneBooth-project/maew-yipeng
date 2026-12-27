@@ -25,7 +25,7 @@ function setup(){
   const vehicle=new T.Mesh(new T.BoxGeometry(2,2,4),new T.MeshStandardMaterial())
   const traffic={rideTruck:{children:[vehicle]},meshes:{car:vehicle,truck:vehicle,bus:vehicle}}
   const value=crowd({scene,camera,kitten,people,traffic,layer,words:{emotes:['สวัสดีจ้า']}})
-  return {scene,layer,value}
+  return {scene,layer,value,traffic}
 }
 
 const player=(id,x=0,extra={})=>({id,name:'แหมว '+id,coat:id%8,x,y:0,z:0,yaw:0,speed:1.6,clip:1,who:0,ride:0,drone:null,emote:null,...extra})
@@ -55,6 +55,16 @@ describe('online crowd',()=>{
     expect(value.size).toBe(18)
     expect(value.near).toHaveLength(18)
     expect(scene.children.filter(o=>o.name.startsWith('CROWD_'))).toHaveLength(18)
+    value.dispose()
+  })
+
+  test('a tuk-tuk, a boat and the small aircraft are seen as what they are, and an unknown ride as somebody on foot',async()=>{
+    const {scene,value,traffic}=setup();traffic.tuktuk=new T.Mesh(new T.BoxGeometry(1,1,3));traffic.boat=new T.Mesh(new T.BoxGeometry(3,1,14))
+    value.update(1/60,[player(1,10,{ride:5}),player(2,20,{ride:6}),player(3,30,{ride:8}),player(4,40,{ride:99})]);await value.ready
+    const of=id=>scene.getObjectByName('CROWD_'+id).getObjectByName('CROWD_vehicle')
+    expect(of(1).geometry).toBe(traffic.tuktuk.geometry);expect(of(2).geometry).toBe(traffic.boat.geometry);expect(of(4)).toBeUndefined()
+    const {geometry,position}=of(3);geometry.computeBoundingBox();const {min,max}=geometry.boundingBox
+    expect(max.x-min.x).toBeCloseTo(11,0);expect(max.z-min.z).toBeGreaterThan(8);expect(geometry.attributes.color.count).toBe(geometry.attributes.position.count);expect(position.y).toBeLessThan(-2)
     value.dispose()
   })
 

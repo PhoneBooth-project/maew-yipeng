@@ -1,0 +1,424 @@
+{
+ "about": "Lanna temple family for the old town. Metres, origin in the middle of the footprint on the ground; Blender axes here (front to -Y, Z up), in the GLB Y is up and the front looks to +Z. walls = width and length of the walls without eaves and stairs; door = its middle (x, y) on the wall; box = lowest and highest corner.",
+ "bytes": 3056548,
+ "triangles": 71063,
+ "models": {
+  "VIHARN_L": {
+   "width": 14.5,
+   "length": 27.94,
+   "height": 14.42,
+   "box": [ [  -7.25,  -14.15,  0.0 ], [  7.25,  13.78,  14.42 ]
+   ],
+   "triangles": 8941,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 10.0, 21.2
+   ],
+   "door": [ 0, -8.3
+   ],
+   "door_size": [ 1.6, 2.9
+   ],
+   "eaves": 4.1,
+   "storeys": 1
+  },
+  "VIHARN_L_FAR": {
+   "width": 14.66,
+   "length": 27.51,
+   "height": 14.52,
+   "box": [ [  -7.33,  -13.85,  0.0 ], [  7.33,  13.66,  14.52 ]
+   ],
+   "triangles": 316,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "VIHARN_M": {
+   "width": 11.49,
+   "length": 20.17,
+   "height": 11.92,
+   "box": [ [  -5.74,  -10.22,  0.0 ], [  5.74,  9.95,  11.92 ]
+   ],
+   "triangles": 6973,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 7.6, 14.7
+   ],
+   "door": [ 0, -5.6
+   ],
+   "door_size": [ 1.45, 2.5
+   ],
+   "side_door": [ 3.8, 4.6
+   ],
+   "eaves": 3.75,
+   "storeys": 1
+  },
+  "VIHARN_M_FAR": {
+   "width": 11.65,
+   "length": 19.77,
+   "height": 11.97,
+   "box": [ [  -5.83,  -9.91,  0.0 ], [  5.83,  9.86,  11.97 ]
+   ],
+   "triangles": 304,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "UBOSOT": {
+   "width": 8.55,
+   "length": 14.06,
+   "height": 9.97,
+   "box": [ [  -4.27,  -7.1,  0.0 ], [  4.27,  6.97,  9.97 ]
+   ],
+   "triangles": 5973,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 5.2, 11.4
+   ],
+   "door": [ 0, -5.3
+   ],
+   "door_size": [ 1.3, 2.5
+   ],
+   "eaves": 3.6,
+   "storeys": 1
+  },
+  "UBOSOT_FAR": {
+   "width": 8.69,
+   "length": 13.77,
+   "height": 10.07,
+   "box": [ [  -4.35,  -6.86,  0.0 ], [  4.35,  6.91,  10.07 ]
+   ],
+   "triangles": 232,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "TEAK_HALL": {
+   "width": 11.34,
+   "length": 18.11,
+   "height": 10.92,
+   "box": [ [  -5.67,  -9.13,  0.0 ], [  5.67,  8.98,  10.92 ]
+   ],
+   "triangles": 6440,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 7.9, 15.5
+   ],
+   "door": [ 0, -7.5
+   ],
+   "door_size": [ 1.5, 2.7
+   ],
+   "eaves": 3.1,
+   "storeys": 1
+  },
+  "TEAK_HALL_FAR": {
+   "width": 11.7,
+   "length": 17.77,
+   "height": 11.02,
+   "box": [ [  -5.85,  -8.86,  0.0 ], [  5.85,  8.91,  11.02 ]
+   ],
+   "triangles": 266,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "HO_TRAI": {
+   "width": 7.04,
+   "length": 10.06,
+   "height": 10.87,
+   "box": [ [  -3.52,  -5.11,  0.0 ], [  3.52,  4.95,  10.87 ]
+   ],
+   "triangles": 4467,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 4.5, 7.4
+   ],
+   "door": [ 0, -3.6
+   ],
+   "door_size": [ 1.0, 2.1
+   ],
+   "eaves": 5.55,
+   "storeys": 2
+  },
+  "HO_TRAI_FAR": {
+   "width": 7.19,
+   "length": 9.82,
+   "height": 10.92,
+   "box": [ [  -3.59,  -4.91,  0.0 ], [  3.59,  4.91,  10.92 ]
+   ],
+   "triangles": 221,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "SALA": {
+   "width": 9.27,
+   "length": 12.05,
+   "height": 6.12,
+   "box": [ [  -4.64,  -6.05,  0.0 ], [  4.64,  5.99,  6.12 ]
+   ],
+   "triangles": 2484,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 6.8, 9.8
+   ],
+   "door": [ 0, -4.9
+   ],
+   "open": true,
+   "eaves": 2.3,
+   "storeys": 1
+  },
+  "SALA_FAR": {
+   "width": 9.32,
+   "length": 12.02,
+   "height": 6.07,
+   "box": [ [  -4.66,  -6.01,  0.0 ], [  4.66,  6.01,  6.07 ]
+   ],
+   "triangles": 208,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "KUTI_L": {
+   "width": 11.99,
+   "length": 17.8,
+   "height": 7.55,
+   "box": [ [  -6.0,  -9.13,  0.0 ], [  6.0,  8.66,  7.55 ]
+   ],
+   "triangles": 1703,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 9.4, 15.0
+   ],
+   "door": [ 0, -7.5
+   ],
+   "door_size": [ 1.8, 2.2
+   ],
+   "eaves": 4.4,
+   "storeys": 2
+  },
+  "KUTI_L_FAR": {
+   "width": 11.6,
+   "length": 17.81,
+   "height": 7.54,
+   "box": [ [  -5.8,  -9.16,  0.0 ], [  5.8,  8.65,  7.54 ]
+   ],
+   "triangles": 143,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "KUTI_S": {
+   "width": 8.2,
+   "length": 9.78,
+   "height": 5.07,
+   "box": [ [  -4.1,  -4.89,  0.0 ], [  4.1,  4.88,  5.07 ]
+   ],
+   "triangles": 1783,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 5.8, 6.6
+   ],
+   "door": [ 0, -2.4
+   ],
+   "door_size": [ 1.1, 2.0
+   ],
+   "eaves": 2.0,
+   "storeys": 1
+  },
+  "KUTI_S_FAR": {
+   "width": 8.28,
+   "length": 9.92,
+   "height": 5.12,
+   "box": [ [  -4.14,  -4.96,  0.0 ], [  4.14,  4.96,  5.12 ]
+   ],
+   "triangles": 206,
+   "materials": [ "BODY"
+   ]
+  },
+  "BELL_TOWER": {
+   "width": 5.16,
+   "length": 5.16,
+   "height": 8.98,
+   "box": [ [  -2.58,  -2.58,  0.0 ], [  2.58,  2.58,  8.98 ]
+   ],
+   "triangles": 2467,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 3.0, 3.0
+   ],
+   "door": null,
+   "eaves": 5.5,
+   "storeys": 2,
+   "open": true
+  },
+  "BELL_TOWER_FAR": {
+   "width": 5.16,
+   "length": 5.16,
+   "height": 9.0,
+   "box": [ [  -2.58,  -2.58,  0.0 ], [  2.58,  2.58,  9.0 ]
+   ],
+   "triangles": 234,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "CHEDI_BELL": {
+   "width": 9.9,
+   "length": 9.9,
+   "height": 20.02,
+   "box": [ [  -4.95,  -4.95,  0.0 ], [  4.95,  4.95,  20.02 ]
+   ],
+   "triangles": 4940,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 9.2, 9.2
+   ],
+   "door": null
+  },
+  "CHEDI_BELL_FAR": {
+   "width": 9.8,
+   "length": 9.8,
+   "height": 19.98,
+   "box": [ [  -4.9,  -4.9,  0.0 ], [  4.9,  4.9,  19.98 ]
+   ],
+   "triangles": 298,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "CHEDI_GOLD": {
+   "width": 7.0,
+   "length": 7.0,
+   "height": 16.0,
+   "box": [ [  -3.5,  -3.5,  0.0 ], [  3.5,  3.5,  16.0 ]
+   ],
+   "triangles": 3932,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 6.6, 6.6
+   ],
+   "door": null
+  },
+  "CHEDI_GOLD_FAR": {
+   "width": 7.0,
+   "length": 7.0,
+   "height": 16.0,
+   "box": [ [  -3.5,  -3.5,  0.0 ], [  3.5,  3.5,  16.0 ]
+   ],
+   "triangles": 273,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "CHEDI_NICHES": {
+   "width": 9.0,
+   "length": 9.0,
+   "height": 17.0,
+   "box": [ [  -4.5,  -4.5,  0.0 ], [  4.5,  4.5,  17.0 ]
+   ],
+   "triangles": 5253,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 8.6, 8.6
+   ],
+   "door": null
+  },
+  "CHEDI_NICHES_FAR": {
+   "width": 9.0,
+   "length": 9.0,
+   "height": 17.01,
+   "box": [ [  -4.5,  -4.5,  0.0 ], [  4.5,  4.5,  17.01 ]
+   ],
+   "triangles": 264,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "CHEDI_BURMESE": {
+   "width": 9.0,
+   "length": 9.0,
+   "height": 15.0,
+   "box": [ [  -4.5,  -4.5,  0.0 ], [  4.5,  4.5,  15.0 ]
+   ],
+   "triangles": 4971,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 8.6, 8.6
+   ],
+   "door": null
+  },
+  "CHEDI_BURMESE_FAR": {
+   "width": 9.0,
+   "length": 9.0,
+   "height": 15.0,
+   "box": [ [  -4.5,  -4.5,  0.0 ], [  4.5,  4.5,  15.0 ]
+   ],
+   "triangles": 301,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "CHEDI_RUIN": {
+   "width": 7.96,
+   "length": 7.96,
+   "height": 8.92,
+   "box": [ [  -3.98,  -3.98,  0.0 ], [  3.97,  3.98,  8.92 ]
+   ],
+   "triangles": 2987,
+   "materials": [ "BODY"
+   ],
+   "walls": [ 7.8, 7.8
+   ],
+   "door": null
+  },
+  "CHEDI_RUIN_FAR": {
+   "width": 7.9,
+   "length": 7.91,
+   "height": 9.0,
+   "box": [ [  -3.95,  -3.95,  0.0 ], [  3.95,  3.96,  9.0 ]
+   ],
+   "triangles": 248,
+   "materials": [ "BODY"
+   ]
+  },
+  "GATE_KHONG": {
+   "width": 6.74,
+   "length": 2.66,
+   "height": 9.0,
+   "box": [ [  -3.37,  -1.33,  0.0 ], [  3.37,  1.33,  9.0 ]
+   ],
+   "triangles": 3740,
+   "materials": [ "BODY", "GOLD"
+   ],
+   "walls": [ 6.6, 2.2
+   ],
+   "clear": [ 3.4, 3.4
+   ],
+   "door": [ 0, 0
+   ],
+   "door_size": [ 3.4, 3.4
+   ]
+  },
+  "GATE_KHONG_FAR": {
+   "width": 6.74,
+   "length": 2.62,
+   "height": 9.0,
+   "box": [ [  -3.37,  -1.31,  0.0 ], [  3.37,  1.31,  9.0 ]
+   ],
+   "triangles": 317,
+   "materials": [ "BODY", "GOLD"
+   ]
+  },
+  "WALL": {
+   "width": 4.0,
+   "length": 0.54,
+   "height": 1.7,
+   "box": [ [  -2.0,  -0.27,  0.0 ], [  2.0,  0.27,  1.7 ]
+   ],
+   "triangles": 154,
+   "materials": [ "BODY"
+   ],
+   "walls": [ 4.0, 0.4
+   ],
+   "step": 4.0
+  },
+  "WALL_FAR": {
+   "width": 4.0,
+   "length": 0.51,
+   "height": 1.7,
+   "box": [ [  -2.0,  -0.25,  0.0 ], [  2.0,  0.25,  1.7 ]
+   ],
+   "triangles": 24,
+   "materials": [ "BODY"
+   ]
+  }
+ }
+}

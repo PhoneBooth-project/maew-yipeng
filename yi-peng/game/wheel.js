@@ -12,12 +12,13 @@ export const HANDLING={
   songthaew:{top:20,push:4.6,stop:9.5,base:3,lock:.54,grip:8},
   truck:{top:17,push:3,stop:8,base:4.3,lock:.52,grip:8},
   bus:{top:16,push:2.6,stop:7.5,base:5.9,lock:.52,grip:8},
+  scooter:{top:19,push:6,stop:8.5,base:1.25,lock:.62,grip:9},
   tuktuk:{top:17,push:5.2,stop:9.5,base:2.05,lock:.7,grip:7.5},
   // On the River Ping: slow to start, slower to stop, and it slides through every bend.
   boat:{top:8,push:.8,stop:1,base:10,lock:1,grip:.6},
 }
 export const RIVER=-1.4
-const BACK=5.5,HAND=6.5,LOOSE=1.5,FALL=9.81
+const BACK=5.5,HAND=6.5,LOOSE=1.5,FALL=9.81,CORNER=.34
 // In the air: metres a second up, down and by itself; forward; how much a wind-blown thing keeps of its way.
 export const AIR={up:4.6,down:4.2,sink:.35,top:19,push:4.2,drift:.9,turn:.95,ceiling:170}
 
@@ -28,8 +29,15 @@ export const AIR={up:4.6,down:4.2,sink:.35,top:19,push:4.2,drift:.9,turn:.95,cei
 //   water(x,z)     the height of the river there, or null: that is the floor of the boat
 export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
   const h=HANDLING[kind],[length,width]=DIMENSIONS[kind],radius=width/2,half=length/2
-  // Three circles along the body: nose, middle, tail. A boat is longer.
-  const boat=kind==='boat',rings=boat?[5.8,2.9,0,-2.9,-5.8]:[half-radius,0,radius-half],floor=boat?room.water:room.floor
+  // Circles along the body, close enough together that no corner of a house fits between them, and a small one in each of its own
+  // four corners: [how far forward, how far to the right, radius]. A boat is round at both ends.
+  const boat=kind==='boat',rings=[],floor=boat?room.water:room.floor
+  if(boat)for(const o of [5.8,2.9,0,-2.9,-5.8])rings.push([o,0,radius])
+  else{
+    const n=ceil((length-width)/(radius*1.2)),c=CORNER
+    for(let i=0;i<=n;i++)rings.push([(half-radius)*(1-2*i/n),0,radius])
+    for(const f of [1,-1])for(const r of [1,-1])rings.push([f*(half-c),r*(radius-c),c])
+  }
   let clock=0
   const car={kind,x,y,z,yaw,vx:sin(yaw)*speed,vz:cos(yaw)*speed,vy:0,steer:0,pitch:0,roll:0,way:0,lamps:0,air:false,height:0,free:true,slide:0,hit:0,wet:false}
   const ahead=()=>car.vx*sin(car.yaw)+car.vz*cos(car.yaw)
@@ -60,22 +68,34 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     v+=t*(gas>0?gas*AIR.push*max(0,1-v/AIR.top):gas*AIR.push);v-=sign(v)*min(abs(v),(.35+.004*v*v)*t)
     car.steer+=(turn-car.steer)*(1-exp(-t*3));go(max(v,-4),s);car.yaw=turned(car.yaw-car.steer*AIR.turn*t);v=ahead();s=beside()*exp(-t*AIR.drift);go(v,s)
   }
-  // Out of whatever it has run into: the push moves it and turns it, and takes the speed that led there.
-  function stand(){
+  // Out of whatever it has run into: the push moves it and turns it, and takes the speed that led there. Between two walls that takes
+  // more than one push. Gives back how far the last one was: what is left of a wall inside the car.
+  function push(){
     let px=0,pz=0,turn=0,most=0
-    for(const o of rings){
-      const a={x:car.x+sin(car.yaw)*o,y:car.y,z:car.z+cos(car.yaw)*o},b=room.aside(a,radius),dx=b.x-a.x,dz=b.z-a.z,far=hypot(dx,dz)
+    const a=sin(car.yaw),b=cos(car.yaw)
+    for(const [f,r,size] of rings){
+      const ox=a*f-b*r,oz=b*f+a*r,p={x:car.x+ox,y:car.y,z:car.z+oz},to=room.aside(p,size),dx=to.x-p.x,dz=to.z-p.z,far=hypot(dx,dz)
       if(far<1e-4)continue
       if(far>most)most=far
       if(abs(dx)>abs(px))px=dx
       if(abs(dz)>abs(pz))pz=dz
-      turn+=(dx*cos(car.yaw)-dz*sin(car.yaw))*o
+      turn+=dx*oz-dz*ox
     }
-    if(!most)return
+    if(!most)return 0
     car.x+=px;car.z+=pz;car.yaw=turned(car.yaw+clamp(turn/(half*half),-.06,.06))
     const n=hypot(px,pz)||1,into=(car.vx*px+car.vz*pz)/n
     const back=boat?1.05:1.22
     if(into<0){car.vx-=back*into*px/n;car.vz-=back*into*pz/n;car.hit=max(car.hit,-into)}
+    return most
+  }
+  // Somebody may take the wheel of a car that stands askew in a narrow lane: at first every push is right that makes it better.
+  let tight=Infinity
+  function stand(from){
+    let left=push()
+    for(let i=0;i<4&&left>.02;i++)left=push()
+    // Too narrow for it: it stays where it was, unless it stood no better there.
+    if(left>.12&&left>tight+.01){car.x=from.x;car.z=from.z;car.yaw=from.yaw;car.hit=max(car.hit,hypot(car.vx,car.vz)*.7);car.vx*=-.1;car.vz*=-.1}
+    else tight=left
   }
   function level(){
     const a=sin(car.yaw),b=cos(car.yaw),at=(f,r)=>room.floor(car.x+a*f-b*r,car.z+b*f+a*r,car.y+1.1)
@@ -106,7 +126,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     const n=max(1,ceil(dt*90),ceil(hypot(car.vx,car.vz)*dt/.33)),t=dt/n
     if(flies)car.lamps+=((up?1:car.air?(down?.25:.62):0)-car.lamps)*(1-exp(-dt*2.6))
     for(let i=0;i<n;i++){
-      const from={x:car.x,z:car.z,y:car.y}
+      const from={x:car.x,z:car.z,y:car.y,yaw:car.yaw}
       if(car.air)glide(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else if(boat)row(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else roll(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1),hand:hand&&!flies})
       car.x+=car.vx*t;car.z+=car.vz*t
       if(car.air){
@@ -114,7 +134,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
         if((room.top?.(car.x,car.z,car.y)??-Infinity)>car.y+.1){car.x=from.x;car.z=from.z;car.vx*=.2;car.vz*=.2;break}
         continue
       }
-      stand()
+      stand(from)
       const under=floor(car.x,car.z,car.y+1.1)
       // Water stops it at the edge, and so does a step higher than a kerb.
       if(under===null||under>from.y+.55){car.wet=under===null;car.hit=max(car.hit,car.wet?0:hypot(car.vx,car.vz)*.6);car.x=from.x;car.z=from.z;car.vx*=-.18;car.vz*=-.18;break}
@@ -139,7 +159,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     const nose=lift*Math.atan2((f.back??car.y)-(f.front??car.y),h.base),lean=lift*Math.atan2((f.left??car.y)-(f.right??car.y),radius*1.6)
     // It dips when it brakes and leans out of a bend; in the air it leans into it.
     car.pitch+=(clamp(nose,-.3,.3)+(car.air?v*.005-car.vy*.012:-clamp(gas,-1,1)*.02*(abs(v)<h.top*.9?1:0))-car.pitch)*calm
-    car.roll+=(clamp(lean,-.25,.25)+(car.air?car.steer*.24:-v*v/h.base*tan(car.steer)*.0042)-car.roll)*calm
+    car.roll+=(clamp(lean,-.25,.25)+(car.air?car.steer*.24:kind==='scooter'?clamp(v*v/h.base*tan(car.steer)/FALL,-.5,.5):-v*v/h.base*tan(car.steer)*.0042)-car.roll)*calm
     car.slide=car.air?0:abs(s)
     return car
   }

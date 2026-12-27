@@ -20,31 +20,46 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import {indexStreets,roadWidth as widthFor} from "./geography.js";
+import {outside} from "./oldtown.js";
 import {UNSEEN,inSquares,sight} from "./sight.js";
 const cutAt = (x, z, cuts, insideCut) => Boolean(insideCut?.(x, z)) || cuts.some((c) => x >= c[0] && x <= c[2] && z >= c[1] && z <= c[3]);
 
-function makeRibbonGeometry(city, { cuts, insideCut, groundAt, isWater, shoulder = false }) {
+// Where the sides of a street run at each of its points: half its width to the left and right, longer in a bend, so that the pieces meet.
+export function mitres(points, half) {
+  return points.map((p, i) => {
+    const a = points[i - 1] ?? p, b = points[i + 1] ?? p, unit = ([x, z], [u, v]) => { const l = Math.hypot(u - x, v - z) || 1; return [-(v - z) / l, (u - x) / l]; };
+    const m = a === p ? unit(p, b) : unit(a, p), n = b === p ? m : unit(p, b);
+    const x = m[0] + n[0], z = m[1] + n[1], l = Math.hypot(x, z) || 1, long = half / Math.max(.45, (x * n[0] + z * n[1]) / l);
+    return [x / l * long, z / l * long];
+  });
+}
+// The pieces of a street that are drawn here: none in a modelled place, and only up to the border of the old town.
+const pieces = (a, b, town) => town ? outside(a, b, town) : [[0, 1]];
+
+function makeRibbonGeometry(city, { cuts, insideCut, groundAt, isWater, town = null, shoulder = false }) {
   const position = [], color = [], index = [];
   let bridgeSegments = 0;
   for (const road of city.roads) {
     const width = widthFor(road) + (shoulder ? 1.5 : 0);
     const major = /^(motorway|trunk|primary|secondary)/.test(road.k);
     if (shoulder && !major) continue;
-    for (let i = 0; i < road.p.length - 1; i++) {
-      const a = road.p[i], b = road.p[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    const sides = mitres(road.p, width * 0.5);
+    for (let i = 0; i < road.p.length - 1; i++) for (const [t0, t1] of pieces(road.p[i], road.p[i + 1], town)) {
+      const from = road.p[i], to = road.p[i + 1], mix = (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t], a = mix(t0), b = mix(t1), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
       if (cutAt(mx, mz, cuts, insideCut)) continue;
       const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
       if (length < 0.1) continue;
-      const nx = (-dz / length) * width * 0.5, nz = (dx / length) * width * 0.5;
+      const plain = [(-dz / length) * width * 0.5, (dx / length) * width * 0.5], n0 = t0 > 0 ? plain : sides[i], n1 = t1 < 1 ? plain : sides[i + 1];
       const bridge = Boolean(isWater?.(mx, mz));
       if (bridge) bridgeSegments++;
       // Collision and terrain surfaces remain the source of truth. The bridge deck only gets the same z-fighting offset as a normal road.
       const lift = shoulder ? 0.015 : 0.04;
       const ay = groundAt(a[0], a[1]) + lift, by = groundAt(b[0], b[1]) + lift;
       const first = position.length / 3;
-      position.push(a[0] - nx, ay, a[1] - nz, a[0] + nx, ay, a[1] + nz, b[0] + nx, by, b[1] + nz, b[0] - nx, by, b[1] - nz);
+      position.push(a[0] - n0[0], ay, a[1] - n0[1], a[0] + n0[0], ay, a[1] + n0[1], b[0] + n1[0], by, b[1] + n1[1], b[0] - n1[0], by, b[1] - n1[1]);
       index.push(first, first + 1, first + 2, first, first + 2, first + 3);
-      const shade = shoulder ? 0.22 : bridge ? 0.31 : major ? 0.29 : 0.255;
+      // As dark as asphalt is in the old town, see oldtown.js.
+      const shade = shoulder ? 0.23 : bridge ? 0.165 : major ? 0.135 : 0.15;
       for (let k = 0; k < 4; k++) color.push(shade, shade * 0.98, shade * 0.92);
     }
   }
@@ -58,10 +73,11 @@ function makeRibbonGeometry(city, { cuts, insideCut, groundAt, isWater, shoulder
   return geometry;
 }
 
-function makeLaneGeometry(city, { cuts, insideCut, groundAt, lite }) {
+function makeLaneGeometry(city, { cuts, insideCut, groundAt, lite, town = null }) {
   const position = [], index = [], dashStep = lite ? 16 : 10, dashLength = lite ? 4.5 : 3.8, halfWidth = 0.085;
   for (const road of city.roads) {
     const lanes = road.lanes || (road.one ? 1 : 2);
+    if (road.w && road.w < 5) continue;
     if (lanes < 2 || !/^(motorway|trunk|primary|secondary|tertiary|residential)/.test(road.k)) continue;
     for (let i = 0; i < road.p.length - 1; i++) {
       const a = road.p[i], b = road.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
@@ -72,7 +88,7 @@ function makeLaneGeometry(city, { cuts, insideCut, groundAt, lite }) {
         if (center + dashLength * 0.5 > length) continue;
         const t0 = (center - dashLength * 0.5) / length, t1 = (center + dashLength * 0.5) / length;
         const x0 = a[0] + dx * t0, z0 = a[1] + dz * t0, x1 = a[0] + dx * t1, z1 = a[1] + dz * t1, mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
-        if (cutAt(mx, mz, cuts, insideCut)) continue;
+        if (cutAt(mx, mz, cuts, insideCut) || town && mx > town[0] && mx < town[2] && mz > town[1] && mz < town[3]) continue;
         const y0 = groundAt(x0, z0) + 0.065, y1 = groundAt(x1, z1) + 0.065, first = position.length / 3;
         position.push(x0 - nx, y0, z0 - nz, x0 + nx, y0, z0 + nz, x1 + nx, y1, z1 + nz, x1 - nx, y1, z1 - nz);
         index.push(first, first + 1, first + 2, first, first + 2, first + 3);
@@ -113,7 +129,10 @@ const treeHash = (x, z, salt = 0) => {
   n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 
-function extraTreePositions(city, { buildings, cuts, insideCut, isWater, lite, onRoad }) {
+// How green the satellite sees a spot, 0 to 1 (city/green.bin, dots of 20 m).
+export const greenery = (file) => { const b = new Uint8Array(file); return (x, z) => { const i = Math.floor(x / 20) + 192, j = Math.floor(z / 20) + 192; if (i < 0 || j < 0 || i > 383 || j > 383) return 0; const v = b[j * 192 + (i >> 1)]; return (i & 1 ? v >> 4 : v & 15) / 15; }; };
+
+function extraTreePositions(city, { buildings, cuts, insideCut, isWater, lite, onRoad, green }) {
   if (!buildings?.start || !city.box) return [];
   onRoad ??= indexStreets(city.roads).onRoad;
   const buildingCell = 36, buildingGrid = new Map(), buildingKey = (x, z) => Math.floor(x / buildingCell) * 4096 + Math.floor(z / buildingCell);
@@ -148,7 +167,8 @@ function extraTreePositions(city, { buildings, cuts, insideCut, isWater, lite, o
   for (let gx = Math.floor(left / step); gx <= Math.ceil(right / step); gx++) for (let gz = Math.floor(top / step); gz <= Math.ceil(bottom / step); gz++) {
     const x = gx * step + (treeHash(gx, gz, 1) - 0.5) * step * 0.62, z = gz * step + (treeHash(gx, gz, 2) - 0.5) * step * 0.62, distance = Math.hypot(x, z);
     if (x < x0 || x > x1 || z < z0 || z > z1 || distance > radius) continue;
-    const chance = distance < 1700 ? (lite ? 0.28 : 0.5) : distance < 2800 ? (lite ? 0.1 : 0.2) : 0.075;
+    // As many as before, but where it is green today.
+    const thick = distance < 1700 ? (lite ? 0.28 : 0.5) : distance < 2800 ? (lite ? 0.1 : 0.2) : 0.075, chance = green ? Math.min(.92, thick * 3.1 * Math.max(0, green(x, z) - .16)) : thick;
     if (treeHash(gx, gz, 3) <= chance) plant(x,z);
   }
   return extras;
@@ -210,7 +230,8 @@ export function kitTree(places){
 function makeTrees(city,group,options) {
   const {cuts,insideCut,groundAt,lite,treeModel}=options;
   const mapped=city.trees.filter(([x,z])=>!cutAt(x,z,cuts,insideCut)&&!options.isWater?.(x,z));
-  const extras=extraTreePositions(city,options),trees=[...mapped,...extras];
+  // `planted` ones come last, with a crown of their own: [x, z, its radius]. Where the ground is `bare` a tree keeps its number and is not drawn.
+  const extras=extraTreePositions(city,options),trees=[...mapped,...extras,...options.planted??[]],bare=mapped.length+extras.length;
   const dummy=new Object3D();
   const pieces=[new CylinderGeometry(.18,.28,2.65,6).translate(0,1.325,0)];
   for(const [r,x,y,z] of [[1,0,2.88,0],[.78,.94,3.04,.17],[.71,-.82,3.22,-.4]]){
@@ -232,15 +253,15 @@ function makeTrees(city,group,options) {
   };
   const crown=new InstancedMesh(mergeGeometries(pieces),material,trees.length);
   const greens=[new Color(0x163f2a),new Color(0x275b35),new Color(0x47733b)],crowns=new Map();
-  trees.forEach(([x,z],i)=>{
-    const scale=[1.05,1.82,2.55][i%3]*(.92+(i*37%11)/70)*(Math.hypot(x,z)>2800?.82:1);
+  trees.forEach(([x,z,crownRadius],i)=>{
+    const gone=i<bare&&Boolean(options.bare?.(x,z)),scale=gone?0:crownRadius?crownRadius/2.4:[1.05,1.82,2.55][i%3]*(.92+(i*37%11)/70)*(Math.hypot(x,z)>2800?.82:1);
     dummy.position.set(x,groundAt(x,z),z);
     dummy.rotation.y=i*2.17;
     dummy.scale.set(scale*(.92+treeHash(i,4,1)*.2),scale,scale*(.84+treeHash(i,4,3)*.24));
     dummy.updateMatrix();
     crown.setMatrixAt(i,dummy.matrix);
     const reach=2.2*scale,tree={x,z,reach,top:dummy.position.y+4.1*scale,bottom:dummy.position.y+2*scale};
-    for(let u=Math.floor((x-reach)/16);u<=Math.floor((x+reach)/16);u++)for(let v=Math.floor((z-reach)/16);v<=Math.floor((z+reach)/16);v++){
+    if(!gone)for(let u=Math.floor((x-reach)/16);u<=Math.floor((x+reach)/16);u++)for(let v=Math.floor((z-reach)/16);v<=Math.floor((z+reach)/16);v++){
       const key=u*4096+v;
       if(!crowns.has(key))crowns.set(key,[]);
       crowns.get(key).push(tree);
@@ -319,7 +340,8 @@ function makeTrees(city,group,options) {
     }
     return high;
   }
-  return {crown,near,update,over,count:trees.length,mapped:mapped.length,extra:extras.length};
+  // spots: where a trunk stands, for whoever drives. On bare ground there is none.
+  return {crown,near,update,over,spots:trees.filter(([x,z],i)=>!(i<bare&&options.bare?.(x,z))),count:trees.length,mapped:mapped.length,extra:extras.length};
 }
 
 function makeLamps(city, group, options) {

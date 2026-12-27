@@ -2,6 +2,7 @@ import {describe,expect,test} from 'bun:test'
 import {AIR,HANDLING,LANTERNS,RIVER,driver,strings} from './wheel.js'
 import {wake} from './wake.js'
 import {DIMENSIONS} from './drivers.js'
+import {CollisionWorld,circlePolygonPenetration} from './collision.js'
 
 const open={floor:()=>0,aside:p=>p}
 const drive=(car,seconds,input,fps=60)=>{for(let i=0;i<seconds*fps;i++)car.step(1/fps,typeof input==='function'?input(i/fps,car):input);return car}
@@ -44,6 +45,30 @@ describe('a car in the hands of the player',()=>{
       for(let i=0;i<3*fps;i++){car.step(1/fps,{gas:1});hit=Math.max(hit,car.hit)}
       expect(car.x+DIMENSIONS[kind][0]/2,kind+fps).toBeLessThan(6.05);expect(hit).toBeGreaterThan(8);expect(Math.abs(car.speed)).toBeLessThan(2)
     }
+  })
+  test('no car gets into a house of the city: head-on, slantwise, backwards, along the corner, and the long ones no more than the short ones',()=>{
+    // The real thing: outlines as they come from the map, a street of six metres between two rows, and a corner that sticks out.
+    const xz=[[-40,3,0,3,0,15,-40,15],[-40,-15,0,-15,0,-3,-40,-3],[12,-1,24,-1,24,9,12,9]].flat(),houses={n:3,start:new Uint32Array([0,4,8,12]),xz:new Float32Array(xz),height:new Float32Array([6,8,9])}
+    const world=new CollisionWorld().addBuildingOutlines(houses),room={floor:()=>0,aside:(p,r)=>world.pushOut(p,r)}
+    // How deep the body is inside a house, at the worst of a hundred points along its sides.
+    const deep=car=>{
+      const [l,w]=DIMENSIONS[car.kind],a=Math.sin(car.yaw),b=Math.cos(car.yaw);let worst=0
+      for(let f=-1;f<=1;f+=.05)for(const r of f*f>.99?[-1,-.5,0,.5,1]:[-1,1]){
+        const x=car.x+a*f*l/2-b*r*w/2,z=car.z+b*f*l/2+a*r*w/2
+        for(const h of world.polygons)worst=Math.max(worst,circlePolygonPenetration(x,z,0,h.polygon)?.depth??0)
+      }
+      return worst
+    }
+    const starts=[{x:4,z:0,yaw:Math.PI/2,speed:16},{x:-20,z:0,yaw:1.25,speed:14},{x:-20,z:0,yaw:1.9,speed:14},{x:4,z:1.6,yaw:Math.PI/2,speed:-5},{x:6,z:-12,yaw:.72,speed:15},{x:26.5,z:-9,yaw:-.16,speed:12}]
+    for(const kind of ['car','songthaew','truck','bus','tuktuk'])for(const s of starts)for(const fps of [20,60]){
+      const car=driver(kind,s,room);let worst=0,far=0
+      for(let i=0;i<fps*5;i++){car.step(1/fps,{gas:Math.sign(s.speed),turn:Math.sin(i/fps*2)});worst=Math.max(worst,deep(car));far=Math.max(far,Math.hypot(car.x-s.x,car.z-s.z))}
+      expect(worst,kind+' '+JSON.stringify(s)+' '+fps).toBeLessThan(.3)
+      // And it does not stick to the first wall it touches.
+      expect(far,kind+' '+JSON.stringify(s)+' '+fps).toBeGreaterThan(3)
+    }
+    // Taken over askew in a lane too narrow for it, a truck works its way out.
+    const jammed=driver('truck',{x:-20,yaw:.5},room);expect(deep(jammed)).toBeGreaterThan(.7);drive(jammed,2,{gas:1});expect(deep(jammed)).toBeLessThan(.3)
   })
   test('it stops at the water and at a high step, and drives up a kerb and a hill',()=>{
     const river={floor:(x,z)=>z>10?null:0,aside:p=>p},car=drive(driver('car',{speed:12},river),4,{gas:1});expect(car.z).toBeLessThanOrEqual(10)

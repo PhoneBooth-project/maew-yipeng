@@ -1,93 +1,32 @@
 import { describe, expect, test } from "bun:test";
-import { PerspectiveCamera, Scene } from "three";
-import { createBuildings, roofColorForId } from "./buildings.js";
+import { readFileSync } from "node:fs";
+import { readBuildings } from "./buildings.js";
 
-function twoShops() {
-  return {
-    n: 2,
-    start: new Uint32Array([0, 4, 8]),
-    xz: new Float32Array([
-      10, 10, 20, 10, 20, 20, 10, 20,
-      23, 10, 33, 10, 33, 20, 23, 20,
-    ]),
-    height: new Float32Array([8, 10]),
-    flag: new Uint8Array([0, 0]),
-  };
+// The same packing as city/tools/citydata.py: steps in decimetres, 7 bits a byte, signed numbers folded.
+function pack(houses) {
+  const bytes = [], put = (v) => { while (v > 127) { bytes.push(v & 127 | 128); v >>= 7; } bytes.push(v); }, fold = (v) => v >= 0 ? v * 2 : -v * 2 - 1;
+  let px = 0, pz = 0, corners = 0;
+  for (const { p, h, f } of houses) {
+    const q = p.map(([x, z]) => [Math.round(x * 10), Math.round(z * 10)]);
+    put(fold(q[0][0] - px)); put(fold(q[0][1] - pz)); put(q.length); put(Math.round(h * 10) * 4 + f);
+    for (let i = 1; i < q.length; i++) { put(fold(q[i][0] - q[i - 1][0])); put(fold(q[i][1] - q[i - 1][1])); }
+    [px, pz] = q[0]; corners += q.length;
+  }
+  const file = new Uint8Array(12 + bytes.length), head = new DataView(file.buffer);
+  file.set([67, 77, 66, 49]); head.setUint32(4, houses.length, true); head.setUint32(8, corners, true); file.set(bytes, 12);
+  return file.buffer;
 }
-
-function compileBody(material) {
-  const shader = {
-    vertexShader: "#include <common>\n#include <begin_vertex>",
-    fragmentShader: "#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n#include <fog_fragment>",
-  };
-  material.onBeforeCompile(shader);
-  return shader;
-}
-
-describe("near Chiang Mai facades", () => {
-  test("merged walls carry stable local coordinates, building variation, and roof coordinates", () => {
-    const layer = createBuildings(twoShops(), new Scene());
-    layer.more(100);
-    const body = layer.group.children[0].children[0], geometry = body.geometry;
-    expect(body.material.flatShading).toBeTrue();
-    expect(geometry.attributes.facade.count).toBe(geometry.attributes.position.count);
-    const facade = geometry.attributes.facade.array;
-    const wallSeeds = new Set(), roofSeeds = new Set();
-    let localOrigins = 0;
-    for (let i = 0; i < facade.length; i += 4) {
-      const kind = Math.floor(facade[i + 3] + 0.001);
-      if (kind === 1 || kind === 2) {
-        wallSeeds.add(facade[i + 2].toFixed(3));
-        if (facade[i] === 0) localOrigins++;
-      }
-      if (kind === 3) roofSeeds.add(facade[i + 2].toFixed(2));
-    }
-    expect(wallSeeds.size).toBeGreaterThan(4);
-    expect(roofSeeds.size).toBe(2);
-    expect(localOrigins).toBeGreaterThanOrEqual(8);
+describe("the outlines of the houses", () => {
+  test("come back as they were written, west and north of the middle too", () => {
+    const houses = [{ p: [[-3000.5, -12.3], [-2990, -12.3], [-2990, 4]], h: 6.4, f: 0 }, { p: [[800, 900], [812.5, 900], [812.5, 910], [800, 910]], h: 31, f: 3 }], d = readBuildings(pack(houses));
+    expect(d.n).toBe(2); expect([...d.start]).toEqual([0, 3, 7]); expect([...d.flag]).toEqual([0, 3]); expect(d.height[1]).toBeCloseTo(31); expect(d.height[0]).toBeCloseTo(6.4);
+    houses.flatMap((h) => h.p).forEach(([x, z], i) => { expect(d.xz[2 * i]).toBeCloseTo(x, 3); expect(d.xz[2 * i + 1]).toBeCloseTo(z, 3); });
   });
-
-  test("shader contains the complete distance-gated facade language without view-direction mapping", () => {
-    const layer = createBuildings(twoShops(), new Scene());
-    layer.more(100);
-    const shader = compileBody(layer.group.children[0].children[0].material);
-    expect(shader.vertexShader).toContain("attribute vec4 facade");
-    expect(shader.vertexShader).toContain("vBuildingWorldPosition");
-    expect(shader.fragmentShader).toContain("smoothstep(70.0, 90.0, buildingDistance)");
-    expect(shader.fragmentShader).toContain("buildingCurtain");
-    expect(shader.fragmentShader).toContain("buildingSill");
-    expect(shader.fragmentShader).toContain("buildingShutter");
-    expect(shader.fragmentShader).toContain("buildingBalcony");
-    expect(shader.fragmentShader).toContain("buildingEaveStain");
-    expect(shader.fragmentShader).toContain("buildingTileCourse");
-    expect(shader.fragmentShader).toContain("buildingRidge");
-    expect(shader.fragmentShader).toContain("buildingRideDistance");
-    expect(shader.fragmentShader).toContain("buildingBrightness=max(buildingBrightness,.72*buildingRideLit)");
-    expect(shader.fragmentShader).toContain("* 5.0) / 4.0");
-    expect(shader.fragmentShader).not.toContain("cameraDirection");
-    expect(shader.fragmentShader).toContain("#include <fog_fragment>");
+  test("a file that is no list of houses, or is cut off, is refused", () => {
+    const good = pack([{ p: [[0, 0], [5, 0], [5, 5]], h: 4, f: 0 }]); expect(() => readBuildings(new Uint8Array(20).buffer)).toThrow(); expect(() => readBuildings(good.slice(0, good.byteLength - 2))).toThrow();
   });
-
-  test("folding doors and striped awnings remain one near detail draw", () => {
-    const layer = createBuildings(twoShops(), new Scene());
-    layer.more(100);
-    const camera = new PerspectiveCamera();
-    camera.position.set(15, 2, 15);
-    layer.update(camera, 0);
-    layer.more(100);
-    const tile = layer.group.children[0], shops = tile.getObjectByName("DETAIL_SHOPS"), windows = tile.getObjectByName("DETAIL_WINDOWS");
-    expect(shops).toBeTruthy();
-    expect(shops.visible).toBe(true);
-    expect(shops.geometry.attributes.position.count).toBeGreaterThan(200);
-    expect(windows).toBeUndefined();
-    camera.position.y = 40;
-    layer.update(camera, 1);
-    expect(shops.visible).toBe(false);
-  });
-
-  test("turquoise is exactly one roof in fifteen and consecutive roofs vary", () => {
-    const colors = Array.from({ length: 150 }, (_, id) => roofColorForId(id).join(","));
-    expect(colors.filter((color) => color === "0.12,0.27,0.26")).toHaveLength(10);
-    for (let i = 1; i < colors.length; i++) expect(colors[i]).not.toBe(colors[i - 1]);
+  test("the city: as many roofs as houses, nothing without walls", () => {
+    const read = (name) => { const b = readFileSync(new URL("../city/" + name, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }, d = readBuildings(read("buildings.bin"));
+    expect(d.n).toBeGreaterThan(110000); expect(read("roofs.bin").byteLength).toBe(d.n); for (let i = 0; i < d.n; i++) if (d.start[i + 1] - d.start[i] < 3) throw new Error("house " + i);
   });
 });

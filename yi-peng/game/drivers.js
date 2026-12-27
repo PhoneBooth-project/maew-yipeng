@@ -2,8 +2,8 @@
 import { roadWidth } from "./geography.js";
 
 export const DIMENSIONS = {
-  car: [4.64, 2.16], truck: [7.38, 2.5], bus: [9.2, 2.62], songthaew: [5.82, 2.16],
-  tuktuk: [3.3, 1.5], boat: [14.5, 2.9],   // only in the hands of the player, see wheel.js
+  car: [4.64, 2.16], truck: [7.38, 2.5], bus: [9.2, 2.62], songthaew: [5.82, 2.16], scooter: [1.95, .74],
+  tuktuk: [3.3, 1.5], boat: [14.5, 2.9], plane: [8.3, 1.3],   // only in the hands of the player, see wheel.js and wings.js
 };
 const CLOSE = 90, FORGOTTEN = 20, WEDGED = 12;   // metres, seconds, seconds: see decide() and move()
 const RING = 32, MASK = RING - 1;
@@ -29,7 +29,7 @@ function roads(graph) {
     const width = roadWidth(road);
     pitch[k] = Math.min(3.3, width / (road.one ? m : m * 2));
     left[k] = road.one ? (m - 1) * pitch[k] / 2
-      : Math.min(width / 2 - 1.32, (m - 1) * pitch[k] + 2.4);
+      : Math.max(Math.min(1.25, width / 2 - 1.1), Math.min(width / 2 - 1.32, (m - 1) * pitch[k] + 2.4));
     shoulder[k] = width / 2;
     if (!a.ok || !b.ok) continue;
     incoming[b.id]++;
@@ -46,7 +46,8 @@ function roads(graph) {
   return {ax, az, ux, uz, len, limit, lanes, left, shoulder, pitch, junction, end, start, downtown};
 }
 
-export function createDrivers(graph, fleet, random, hidden = null) {
+// `lights`: the clock of the traffic lights, see signalClock in crossings.js.
+export function createDrivers(graph, fleet, random, hidden = null, lights = null) {
   const {edges} = graph, n = fleet.length;
   const {ax, az, ux, uz, len, limit, lanes, left, shoulder, pitch, junction, end, start, downtown} = roads(graph);
   const real = () => new Float64Array(n), ids = () => new Int32Array(n).fill(-1);
@@ -378,7 +379,7 @@ export function createDrivers(graph, fleet, random, hidden = null) {
     // Where lanes end, those who go on together take turns: whoever is ahead goes first, the others fall in behind.
     let zip = Infinity, zipper = -1, seam = 0;
     brakeAt[i] = Infinity;
-    let crossing = -1, stop = Infinity;
+    let crossing = -1, stop = Infinity, red = Infinity;
     for (let t = 0; t < count[i] && d < 45; t++) {
       const k = at(i, t);
       l = Math.min(l, lanes[k] - 1);
@@ -394,6 +395,11 @@ export function createDrivers(graph, fleet, random, hidden = null) {
         }
       }
       d += len[k];
+      if (lights) {
+        // A red light ends the look ahead. Whoever cannot stop before the line any more, or is on the crossing already, drives on.
+        const back = lights.halt(end[k], k, ux[k], uz[k]), space = d - back - half[i];
+        if (back >= 0 && space > -1 && speed[i] ** 2 < 9 * (space + 2) && canStop(i)) { red = Math.max(0, space); break; }
+      }
       if (d > 45 || t + 1 === count[i]) break;
       const b = at(i, t + 1), dot = ux[k] * ux[b] + uz[k] * uz[b];
       if (crossing < 0 && !waits && junction[end[k]] && (d < 16 + speed[i] * 1.45 || waiting[i] === end[k])) {
@@ -445,6 +451,12 @@ export function createDrivers(graph, fleet, random, hidden = null) {
       }
     }
     pedestrian[i] = 0;
+    if (red < Infinity) {
+      // It waits like for somebody on foot: nobody takes a car at a red light for one that is stuck.
+      brakeAt[i] = Math.min(brakeAt[i], odometer[i] + red);
+      v = Math.min(v, Math.sqrt(8 * red), red * 1.8);
+      if (red < 40) pedestrian[i] = 1;
+    }
     for (let j = 0; j < walkers.length; j++) {
       const w = walkers[j], dx = w.x - X[i], dz = w.z - Z[i];
       const along = dx * HX[i] + dz * HZ[i], r = w.r ?? .55;

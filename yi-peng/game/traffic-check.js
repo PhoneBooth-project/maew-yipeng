@@ -1,7 +1,7 @@
 import { PerspectiveCamera } from "three";
 import { readBuildings } from "./buildings.js";
 import { CollisionWorld } from "./collision.js";
-import { cityRect, contains } from "./geography.js";
+import { reserved, contains } from "./geography.js";
 import { trafficOcclusion } from "./traffic.js";
 import { buildWorld, makeFleet } from "../city/src/world.js";
 import { packWorld } from "../city/src/pack.js";
@@ -227,9 +227,9 @@ async function oldSimulation(graph, fleet) {
 }
 
 async function newSimulation(graph, fleet, random) {
-  const cuts = Object.values(await Bun.file(new URL("../world.json", import.meta.url)).json()).map(cityRect);
+  const { cuts, own } = reserved(Object.values(await Bun.file(new URL("../world.json", import.meta.url)).json()));
   const outlines = readBuildings(await Bun.file(new URL("../city/buildings.bin", import.meta.url)).arrayBuffer());
-  const insideCut = (x, z) => cuts.some(rect => contains(rect, x, z));
+  const insideCut = (x, z) => [...cuts, ...own].some(rect => contains(rect, x, z));
   const collision = new CollisionWorld({ insideCut });
   const drivers = createDrivers(graph, fleet, random, trafficOcclusion(collision.addBuildingOutlines(outlines)));
   return {

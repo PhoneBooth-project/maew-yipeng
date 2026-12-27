@@ -14,7 +14,7 @@ const PAINT=.62,PANE=1,CHROME=.75,LENS=.85
 
 // The size of the wheels, and how they turn. Every point of a wheel carries `hub`: how high and how far ahead its axle is, and a 1.
 // All other points carry zeros. The shader turns those with a 1 by `roll`, one number for each car.
-export const WHEEL={car:.335,truck:.47,bus:.48,songthaew:.4,tuktuk:.25,boat:1}
+export const WHEEL={car:.335,truck:.47,bus:.48,songthaew:.4,scooter:.265,tuktuk:.25,boat:1}
 const HOLES=5,STEP=.4*2*Math.PI/HOLES
 // The angle after `way` more metres. A rim has five holes: when it turns by more than half of the space between two of them from one
 // picture to the next, the eye sees it run backwards. So the fastest wheels turn a little slower than they should.
@@ -258,6 +258,24 @@ export function vehicleGeometry(kind,close=true){
       for(let k=0;k<5;k++)add(CREAM,.3,box(.05,.018,.012,-.14+.07*k,.52,1.362-.03*Math.abs(k-2)))
     }
     wheels([-.88],.68,.16);wheels([1.2],.035,.16,[1])
+  }else if(kind==='scooter'){
+    // The small motorbike that every third vehicle of the town is, and whoever rides it: helmet, long sleeves against the sun, sandals.
+    // The long seat has room for one more behind.
+    const SHIRT=[.16,.20,.27],TROUSERS=[.07,.075,.09]
+    body([{z:-.90,w:.05,t:.045,lo:.60,hi:.69,r:.03},{z:-.72,w:.11,t:.10,lo:.47,hi:.755,r:.05},{z:-.40,w:.14,t:.125,lo:.37,hi:.76,r:.06},{z:-.10,w:.135,t:.12,lo:.32,hi:.73,r:.06},{z:.02,w:.10,t:.08,lo:.29,hi:.42,r:.04}])
+    body([{z:.29,w:.13,t:.17,lo:.32,hi:.93,r:.05},{z:.40,w:.19,t:.18,lo:.36,hi:1.01,r:.07},{z:.50,w:.15,t:.13,lo:.46,hi:1.0,r:.07},{z:.565,w:.07,t:.06,lo:.60,hi:.93,r:.04}])
+    add(DARK,.1,box(.25,.05,.36,0,.31,.14),box(.23,.10,.84,0,.79,-.42),box(.10,.12,.34,0,.30,-.34));add(METAL,CHROME,bar([.13,.30,-.12],[.15,.44,-.84],.075),bar([0,.27,-.62],[0,.42,-.30],.09,.05))
+    add(METAL,CHROME,...both(s=>bar([s*.07,.27,.63],[s*.055,.70,.49],.026)),bar([-.29,1.05,.34],[.29,1.05,.34],.026));add(DARK,0,...both(s=>bar([s*.21,1.05,.34],[s*.34,1.045,.32],.036)))
+    add(BODY,PAINT,box(.10,.05,.34,0,.565,.60));add(LAMP,LENS,ball(0,.90,.565,.075,.065,.04));add(TAIL,LENS,ball(0,.665,-.905,.065,.045,.025));add(AMBER,LENS,...both(s=>ball(s*.13,.86,.50,.035,.028,.03)),...both(s=>ball(s*.09,.70,-.87,.03,.024,.025)));add(PLATE,0,box(.18,.13,.012,0,.50,-.93))
+    // The rider leans a little to the front, hands on the grips.
+    add(SHIRT,.05,skin([{z:-.36,w:.13,t:.17,lo:.86,hi:1.34,r:.10},{z:-.25,w:.155,t:.205,lo:.84,hi:1.42,r:.12},{z:-.13,w:.15,t:.19,lo:.85,hi:1.41,r:.11},{z:-.06,w:.11,t:.14,lo:.90,hi:1.34,r:.09}]),...both(s=>bar([s*.20,1.34,-.20],[s*.29,1.13,.04],.085)),...both(s=>bar([s*.29,1.14,.03],[s*.275,1.06,.30],.07)))
+    add(TROUSERS,.04,...both(s=>bar([s*.09,.87,-.26],[s*.155,.80,.16],.13)),...both(s=>bar([s*.155,.82,.15],[s*.12,.38,.10],.10)));add(DARK,0,...both(s=>box(.085,.05,.23,s*.12,.355,.16)))
+    add(SKIN,0,ball(0,1.53,-.15,.082,.10,.09),...both(s=>ball(s*.27,1.06,.33,.04,.035,.045)));add(BODY,PAINT,ball(0,1.60,-.17,.132,.125,.150));add(GLASS,PANE,ball(0,1.565,-.075,.098,.058,.075))
+    if(close){
+      add(METAL,CHROME,...both(s=>bar([s*.20,1.06,.34],[s*.26,1.20,.30],.012)));add(GLASS,PANE,...both(s=>ball(s*.275,1.215,.30,.05,.035,.012)))
+      add(DARK,0,box(.02,.30,.02,0,.62,.578),bar([-.16,.24,-.30],[.16,.24,-.30],.03));add(METAL,CHROME,...both(s=>rail([[s*.10,.80,-.84],[s*.11,.88,-.88],[s*.06,.90,-.93]],.012,close)))
+    }
+    wheels([-.62],.030,.10,[1]);wheels([.63],.030,.09,[1])
   }else if(kind==='boat'){
     // A scorpion-tail boat of the River Ping, after boat.py of the landing: a low hull that rises to both ends, a roof of woven
     // bamboo over the cargo, and the stern curled like a scorpion. The water line is at 0. The bench at the stern is for guests.
@@ -330,6 +348,7 @@ export const LAMPS={
   truck:[[.8,.9,3.56],[.93,.82,-3.6],[.98,.9,3.47],[.72,.82,-3.6]],
   bus:[[.8,.84,4.53],[.86,1,-4.47],[.98,.84,4.43],[.86,1.28,-4.47]],
   songthaew:[[.6,.72,2.42],[.74,.765,-2.51],[.79,.9,2.05],[.74,.765,-2.51]],
+  scooter:[[.03,.90,.61],[.03,.665,-.94],[.13,.86,.54],[.09,.70,-.90]],
   tuktuk:[[.06,.77,1.42],[.5,.82,-1.53],[.4,.72,1.18],[.5,.68,-1.53]],
   boat:[]
 }

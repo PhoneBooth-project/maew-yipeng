@@ -28,9 +28,12 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Drive the car you are on | W, A, S, D: gas, steer, brake and back. Space is the hand brake, R the horn, E stops and gets off |
 | Tuk-tuk with nine lanterns | G calls it. W, A, S, D drive it, hold Space to rise, Q to come down, E to land |
 | Scorpion-tail boat on the River Ping | It lies at the end of the landing stage of the iron bridge. E gets on, W, A, S, D row it, R rings the bell, E beside a bank gets off. Two kilometres down the river, as far as the first low bridge |
+| Take me there | J opens the list of places and tours. Pick one, then walk or drive: whoever is played goes there by itself, the tuk-tuk comes for a drive. Any movement key takes over, the directions stay; J gives the lead back. K goes faster, times one, two, four |
+| The small aircraft at the airport | It stands at the north end of the apron, before the open gate beside the terminal. E takes it, W opens the gas, from 80 km/h on Space held lifts it, A and D bank, S slows down, Q held comes down. It climbs over houses and hills by itself and lands where there is room for its wings: on the runway, a wide road, a field. E gets off on the ground |
 | Board, leave or skip a ride | E near a vehicle, at a red truck stop or while aboard. A short click does the same while the game has the mouse |
 | Frames per second | I |
 | Map, help and credits, album | M, H, B |
+| On the map | Drag it, scroll or pinch, double-click, plus and minus, arrows. The field finds places, streets and lanes in Thai and English. A press on a sign opens its card, a press anywhere else sets a pin. The switch at the top shows the map, the picture from above, or both |
 | Turn a postcard, close a panel | Left or right arrow, Esc |
 | Sound, dusk / night / dawn / day | N, T. Sound begins at the first press or touch anywhere; browsers allow none before |
 | Enter or leave photo mode | P |
@@ -38,6 +41,16 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Hide photo controls, save a clean PNG | Space, Enter |
 
 On touchscreens the left pad walks and its rim runs. The right pad turns the camera; around it are jump, dash, call and use. A tap on a face changes the hero, a tap on the ground walks there when the view is from above. The top row includes help with the touch controls. Sound starts after the first gesture and pauses when the page is hidden.
+
+## The map
+
+`mapink.js` paints streets, houses, water and grounds as square tiles, for the big map and the small round one alike. `mapwords.js` decides which names stand where, without a browser, so that it can be tested. `citymap.js` is the page around it, `mapicons.js` the signs. Names, grounds and footways come from `city/maplabels.json` (made by `city/tools/maplabels.py`), places from `city/places.json`. The picture from above (`city/satellite.jpg`, 10 metres a pixel) is only loaded when somebody asks for it; from close up the houses of the game take its colours and lie over it. While the big map is open, the town behind it is not drawn.
+
+`game.ui.atlas` in an inspected page has `view`, `dress('map'|'sat'|'hybrid')`, `choose(sign)`, `mark([x, z])`, `find(text)` and `cost`, the milliseconds of the last names and squares.
+
+## The airport
+
+Chiang Mai airport lies where it lies: runway 18/36, the taxiways, the stands and the buildings are open data (`city/airport.json`), the hall one can walk into is made up. `airport.js` fetches it when somebody comes near, flies high, or has played for twelve seconds, and builds it in small steps. `airfield.js` is the made-up timetable: somebody lands and somebody takes off every few minutes, and whoever stands on the runway sends a landing one round again. `wings.js` is the small aircraft in the player's hands, and `photo.js` lays the satellite picture (`city/satellite.jpg`) over the land seen from above.
 
 ## Check a scene
 
@@ -50,6 +63,14 @@ game.setHour(0) // 0 dusk, 1 night, 2 dawn, 3 day
 game.setView([798.8, .70, 60.45], [800.79, .46, 61.38])
 game.tick(35)
 ```
+
+## Take me there
+
+`route.js` finds the way over two networks of streets, one for wheels (one-way streets, shut ones, a price for every turn) and one for feet (with the footpaths of `city/paths.json`). `guide.js` walks and drives along it through the same stick and wheel a player has, so walls and other cars stay what they are; `footing.js` finds the next steps round an obstacle by trying them out. `guide-line.js` draws the paw prints, arrows, pins and the light over the goal, `guide-panel.js` the list, the bar and the captions, `tours.js` the tours and the camera at a sight.
+
+The places stand in `city/places.json`: door for feet, kerb for cars, one sentence with its source. Names, entrances and sentences are written by hand in `city/tools/places-list.json`; `bun city/tools/places.mjs <Overpass answers>` works out the rest from the map and from the houses and walls of the game. Run it again when streets or houses change.
+
+`bun guide-check.js walk|car gate|random [ids]` sends a robot to every place through the real city and its traffic, without a picture, and writes down whether it arrives and where it was stuck.
 
 ## For any web space
 

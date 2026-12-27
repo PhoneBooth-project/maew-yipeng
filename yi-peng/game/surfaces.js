@@ -2,6 +2,7 @@ import * as T from 'three'
 import seaSite from '../zones/sea/site.json'
 import {atmosphere,noise,uniform} from './light.js'
 import {metres} from './depth.js'
+import {photo,photoGLSL,photoLand,photoWoods} from './photo.js'
 
 // A small periodic height field. Using its derivatives keeps the highlights
 // attached to the same crests as the wind changes. Mips average distant waves.
@@ -225,13 +226,16 @@ export function makeSurface(light,geo) {
     const defines={}
     if(/^M_sand_(mirror|ripple)$/.test(source?.name)) defines.WET_SAND=1
     if(/^M_wave_stone_/.test(source?.name)) defines.REEF=1
+    // Only the land of the city lies in the picture of the satellite.
+    const land=kind==='LAND'
+    if(land) defines.PHOTO=1
     if(ocean) defines.OCEAN=1
     if(shallows) defines.SHALLOWS=1
     if(puddle) defines.PUDDLE=1
     if(/^WATER_(phan_tao_)?pond$/.test(source?.name)) defines.POND=1
     if(/^GLOW_(khom|lantern_)/.test(source?.name||'')) defines.PAPER_SHADE=1
     const uniforms={
-      ...light.u,...defaults,...site,
+      ...light.u,...defaults,...land&&photo,...site,
       surfaceKind:uniform(kinds.indexOf(ocean?'WATER':kind)), cutLand:uniform(!source),
       tint:uniform(new T.Color(extra.col||'#b09b83')), glow:uniform(extra.glow||4),
       grainScale:uniform(params?.[0]??grainScale[detail]??5),
@@ -328,6 +332,7 @@ export function makeSurface(light,geo) {
         varying float edgeWet;
       #endif
       ${ocean?seaFragment:''}
+      ${land?photoGLSL+photoLand+photoWoods:''}
       vec3 water(vec3 V) {
         if(mirrorOn<0.) discard;
         float t=clockTime;
@@ -631,6 +636,20 @@ export function makeSurface(light,geo) {
           }
           // Dry asphalt and stone are grey. The green in them was meant for orange light.
           if(wetStone)albedo=mix(albedo,vec3(dot(albedo,vec3(.36,.52,.12)))*vec3(1.13,1.,.87)*1.12,.72*day*(1.-smoothstep(.05,.22,max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
+        #endif
+        #ifdef PHOTO
+          // From the air, and far away, the land has the colours it has today.
+          float real=photoShare(dist,cameraPosition.y-wp.y)*smoothstep(-.5,-.02,wp.y);
+          if(real>0.){
+            vec3 today=photoGround(wp,dist);
+            #ifdef DAY
+              today*=mix(.84,1.,day);
+            #else
+              today*=.84;
+            #endif
+            albedo=mix(albedo,today,real);
+          }
+          if(wp.y>3.&&dist<1150.)albedo=photoWoods(albedo,wp,dist);
         #endif
         vec3 lit=albedo*(fill+lightColor*nl);
         #ifdef DAY

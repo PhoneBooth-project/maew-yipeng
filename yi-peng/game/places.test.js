@@ -120,7 +120,8 @@ for(const [id,site] of Object.entries(world)) {
     scene.position.set(site.at[0],site.ground,site.at[1])
     scene.updateMatrixWorld(true)
     const rect=cityRect(site)
-    const collision=new CollisionWorld({insideCut:(x,z)=>contains(rect,x,z)}).addScene(scene)
+    // Two places inside the moat stand on the ground of the town.
+    const shared=Boolean(site.own),collision=new CollisionWorld({insideCut:(x,z)=>contains(rect,x,z),ownFloor:(x,z)=>!shared&&contains(rect,x,z)}).addScene(scene)
     expect(collision.floorMeshes.length).toBeGreaterThan(0)
     for(const name of ['SPAWN','LANTERN_1','LANTERN_2','LANTERN_3','LANTERN_4','LANTERN_5']){
       const mark=scene.getObjectByName(name)
@@ -128,7 +129,7 @@ for(const [id,site] of Object.entries(world)) {
       const {x,y,z}=mark.getWorldPosition(new T.Vector3())
       expect(contains(rect,x,z),name).toBeTrue()
       const floor=collision.floorHeight(x,z,y+1.5)
-      expect(floor?.scene,name).toBeTrue()
+      expect(floor?.scene||shared,name).toBeTrue()
       expect(y-floor.y,name).toBeLessThanOrEqual(4)
     }
   })

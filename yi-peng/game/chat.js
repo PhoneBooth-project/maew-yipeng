@@ -35,7 +35,7 @@ export function dodge(box,walls,width,height,gap=7){
   return best
 }
 // What of the controls is on the screen right now.
-const CONTROLS='#tools button,#score,#fps,#mini,#who,#action,#toast:not(:empty),#new-card,#touch button,#touch .pad,#play>.credit'
+const CONTROLS='#tools button,#score,#fps,#mini,#who,#action,#toast:not(:empty),#new-card,#guide,#caption,#take,#touch button,#touch .pad,#play>.credit'
 function controls(){
   const list=[]
   for(const el of document.querySelectorAll(CONTROLS)){

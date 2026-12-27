@@ -34,6 +34,8 @@ enum Ride {
   RIDE_BUS = 4;
   RIDE_TUKTUK = 5;
   RIDE_BOAT = 6;
+  RIDE_SCOOTER = 7;
+  RIDE_PLANE = 8;
 }
 
 enum Refusal {

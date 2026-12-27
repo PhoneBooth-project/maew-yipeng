@@ -389,7 +389,8 @@ function clouds(u){
     for(const t of [own.puffs.value,own.heaps.value,...domes??[]])(t?.renderTarget??t)?.dispose()
     light?.dispose()
     const size=lite?64:128,puffs=new T.WebGL3DRenderTarget(size,size,size,{depthBuffer:false,format:T.RGFormat,
-      minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,wrapR:T.RepeatWrapping})
+      minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping})
+    puffs.texture.wrapR=T.RepeatWrapping
     const maker=pass(PUFFS),places=pass(HEAPS)
     // The graphics driver builds them on the side. Who has the time waits until they are done.
     for(const m of [maker,places,shade,dome]){
@@ -604,6 +605,9 @@ function shadows(scene,u){
         for(const m of o.children)if(m.count&&(HERE.includes(m.name)||kind==='near'&&BESIDE.test(m.name)))out.push(m)
       }else if(kind==='near'&&o.name==='CityLife'){
         for(const m of o.children)if(m.visible&&m.name.startsWith('NPC_'))out.push(m)
+      }else if(o.name==='AIRPORT'){
+        // Its squares are 260 m wide, with their middle and their reach in the shape.
+        for(const m of o.children)if(m.visible&&m.name==='AIRPORT_HOUSES'&&near(m.geometry.boundingSphere.center,m.geometry.boundingSphere.radius))out.push(m)
       }else if(o.name==='PhanTaoLeafCards')out.push(...o.children)
       else if(kind==='near'&&o.name.startsWith('TRAFFIC_'))for(const m of o.children)if(m.name==='TRAFFIC_RIDE_stops')out.push(m)
     }

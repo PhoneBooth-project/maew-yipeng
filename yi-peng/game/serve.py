@@ -14,10 +14,16 @@ from urllib.parse import urlsplit, unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 PLACES = ("ping", "thaphae", "street", "chediluang", "doisuthep", "sea")
+# What the game fetches while somebody already plays, when it is needed: not on the list of the loading bar.
+LATER = {"city/airport.json", "city/satellite.jpg", "city/satellite.json", "city/lanna/lanna.glb", "city/scans/phra-singh.glb", "city/scans/chiang-man.glb",
+         "zones/kings/kings.glb"}
 ALLOWED = {
     "game/index.html", "game/style.css", "game/bundle.js", "game/texts.th.json", "game/app.json", "game/icon.png",
     "world.json", "city/city.json", "city/hill.json", "city/hill.bin",
-    "city/buildings.bin", "city/coast.json", "city/engine.wasm", "lib/look.json",
+    "city/buildings.bin", "city/coast.json", "city/engine.wasm", "city/oldtown.json", "city/roofs.bin", "city/green.bin", "city/shops.json", "city/temples.json", "city/lanna/lanna.json",
+    "city/signs/signs.json", "city/signs/shops.webp", "city/signs/streets.webp", "city/facades/colour.webp", "city/facades/light.webp", "city/facades/colour-half.webp", "city/facades/light-half.webp", "city/facades/mask-half.webp", "city/facades/parts.glb",
+    "city/places.json", "city/paths.json", "lib/look.json", "city/maplabels.json",
+    *LATER,
     "lib/fonts/Kanit-SemiBold.ttf", "lib/fonts/Srisakdi-Bold.ttf",
     "kitten/kitten.glb", "postcards/cards.th.json",
     *(f"people/{who}/{who}.glb" for who in ("yaisai", "yaisri")),
@@ -32,7 +38,7 @@ ALLOWED = {
 def start_files():
     """What the game reads before it can start, with sizes: the loading bar counts against this list."""
     skip = (".webp", ".ttf", ".css", ".html", ".js", ".png", "app.json")
-    return {name: (ROOT / name).stat().st_size for name in sorted(ALLOWED) if not name.endswith(skip) and (ROOT / name).is_file()}
+    return {name: (ROOT / name).stat().st_size for name in sorted(ALLOWED - LATER) if not name.endswith(skip) and (ROOT / name).is_file()}
 
 
 @functools.lru_cache(maxsize=96)
@@ -46,7 +52,7 @@ build_lock = threading.Lock()
 def browser_bundle():
     game = ROOT / "game"
     bundle = game / "dist" / "main.js"
-    sources = [*game.glob("*.js"), ROOT / "net/wire.js", *(ROOT / "city/src").glob("*.js"),
+    sources = [*game.glob("*.js"), game / "airport-site.json", ROOT / "net/wire.js", *(ROOT / "city/src").glob("*.js"),
                ROOT / "zones/doisuthep/site.json", *(ROOT / "kitten").glob("*.js"), *(ROOT / "people").glob("*/gait.json"), game / "bun.lock"]
     with build_lock:
         if not bundle.exists() or any(p.stat().st_mtime_ns > bundle.stat().st_mtime_ns for p in sources):

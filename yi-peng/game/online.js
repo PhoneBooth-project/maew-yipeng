@@ -3,7 +3,7 @@ import {connect,available} from './transport.js'
 
 const turn=2*Math.PI,step=1000/15
 const clips=['idle','walk','run','jump','sit','stand','wave','cheer','talk','lookup','film']
-const rides=['','songthaew','car','truck','bus','tuktuk','boat']
+const rides=['','songthaew','car','truck','bus','tuktuk','boat','scooter','plane']
 const metres=n=>Math.round(n*100)
 function point({x,y,z,yaw}){
   return {x:metres(x),y:metres(y),z:metres(z),yaw:Math.round(yaw*4096/turn)&4095}

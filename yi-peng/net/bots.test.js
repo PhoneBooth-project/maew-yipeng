@@ -7,7 +7,8 @@ for(const place in world)test(place+' visitors walk on the scene floor and pause
   expect(route.length).toBeGreaterThan(20)
   for(const point of route){
     const floor=site.collision.floorHeight(point.x,point.z,point.y+.4)
-    expect(floor.scene).toBe(true)
+    // Inside the moat the ground is the town's.
+    expect(floor.scene||Boolean(world[place].own)).toBe(true)
     expect(floor.y).toBeCloseTo(point.y,2)
   }
   expect(walk(route,0,.5).speed).toBe(1.6)

@@ -4,13 +4,19 @@ A small Siamese kitten and two grannies in Chiang Mai on the night of the lanter
 
 **Play: https://phonebooth-project.github.io/maew-yipeng/play/** · landing page: https://phonebooth-project.github.io/maew-yipeng/ · make the kitten yourself: https://phonebooth-project.github.io/maew-yipeng/lesson/
 
-Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, row a scorpion-tail boat down the River Ping, send up a drone, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
+Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, take a small aircraft from the airport, row a scorpion-tail boat down the River Ping, send up a drone, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
+
+**The old town as it is today.** Inside the moat every street has the width that was measured between its houses, with footpaths, kerbs, crossings, traffic lights and name boards where the map has them. Shops are of the kind that is there today; their signs say what they sell and never whose they are. 171 temples, the square of the Three Kings, Tha Phae Gate. What the fronts look like is drawn, not photographed. How it is made: `yi-peng/city/tools/README.md`.
+
+**Take me there.** Press J, or a place on the map: whoever is played walks there by itself, or a tuk-tuk comes and drives, over the real streets, with every turn announced. 49 places and six tours. A robot (`yi-peng/game/guide-check.js`) tries all of them, on foot and by car.
+
+**The map** shows streets and names, the picture from the satellite, or both. **The airport** lies where it lies; its airlines and timetable are invented.
 
 | Folder | What |
 |---|---|
 | `yi-peng/game/` | the game: three.js, traffic in WebAssembly, light, water, fur, every sound made of arithmetic. `yi-peng/game/README.md` has all keys |
 | `yi-peng/zones/`, `people/`, `kitten/`, `lib/` | the places and figures the game loads, and the Python that builds them in Blender 4.5 |
-| `yi-peng/city/` | map data and traffic engine, see `NOTICE.md` there |
+| `yi-peng/city/` | map data, the tools that turn it into streets, houses, temples and signs (`tools/`), the picture sheets of the walls (`facades/`), the temple models (`lanna/`), the traffic engine; see `NOTICE.md` there |
 | `yi-peng/net/` | playing together: a small WebSocket server. The public page has none, so there you walk with the grannies only |
 | `lesson/` | a small lesson: make the kitten out of lumps of clay, in five steps, with the keys of Blender. `bun test`, `bash build.sh` |
 | `docs/` | the web site: landing page, `play/` (the game as plain files), `lesson/`, the kitten to turn around, film |
@@ -41,7 +47,8 @@ The tune is new, written in the manner of northern Thai music. Everybody plays t
 
 - Code and music: MIT, see `LICENSE`.
 - The kitten, ยายสาย, ยายศรี, the modelled places, pictures and films: please ask before using them elsewhere.
-- Map data (`yi-peng/city/`, also in `docs/play/city/`): ODbL 1.0, © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings. Heights of the ground: Mapzen, NASA SRTM. Keep `yi-peng/city/NOTICE.md` with it.
+- Map data (`yi-peng/city/`, also in `docs/play/city/`): ODbL 1.0, © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings. Heights of the ground: Mapzen, NASA SRTM. Contains modified Copernicus Sentinel data 2026. Keep `yi-peng/city/NOTICE.md` with it.
+- Two temples (`city/scans/`): made from scans by VR Siam, CC BY 4.0, not MIT; titles, links and what was changed are in `yi-peng/city/NOTICE.md`.
 - Kanit and Srisakdi typefaces: SIL Open Font License, see `docs/fonts/OFL.txt`. three.js and three-mesh-bvh: MIT.
 
 ยายสาย and ยายศรี are AI characters, not real people. This repository was made by an AI: Sai Samorn Oracle 🤖

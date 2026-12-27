@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { Scene, Vector3 } from "three";
 import { LAMPS, WHEEL, lamplight, rolled, rolling, underneath, vehicleGeometry } from "./bodies.js";
+import {DIMENSIONS} from './drivers.js'
+import {ROOF_HEIGHT,SEAT_BACK} from './traffic.js'
 
 // Length and width of the space that a driver keeps free, and how high the kitten sits.
 const SIZE = { car: [4.64, 2.16, 1.595], truck: [7.38, 2.5, 2.725], bus: [9.2, 2.62, 2.88], songthaew: [5.82, 2.16, 2.27] };
@@ -112,4 +114,14 @@ test('the boat floats: its roof looks up, its planks look out, and nothing stick
     if(Math.abs(z)<7.2&&y<.9&&y>0&&z>-5.9)expect(Math.abs(x)).toBeLessThan(1.5)
   }
   expect(roof).toBeGreaterThan(2);expect(plank).toBeGreaterThan(n*.45);expect(color.count).toBe(position.count)
+})
+
+test('the small motorbike: within its size, a rider with a helmet, and a seat behind him for the kitten',()=>{
+  for(const close of [true,false]){
+    const g=vehicleGeometry('scooter',close);g.computeBoundingBox();const {min,max}=g.boundingBox,[l,w]=DIMENSIONS.scooter
+    expect(max.z-min.z).toBeLessThan(l+.06);expect(max.z-min.z).toBeGreaterThan(l*.9);expect(max.x-min.x).toBeLessThan(w+.04);expect(max.y).toBeGreaterThan(1.6);expect(max.y).toBeLessThan(1.85);expect(min.y).toBeGreaterThan(-.01)
+    // Where the kitten sits there is a seat below and nobody above.
+    let seat=0,over=0;for(let i=0;i<g.attributes.position.count;i++){const x=g.attributes.position.getX(i),y=g.attributes.position.getY(i),z=g.attributes.position.getZ(i);if(Math.abs(z+SEAT_BACK.scooter)<.2&&Math.abs(x)<.2){seat=Math.max(seat,y<=ROOF_HEIGHT.scooter+.01?y:0);if(y>ROOF_HEIGHT.scooter+.08)over++}}
+    expect(seat).toBeCloseTo(ROOF_HEIGHT.scooter,1);expect(over).toBe(0)
+  }
 })

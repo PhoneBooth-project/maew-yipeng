@@ -6,7 +6,7 @@ export const EDGE_M = 250;       // trips end at least this far inside the edge 
 export const OLD_CITY_M = 2600;  // every second vehicle stays within this distance of the middle of the old city, which is (0, 0)
 export const TURN_M = 150;       // the two sides of a road cut by the map's edge are joined when their ends are closer than this
 const TURN_ROAD = { k: "turn", one: true, n: "" };   // such a join: not a road of the map, one-way, no name
-export const MIX = { car: 0.6, truck: 0.14, bus: 0.1, songthaew: 0.16 };   // made up: how many of each kind are on the road
+export const MIX = { car: 0.44, truck: 0.04, bus: 0.02, songthaew: 0.18, scooter: 0.32 };   // made up, after how the streets look: many small motorbikes and red trucks, hardly a lorry or a bus
 
 // `ways` names pieces of street, [from x, from z, to x, to z] each: `shut` ones no car may use, on `narrow` ones all keep one lane.
 export function buildWorld(city, rnd, ways = {}) {
@@ -20,7 +20,10 @@ export function buildWorld(city, rnd, ways = {}) {
     return n;
   };
   const shut = new Set(ways.shut?.map(String)), narrow = new Set(ways.narrow?.map(String));
+  // In a lane where two cars cannot pass each other no traffic goes both ways: it leaves it to whoever plays.
+  const slim = (road) => !road.one && road.w && road.w < 4.9;
   const drive = (a, b, len, v, road) => {
+    if (slim(road)) return;
     const piece = [a.x, a.z, b.x, b.z].join();
     if (!shut.has(piece)) a.out.push({ a, b, len, v, road, cost: len / v, narrow: narrow.has(piece) });
   };

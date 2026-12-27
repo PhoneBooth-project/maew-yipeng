@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ENGINES, TOUCHES, createAudio, createScore, revs, wakeSound } from "./audio.js";
+import { ENGINES, TOUCHES, createAudio, createScore, heard, revs, wakeSound } from "./audio.js";
 
 test("without a sound nothing is heard, and the speaker says so", () => {
   const audio = createAudio();
@@ -301,4 +301,20 @@ test("the car in hand is heard while it is driven, and silent when it is left", 
 test("crickets sing at dusk and at night, not in the middle of the day", async () => {
   const chirps = async hour => (await createScore(context(60), { seconds: 60, cues: [{ at: 0, place: "chediluang", hour }] })).filter(([, seconds]) => Math.abs(seconds - .22) < .001).length;
   expect(await chirps(0)).toBeGreaterThan(3); expect(await chirps(1)).toBeGreaterThan(3); expect(await chirps(3)).toBe(0);
+});
+
+test("an aircraft is loud beside the runway and a murmur in the old town, and its pitch falls when it has passed", async () => {
+  const full = far => heard({ thrust: 1, far });
+  expect(full(80).loud).toBeGreaterThan(.2); expect(full(3000).loud).toBeLessThan(.012); expect(full(3000).cut).toBeLessThan(500); expect(full(80).cut).toBeGreaterThan(3000);
+  expect(heard({ thrust: .13, far: 60 }).loud).toBeLessThan(.03);
+  expect(heard({ thrust: 1, far: 200, closing: 70 }).pitch).toBeGreaterThan(1.2); expect(heard({ thrust: 1, far: 200, closing: -70 }).pitch).toBeLessThan(.85);
+  const ctx = context(), audio = createAudio(ctx);
+  const parameter = () => ({ value: 0, changes: [], cancelScheduledValues() {}, setTargetAtTime(v, t) { this.changes.push([t, v]); } });
+  const node = more => () => ({ gain: parameter(), frequency: parameter(), Q: parameter(), pan: parameter(), playbackRate: parameter(), connect(o) { return o; }, disconnect() {}, start() {}, ...more });
+  await audio.start(); ctx.createOscillator = node(); ctx.createStereoPanner = node(); ctx.createGain = node(); ctx.createBiquadFilter = node(); ctx.createBufferSource = node();
+  audio.aircraft([]); expect(audio.wings).toBeUndefined();
+  audio.aircraft([{ kind: "jet", thrust: 1, far: 2500 }, { kind: "prop", thrust: .9, far: 120, side: -1 }, { kind: "jet", thrust: .1, far: 6000 }]);
+  const last = p => p.changes.at(-1)[1], [one, two] = audio.wings;
+  expect(last(one.hum)).toBeGreaterThan(.05); expect(last(one.pan)).toBeLessThan(0); expect(last(two.hum)).toBe(0); expect(last(two.out)).toBeLessThan(last(one.out));
+  audio.aircraft([]); for (const w of audio.wings) { expect(last(w.out)).toBe(0); expect(last(w.hum)).toBe(0); }
 });

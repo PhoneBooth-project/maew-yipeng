@@ -95,10 +95,12 @@ export function segmentPolygonHit(a, b, polygon) {
 function cellKey(x, z) { return `${x},${z}`; }
 
 export class CollisionWorld {
-  constructor({ heightAt = () => 0, isWater = () => false, insideCut = () => false, cellSize = 64 } = {}) {
+  constructor({ heightAt = () => 0, isWater = () => false, insideCut = () => false, ownFloor = insideCut, cellSize = 64 } = {}) {
     this.heightAt = heightAt;
     this.isWater = isWater;
     this.insideCut = insideCut;
+    // Where a modelled place brings its own ground.
+    this.ownFloor = ownFloor;
     this.cellSize = cellSize;
     this.cells = new Map();
     this.polygons = [];
@@ -118,10 +120,9 @@ export class CollisionWorld {
       const polygon = [];
       for (let p = start[i]; p < start[i + 1]; p++) polygon.push({ x: xz[p * 2], z: xz[p * 2 + 1] });
       if (polygon.length < 3) continue;
-      const cx = polygon.reduce((sum, p) => sum + p.x, 0) / polygon.length;
-      const cz = polygon.reduce((sum, p) => sum + p.z, 0) / polygon.length;
-      if (insideCut(cx, cz)) continue;
       const box = polygon.reduce((b, p) => ({ minX: Math.min(b.minX, p.x), maxX: Math.max(b.maxX, p.x), minZ: Math.min(b.minZ, p.z), maxZ: Math.max(b.maxZ, p.z) }), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
+      // The middle of a house as houses.js takes it: what is drawn is solid, and nothing else.
+      if (insideCut((box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2)) continue;
       const item = { polygon, height: height?.[i] ?? 100, box };
       this.polygons.push(item);
       const x0 = Math.floor(box.minX / this.cellSize), x1 = Math.floor(box.maxX / this.cellSize);
@@ -132,6 +133,29 @@ export class CollisionWorld {
         this.cells.get(key).push(item);
       }
     }
+    return this;
+  }
+
+  // Walls and fences that no house belongs to: [{polygon: [{x, z} ...], height}].
+  addOutlines(list) {
+    for (const { polygon, height } of list) {
+      const xs = polygon.map((p) => p.x), zs = polygon.map((p) => p.z), box = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) }, item = { polygon, height, box };
+      this.polygons.push(item);
+      for (let ix = Math.floor(box.minX / this.cellSize); ix <= Math.floor(box.maxX / this.cellSize); ix++) for (let iz = Math.floor(box.minZ / this.cellSize); iz <= Math.floor(box.maxZ / this.cellSize); iz++) {
+        const key = cellKey(ix, iz);
+        if (!this.cells.has(key)) this.cells.set(key, []);
+        this.cells.get(key).push(item);
+      }
+    }
+    return this;
+  }
+
+  // Where a modelled place takes over, the outlines of the map go.
+  removeOutlines([x0, z0, x1, z1]) {
+    const gone = new Set(this.polygons.filter(({ box }) => { const x = (box.minX + box.maxX) / 2, z = (box.minZ + box.maxZ) / 2; return x >= x0 && x <= x1 && z >= z0 && z <= z1; }));
+    if (!gone.size) return this;
+    this.polygons = this.polygons.filter((item) => !gone.has(item));
+    for (const [key, list] of this.cells) if (list.some((item) => gone.has(item))) this.cells.set(key, list.filter((item) => !gone.has(item)));
     return this;
   }
 
@@ -187,12 +211,17 @@ export class CollisionWorld {
     return out;
   }
 
+  // The houses whose box comes within `radius` of a spot, and a step more: whoever is pushed out of one may land at the next.
   nearbyPolygons(x, z, radius = 1) {
-    const found = new Set(), out = [];
+    const found = new Set(), out = [], reach = radius + 1.5;
     const x0 = Math.floor((x - radius) / this.cellSize), x1 = Math.floor((x + radius) / this.cellSize);
     const z0 = Math.floor((z - radius) / this.cellSize), z1 = Math.floor((z + radius) / this.cellSize);
     for (let ix = x0; ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) {
-      for (const item of this.cells.get(cellKey(ix, iz)) || []) if (!found.has(item)) { found.add(item); out.push(item); }
+      for (const item of this.cells.get(cellKey(ix, iz)) || []) {
+        const { box } = item;
+        if (box.minX > x + reach || box.maxX < x - reach || box.minZ > z + reach || box.maxZ < z - reach || found.has(item)) continue;
+        found.add(item); out.push(item);
+      }
     }
     return out;
   }
@@ -217,7 +246,7 @@ export class CollisionWorld {
       const normal = sceneHit.face?.normal?.clone().transformDirection(sceneHit.object.matrixWorld);
       return { y: sceneHit.point.y, scene: true, normal };
     }
-    if (this.insideCut(x, z)) return null;
+    if (this.ownFloor(x, z)) return null;
     const y = this.heightAt(x, z);
     return Number.isFinite(y) ? { y, scene: false, normal: null } : null;
   }
@@ -281,7 +310,7 @@ export class CollisionWorld {
   // Where something round has to stand to be clear of cars, houses and walls. It asks for no floor and climbs no step.
   pushOut(position, radius, height = 1.2) {
     const at = this._aside(new Vector3(position.x, position.y, position.z), radius);
-    const city = resolveCirclePolygons(at, radius, this.nearbyPolygons(at.x, at.z, radius).filter((item) => item.height + this.heightAt(at.x, at.z) > at.y + 0.3));
+    const city = resolveCirclePolygons(at, radius, this.nearbyPolygons(at.x, at.z, radius).filter((item) => item.height + this.heightAt(at.x, at.z) > at.y + 0.3).map((item) => item.polygon));
     at.x = city.x;
     at.z = city.z;
     return this._resolveScene(at, radius, height);

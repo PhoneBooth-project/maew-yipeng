@@ -4,6 +4,7 @@ import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js'
 import {clipFade,walkRate} from './kitten.js'
 import {catGait} from './gait.js'
 import {ROOF_HEIGHT,SEAT_BACK} from './traffic.js'
+import {smallShape} from './aircraft.js'
 import {onScreen} from './depth.js'
 
 // Kept in the same order as the coat chooser and the map dots.
@@ -15,7 +16,7 @@ const TINTS=[[1,1,1],[1.4,.56,.23],[1.31,1.56,1.97],[.47,.55,.71],
   [.115,.14,.18],[.42,.25,.17],[.5,.72,1.07],[.8,.38,.25]]
 const CAT_CLIPS=['idle','walk','run','jump','sit','idle','idle','idle','idle','idle','idle']
 const PERSON_CLIPS=['stand','walk','run','stand','sit','stand','wave','cheer','talk','lookup','film']
-const VEHICLES=['','songthaew','car','truck','bus','tuktuk','boat']
+const VEHICLES=['','songthaew','car','truck','bus','tuktuk','boat','scooter','plane']
 const HEAD=[.94,1.76,1.76]
 const V=new T.Vector3()
 const personClips=new Map()
@@ -78,7 +79,7 @@ function vehicleMesh(traffic,kind){
   const name=VEHICLES[kind]
   if(!name)return null
   if(name==='songthaew'&&traffic?.rideTruck?.children?.[0])return traffic.rideTruck.children[0].clone()
-  const source=name==='tuktuk'||name==='boat'?traffic?.[name]:traffic?.meshes?.[name]
+  const source=name==='plane'?{geometry:smallShape()}:name==='tuktuk'||name==='boat'?traffic?.[name]:traffic?.meshes?.[name]
   if(!source)return null
   return new T.Mesh(source.geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.58,metalness:.1}))
 }
@@ -285,7 +286,7 @@ export function crowd({scene,camera,kitten,people,traffic,shadow=null,layer=null
         const who=safeWho(player.who),coat=safeCoat(player.coat)
         if(record&&(record.who!==who||record.coat!==coat)){remove(record);record=null}
         record??=add(player)
-        const distance=Math.sqrt(d2),kind=Math.max(0,Math.min(4,Number(player.ride)||0))
+        const distance=Math.sqrt(d2),kind=VEHICLES[player.ride]?player.ride:0
         record.root.position.set(player.x,player.y,player.z)
         record.root.rotation.y=player.yaw??0
         ride(record,kind)

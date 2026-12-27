@@ -50,6 +50,17 @@ test("a car pushes people aside, but never through a wall", () => {
   expect(world.resolve(new Vector3(-.35, 0, 5), still, .22).position.x).toBeLessThan(-.2);
 });
 
+test("whoever drives is put back by the houses of the city, but not by a house he flies over", () => {
+  const data = { n: 2, start: new Uint32Array([0, 4, 8]), xz: new Float32Array([0, 0, 10, 0, 10, 10, 0, 10, 30, 0, 40, 0, 40, 10, 30, 10]), height: new Float32Array([5, 9]) };
+  const world = new CollisionWorld().addBuildingOutlines(data);
+  // One metre round, half inside the wall at x = 0.
+  const at = world.pushOut({ x: -.5, y: 0, z: 5 }, 1);
+  expect(at.x).toBeCloseTo(-1, 2); expect(at.z).toBeCloseTo(5, 3);
+  expect(world.pushOut({ x: 41, y: 0, z: 5 }, 1.3).x).toBeCloseTo(41.3, 2);
+  expect(world.pushOut({ x: -.5, y: 5.2, z: 5 }, 1).x).toBe(-.5);
+  expect(world.pushOut({ x: -3, y: 0, z: 5 }, 1).x).toBe(-3);
+});
+
 describe("CollisionWorld city behavior", () => {
   const data = {
     n: 1,

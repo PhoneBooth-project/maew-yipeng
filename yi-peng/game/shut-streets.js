@@ -9,7 +9,7 @@ await g.kitten.loaded
 g.start()
 const place=g.places.find(p=>p.id===ID),{graph}=g.traffic,V3=g.kitten.position.constructor,M4=g.kitten.group.matrixWorld.constructor
 g.arrive(place);run(.5)
-const at=place.pos,rect=g.geo.cuts.find(r=>at.x>=r[0]&&at.x<=r[2]&&at.z>=r[1]&&at.z<=r[3])
+const at=place.pos,rect=place.rect
 const STEP=.25,X0=rect[0]-10,Z0=rect[1]-10,W=Math.ceil((rect[2]-X0+10)/STEP),H=Math.ceil((rect[3]-Z0+10)/STEP)
 const things=[''],map=new Uint16Array(W*H),height=new Float32Array(W*H).fill(99),low=at.y+.45,top=at.y+3
 place.root.updateWorldMatrix(true,true)

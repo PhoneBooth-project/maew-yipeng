@@ -98,7 +98,8 @@ function motorbike(paint){
   })
 }
 
-export function streetLife(scene,geo,collision,lite){
+// `town`: the old town, whose kerbs and footpaths are drawn by oldtown.js. {box, raised(x, z)}: how much higher its footpath is.
+export function streetLife(scene,geo,collision,lite,town=null){
   const group=new T.Group()
   group.name='CITY_KERBS'
   scene.add(group)
@@ -149,21 +150,22 @@ export function streetLife(scene,geo,collision,lite){
   const dummy=new T.Object3D()
   const cache=new Map()
   let batchList
-  function put(mesh,x,z,yaw,s=1,length=s,y=geo.groundAt(x,z)+.13){
+  const inTown=(x,z)=>Boolean(town)&&x>town.box[0]&&x<town.box[2]&&z>town.box[1]&&z<town.box[3]
+  function put(mesh,x,z,yaw,s=1,length=s,y=geo.groundAt(x,z)+(inTown(x,z)?town.raised(x,z)+.02:.13)){
     dummy.position.set(x,y,z)
     dummy.rotation.set(0,yaw,0)
     dummy.scale.set(s,s,length)
     dummy.updateMatrix()
     batchList.push([mesh,dummy.matrix.clone()])
   }
-  const clear=(x,z)=>!geo.insideCut(x,z)&&!geo.wet(x,z)&&!geo.onRoad(x,z,.05)
+  const clear=(x,z)=>!(geo.crowded??geo.insideCut)(x,z)&&!geo.wet(x,z)&&!geo.onRoad(x,z,.05)
   function open(x,z,r){
     return clear(x,z)&&!collision.nearbyPolygons(x,z,r).some(({box:b})=>
       x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r)
   }
   // Site cuts, roads and footprints are static. Test each kerb once and
   // retain nearby transforms while the camera drives past several segments.
-  function prepare({a,b,half}){
+  function prepare({a,b,half,road,i:place}){
     batchList=[]
     const dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)
     if(d<5)return batchList
@@ -172,17 +174,20 @@ export function streetLife(scene,geo,collision,lite){
     const seed=Math.abs(Math.round(a[0]*11+a[1]*7))
     const count=Math.max(1,Math.round(d/23))
     let prev=null
+    // In a lane the poles stand close to the walls.
+    const ours=inTown(...point(d/2,0)),beside=ours&&road.w?.24:1.02
     for(let i=0;i<=count;i++){
       const t=d*i/count
-      const [px,pz]=point(t,half+1.02)
-      if(!clear(px,pz)){prev=null;continue}
-      put(pole,px,pz,yaw)
+      const [px,pz]=point(t,half+beside)
+      if(!clear(px,pz)||ours&&!open(px,pz,.12)){prev=null;continue}
+      // The pole at the end of one piece of a street is the first of the next one.
+      if(i||place===1)put(pole,px,pz,yaw)
       if(i%2===0&&onGateRiverRide(px,pz)){
         put(poleLights,px,pz,yaw)
         const [lx,lz]=point(t,Math.max(.35,half-1.8))
         put(pools,lx,lz,yaw,1,1,geo.groundAt(lx,lz)+.052)
       }
-      if(prev&&clear(...point(t-.5*d/count,half+1.02)))
+      if(prev&&clear(...point(t-.5*d/count,half+beside)))
         put(cable,...prev,yaw,1,d/count/24)
       prev=[px,pz]
     }
@@ -192,7 +197,7 @@ export function streetLife(scene,geo,collision,lite){
         const t=(i+.5)*d/n, offset=side*(half+.72)
         const [px,pz]=point(t,offset)
         if(!clear(px,pz))continue
-        put(kerb,...point(t,side*half),yaw+(side<0?Math.PI:0),1,d/n+.01,geo.groundAt(px,pz))
+        if(!inTown(px,pz))put(kerb,...point(t,side*half),yaw+(side<0?Math.PI:0),1,d/n+.01,geo.groundAt(px,pz))
         const r=(seed+13*i+(side>0?6:0))%17
         const [hx,hz]=point(t,side*(half+1.48))
         if(onGateRiverRide(hx,hz)&&r%3!==0&&open(hx,hz,.42))put(hedges,hx,hz,yaw,.78,Math.min(2.6,d/n*.31))

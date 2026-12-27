@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { RIVER, driver } from "./wheel.js";
+import { flyer } from "./wings.js";
 import { bunch } from "./bunch.js";
 import { wake } from "./wake.js";
 import { UNSEEN, sight } from "./sight.js";
 import mountain from "../zones/doisuthep/site.json" with {type:"json"};
 import streets from "./shut-streets.json" with {type:"json"};
+import { signalClock, signalPlan } from "./crossings.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { buildWorld, makeFleet } from "../city/src/world.js";
 import { packWorld } from "../city/src/pack.js";
@@ -28,14 +30,14 @@ const DOI_SCENE_JOIN = sitePoint(mountain.joins.find(j => j.name === huayKaew.na
 const SEA_CITY_EDGE = [-2280.1, 4237.5];
 const SEA_SCENE_JOIN = [-2285.1, 4240];
 const COLOURS = [0xf4ead5, 0x486278, 0xb5483f, 0xd7a943, 0x668a67, 0xa7b1b2];
-export const ROOF_HEIGHT = { car: 1.595, truck: 2.725, bus: 2.88, songthaew: 2.27, tuktuk: 1.87, boat: 2.96 };
+export const ROOF_HEIGHT = { car: 1.595, truck: 2.725, bus: 2.88, songthaew: 2.27, scooter: .845, tuktuk: 1.87, boat: 2.96, plane: 2.23 };
 // How far behind the middle of its roof somebody sits.
-export const SEAT_BACK = { songthaew: 1.1, tuktuk: .35, boat: .5 };
+export const SEAT_BACK = { songthaew: 1.1, scooter: .68, tuktuk: .35, boat: .5 };
 // The cars that a player has had in hand. A borrowed one waits this long, in seconds, before its driver goes on.
 const OWN = 1e6, WAITS = 25;
 // Seconds in which a car dissolves, see veil.js.
 const SOON = .45;
-const FRONT = { car: 2.25, truck: 3.2, bus: 4.5, songthaew: 2.45 };
+const FRONT = { car: 2.25, truck: 3.2, bus: 4.5, songthaew: 2.45, scooter: .62 };
 // So many cars at most are drawn with every door handle, and so many with lamps that shine on the road.
 const CLOSE_UP = 40, LIT = 420;
 
@@ -43,7 +45,7 @@ function farVehicleGeometry(kind) {
   const box = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z);
   const parts = kind === "car" ? [box(1.8, 0.8, 4.5, 0, 0.65, 0), box(1.65, 0.55, 2.25, 0, 1.3, -0.2)]
     : kind === "truck" ? [box(2.25, 2.5, 5, 0, 1.5, -1.1), box(2.15, 2, 1.8, 0, 1.25, 2.2)]
-      : kind === "bus" ? [box(2.4, 2.7, 9, 0, 1.55, 0)]
+      : kind === "bus" ? [box(2.4, 2.7, 9, 0, 1.55, 0)] : kind === "scooter" ? [box(.3, .55, 1.7, 0, .52, 0), box(.42, .85, .4, 0, 1.25, -.2)]
         : [box(1.85, 1, 4.8, 0, 0.75, 0), box(1.7, 0.75, 1.4, 0, 1.45, 1.5)];
   return mergeGeometries(parts);
 }
@@ -220,6 +222,7 @@ export async function createTraffic(scene, {
   groundAt = () => 0,
   fetchImpl = globalThis.fetch,
   cityUrl = "./city/city.json",
+  signals = null,
   wasmUrl = "./city/engine.wasm",
 } = {}) {
   let runtimeLite = Boolean(lite), activeLimit = Math.min(count, runtimeLite ? LITE_TRAFFIC : count), keep = activeLimit;
@@ -227,7 +230,9 @@ export async function createTraffic(scene, {
   const random = mulberry32(seed), graph = buildWorld(city, random, streets);
   const fleetData = makeFleet(graph, count, random), fleet = fleetData.fleet;
   const outOfSight = trafficOcclusion(collision, groundAt);
-  const drivers = createDrivers(graph, fleet, random, outOfSight);
+  // The lights of the old town: the drivers and the lamps look at one clock.
+  const crossings = signals ? signalPlan(signals, graph.nodeList) : null, lights = crossings && signalClock(crossings, graph.nodeList.length);
+  const drivers = createDrivers(graph, fleet, random, outOfSight, lights);
   const packed = packWorld(graph, fleet, (vehicle) => vehicle.id);
   let engine;
   try {
@@ -446,6 +451,7 @@ export async function createTraffic(scene, {
 
   // What the player drives or has left standing: {id, index, kind, color, car, roll, way, wait, slot}. `car` is a driver of wheel.js.
   function show(o, eye, again = false) {
+    if (o.kind === "plane") return;   // aircraft.js draws it, with those of the airport
     const { car, kind } = o, mesh = kind === "tuktuk" ? tuktuk : kind === "boat" ? boat : closeMeshes[kind];
     if (!again) { o.slot = mesh.count++; mesh.setColorAt(o.slot, o.color); }
     matrix.compose(where.set(car.x, car.y + 0.035, car.z), spin.setFromEuler(tilt.set(car.pitch, car.yaw, car.roll)), one);
@@ -469,8 +475,9 @@ export async function createTraffic(scene, {
     for (const list of [shine, ground]) list.resume();
   }
   function ownPose({ car, kind, id }) {
+    const at = car.pivot ?? car;
     where.set(0, 0.035 + ROOF_HEIGHT[kind], -(SEAT_BACK[kind] ?? 0)).applyQuaternion(spin.setFromEuler(tilt.set(car.pitch, car.yaw, car.roll)));
-    return { x: car.x + where.x, y: car.y + where.y, z: car.z + where.z, hx: car.hx, hz: car.hz, index: id, kind, car, long: DIMENSIONS[kind][0], floor: { x: car.x, y: car.y + 0.035, z: car.z } };
+    return { x: at.x + where.x, y: at.y + where.y, z: at.z + where.z, hx: car.hx, hz: car.hz, index: id, kind, car, long: DIMENSIONS[kind][0], floor: { x: car.x, y: car.y + 0.035, z: car.z } };
   }
   // The others see where it is and where it is going, and brake.
   function seen() {
@@ -491,6 +498,15 @@ export async function createTraffic(scene, {
         const p = runner?.position, far = Math.hypot(car.x - o.home.x, car.z - o.home.z) > 4;
         o.wait = !far || p && Math.hypot(p.x - car.x, p.z - car.z) < 60 ? 0 : o.wait + dt;
         if (o.wait > 30 && (!eye || Math.hypot(car.x - eye.x, car.z - eye.z) > 150)) { moor(o.room, o.home); own.splice(own.indexOf(o), 1); }
+        continue;
+      }
+      if (o.kind === "plane") {
+        // Its engine runs down. Left in the air, or far from its stand when nobody looks, it is back there.
+        if (!car.air && (Math.abs(car.speed) > .03 || car.vy)) alone(o, dt, { hand: true });
+        car.rest(dt);
+        const p = runner?.position, far = Math.hypot(car.x - o.home.x, car.z - o.home.z) > 4;
+        o.wait = !far || p && Math.hypot(p.x - car.x, p.z - car.z) < 60 ? 0 : o.wait + dt;
+        if (car.air || o.wait > 90 && (!eye || Math.hypot(car.x - eye.x, car.z - eye.z) > 300)) { own.splice(own.indexOf(o), 1); hangar(o.room, o.home); }
         continue;
       }
       if (o.leaving) {
@@ -527,6 +543,7 @@ export async function createTraffic(scene, {
     const drawLimit = eye?.y > 130 ? 11000 : runtimeLite ? 650 : 1650;
     const truck = rideTruck.visible ? rideHeading() : null;
     if (activeLimit > keep) thinOut(eye, camera, drawLimit);
+    if (lights) lights.time += frame;
     if (frame) attend(frame);
     tend(frame, eye, camera, drawLimit);
     drivers.step(frame, activeLimit, own.length ? walkers.concat(seen()) : walkers, truck, eye, drawLimit, mounted, camera);
@@ -704,6 +721,12 @@ export async function createTraffic(scene, {
     own.push({ id: OWN + count + 1, index: -1, kind: "boat", color: new THREE.Color(0xffffff), car, room, home, roll: 0, way: 0, wait: 0, slot: 0 });
     return car;
   }
+  // The small aircraft on its stand at the airport.
+  function hangar(room, home) {
+    const car = flyer(home, room);
+    own.push({ id: OWN + count + 2, index: -1, kind: "plane", color: new THREE.Color(0xffffff), car, room, home, roll: 0, way: 0, wait: 0, slot: 0 });
+    return car;
+  }
   // The tuk-tuk comes down from the sky at its lanterns. There is only one: called again it comes from there.
   function summon(room, spot) {
     let o = own.find(o => o.kind === "tuktuk");
@@ -809,11 +832,14 @@ export async function createTraffic(scene, {
       return riderPose();
     },
     dismount() { const pose = riderPose(); mounted = -1; if (mine) mine.wait = 0; mine = null; return pose; },
-    takeWheel, summon, moor, follow,
+    takeWheel, summon, moor, hangar, follow,
     // The car in the player's hands, or null, and all that a player has had: for the map and the tests.
     get mine() { return mine?.car ?? null; }, get own() { return own; },
+    // The small aircraft, wherever it is, or null.
+    get wings() { return own.find(o => o.kind === "plane")?.car ?? null; },
     hang(dt, clock) { const o = own.find(o => o.kind === "tuktuk"); lanterns.update(dt, o?.car, clock, dt > 0); foam.update(dt, own.find(o => o.kind === "boat")?.car, RIVER); },
     riderPose,
+    crossings, lights,
     registerStop(stop) { stops.push(stop); return stop; },
     planRide, beginRide, updateRide,
     skipRide() { if (!ride) return null; ride.distance = ride.route.length; ride.active = false; rideTruck.userData.initialized = false; return updateRide(0); },
