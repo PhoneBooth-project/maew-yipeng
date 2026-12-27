@@ -1,0 +1,10 @@
+{
+  "walk": {
+    "seconds": 0.75,
+    "metres": 1.2
+  },
+  "run": {
+    "seconds": 0.5,
+    "metres": 2.25
+  }
+}

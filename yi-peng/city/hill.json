@@ -1,0 +1,1 @@
+{"x0": -15200, "z0": -9000, "step": 40, "nx": 295, "nz": 366, "unit": 0.1, "city_level": 310.0, "note": "row by row from north (z0) to south, west to east; metres = value * unit"}

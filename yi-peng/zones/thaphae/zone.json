@@ -1,0 +1,60 @@
+{
+ "zone": "thaphae",
+ "at_city": [
+  790,
+  60
+ ],
+ "ground": 0.0,
+ "cut": [
+  -75,
+  -130,
+  75,
+  130
+ ],
+ "triangles": 597924,
+ "meshes": 51,
+ "draws": 148,
+ "objects": 1496,
+ "box": [
+  [
+   -75.0,
+   -130.1,
+   -1.5
+  ],
+  [
+   75.0,
+   130.0,
+   12.1
+  ]
+ ],
+ "marks": [
+  "FX_Blossom",
+  "FX_FOUNTAIN",
+  "FX_Pigeons",
+  "LAMP_Arcade",
+  "LAMP_Distant",
+  "LAMP_Fountain",
+  "LAMP_Gate-1",
+  "LAMP_Gate1",
+  "LAMP_Landing",
+  "LAMP_Last",
+  "LAMP_Porch",
+  "LAMP_Square",
+  "LAMP_TeakN",
+  "LAMP_TeakS",
+  "LAMP_Walk",
+  "LAMP_Wall-19",
+  "LAMP_Wall25",
+  "LAMP_Wall42",
+  "LAMP_Watch",
+  "LANTERN_1",
+  "LANTERN_2",
+  "LANTERN_3",
+  "LANTERN_4",
+  "LANTERN_5",
+  "RIDE_1",
+  "SPAWN"
+ ],
+ "broken": [],
+ "glb_mb": 11.1
+}

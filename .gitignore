@@ -2,3 +2,6 @@ target/
 scratch/
 __pycache__/
 .DS_Store
+node_modules/
+dist/
+out/

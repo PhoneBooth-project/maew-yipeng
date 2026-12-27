@@ -1,0 +1,79 @@
+{
+ "zone": "street",
+ "at_city": [
+  343,
+  24
+ ],
+ "ground": 0.0,
+ "cut": [
+  -128,
+  -48,
+  128,
+  48
+ ],
+ "triangles": 487482,
+ "meshes": 39,
+ "draws": 88,
+ "objects": 623,
+ "box": [
+  [
+   -128.0,
+   -48.0,
+   -0.3
+  ],
+  [
+   128.0,
+   48.0,
+   11.0
+  ]
+ ],
+ "marks": [
+  "FX_court-124",
+  "FX_court124",
+  "FX_roof",
+  "FX_steam_11",
+  "FX_steam_19",
+  "FX_steam_20",
+  "FX_steam_25",
+  "FX_steam_32",
+  "FX_steam_37",
+  "FX_steam_38",
+  "FX_steam_42",
+  "FX_steam_50",
+  "FX_steam_51",
+  "FX_steam_54",
+  "FX_steam_6",
+  "FX_steam_7",
+  "LAMP_14",
+  "LAMP_2",
+  "LAMP_20",
+  "LAMP_26",
+  "LAMP_32",
+  "LAMP_38",
+  "LAMP_44",
+  "LAMP_50",
+  "LAMP_56",
+  "LAMP_8",
+  "LAMP_gate-124",
+  "LAMP_gate124",
+  "LAMP_sai",
+  "LANTERN_1",
+  "LANTERN_2",
+  "LANTERN_3",
+  "LANTERN_4",
+  "LANTERN_5",
+  "NPC_child",
+  "NPC_cook_19",
+  "NPC_cook_25",
+  "NPC_cook_37",
+  "NPC_cook_7",
+  "NPC_player",
+  "NPC_saffron",
+  "NPC_sai",
+  "NPC_shopcat",
+  "RIDE_1",
+  "SPAWN"
+ ],
+ "broken": [],
+ "glb_mb": 21.02
+}

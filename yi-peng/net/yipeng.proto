@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package yipeng.v1;
+
+service World {
+  rpc Play(stream ClientFrame) returns (stream ServerFrame);
+}
+
+enum Clip {
+  CLIP_IDLE = 0;
+  CLIP_WALK = 1;
+  CLIP_RUN = 2;
+  CLIP_JUMP = 3;
+  CLIP_SIT = 4;
+  CLIP_STAND = 5;
+  CLIP_WAVE = 6;
+  CLIP_CHEER = 7;
+  CLIP_TALK = 8;
+  CLIP_LOOKUP = 9;
+  CLIP_FILM = 10;
+}
+
+enum Who {
+  WHO_CAT = 0;
+  WHO_YAI_SAI = 1;
+  WHO_YAI_SRI = 2;
+}
+
+enum Ride {
+  RIDE_NOTHING = 0;
+  RIDE_RED_TRUCK = 1;
+  RIDE_CAR = 2;
+  RIDE_TRUCK = 3;
+  RIDE_BUS = 4;
+}
+
+enum Refusal {
+  REFUSAL_UNSPECIFIED = 0;
+  REFUSAL_ROOM_FULL = 1;
+  REFUSAL_TOO_MANY_ROOMS = 2;
+  REFUSAL_BAD_HELLO = 3;
+}
+
+message Drone {
+  sint32 x = 1;
+  sint32 y = 2;
+  sint32 z = 3;
+  uint32 yaw = 4;
+}
+
+message Pose {
+  sint32 x = 1;
+  sint32 y = 2;
+  sint32 z = 3;
+  uint32 yaw = 4;
+  uint32 speed = 5;
+  Clip clip = 6;
+  Who who = 7;
+  Ride ride = 8;
+  optional Drone drone = 9;
+}
+
+message Player {
+  uint32 id = 1;
+  string name = 2;
+  uint32 coat = 3;
+  Pose pose = 4;
+}
+
+message PlayerPose {
+  uint32 id = 1;
+  Pose pose = 2;
+}
+
+message Spot {
+  uint32 id = 1;
+  sint32 x = 2;
+  sint32 z = 3;
+}
+
+message Hello {
+  uint32 version = 1;
+  string name = 2;
+  uint32 coat = 3;
+  string room = 4;
+}
+
+message Move {
+  uint32 seq = 1;
+  uint64 ms = 2;
+  Pose pose = 3;
+}
+
+message Emote { uint32 kind = 1; }
+message Ping { uint64 ms = 1; }
+
+message ClientFrame {
+  oneof frame {
+    Hello hello = 1;
+    Move move = 2;
+    Emote emote = 3;
+    Ping ping = 4;
+  }
+}
+
+message Welcome {
+  uint32 id = 1;
+  uint32 rate = 2;
+  repeated Player players = 3;
+}
+
+message Joined { Player player = 1; }
+message Left { uint32 id = 1; }
+
+message Snapshot {
+  uint64 ms = 1;
+  repeated PlayerPose players = 2;
+}
+
+message Spots { repeated Spot players = 1; }
+
+message Said {
+  uint32 id = 1;
+  uint32 kind = 2;
+}
+
+message Pong {
+  uint64 ms = 1;
+  uint32 server_ms = 2;
+}
+message Refused { Refusal reason = 1; }
+
+message ServerFrame {
+  oneof frame {
+    Welcome welcome = 1;
+    Joined joined = 2;
+    Left left = 3;
+    Snapshot snapshot = 4;
+    Spots spots = 5;
+    Said said = 6;
+    Pong pong = 7;
+    Refused refused = 8;
+  }
+}

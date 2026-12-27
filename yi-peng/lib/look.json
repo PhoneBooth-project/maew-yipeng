@@ -1,0 +1,611 @@
+{
+  "moods": {
+    "dusk": {
+      "low": "#ffb07e",
+      "mid": "#f49261",
+      "top": "#343872",
+      "cloud": "#ffdcaf",
+      "sun": "#ffb369",
+      "power": 5.1,
+      "fog": "#7ea0b7",
+      "elevation": 9,
+      "azimuth": 250,
+      "ambient": 0.69,
+      "camera": 1.62,
+      "shadow": "#86bacc"
+    },
+    "night": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26,
+      "azimuth": 249,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "dawn": {
+      "low": "#ffd3a6",
+      "mid": "#efaf95",
+      "top": "#4889ac",
+      "cloud": "#fff0db",
+      "sun": "#ffcb95",
+      "power": 4.2,
+      "fog": "#8fadb9",
+      "elevation": 11,
+      "azimuth": 100,
+      "ambient": 0.74,
+      "camera": 1.43,
+      "shadow": "#90c6dc"
+    },
+    "day": {
+      "low": "#cde0df",
+      "mid": "#9dbdd3",
+      "top": "#3572ac",
+      "cloud": "#fff6e7",
+      "sun": "#fff2da",
+      "power": 5.6,
+      "fog": "#97bbd3",
+      "elevation": 71,
+      "azimuth": 180,
+      "ambient": 0.95,
+      "camera": 1.1,
+      "shadow": "#aecde3"
+    }
+  },
+  "hours": {
+    "0": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "1": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "2": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "3": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "4": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "5": {
+      "low": "#a09494",
+      "mid": "#8a6e7c",
+      "top": "#274c6b",
+      "cloud": "#abaabf",
+      "sun": "#d9ccca",
+      "power": 2.36,
+      "fog": "#627a98",
+      "elevation": 18.5,
+      "azimuth": 174.5,
+      "ambient": 0.725,
+      "camera": 1.14,
+      "shadow": "#84b0d0"
+    },
+    "6": {
+      "low": "#ffd3a6",
+      "mid": "#efaf95",
+      "top": "#4889ac",
+      "cloud": "#fff0db",
+      "sun": "#ffcb95",
+      "power": 4.2,
+      "fog": "#8fadb9",
+      "elevation": 11.0,
+      "azimuth": 100.0,
+      "ambient": 0.74,
+      "camera": 1.43,
+      "shadow": "#90c6dc"
+    },
+    "7": {
+      "low": "#f7d5b0",
+      "mid": "#e1b19f",
+      "top": "#4585ac",
+      "cloud": "#fff1dd",
+      "sun": "#ffd2a0",
+      "power": 4.433,
+      "fog": "#90afbd",
+      "elevation": 21.0,
+      "azimuth": 113.333,
+      "ambient": 0.775,
+      "camera": 1.375,
+      "shadow": "#95c7dd"
+    },
+    "8": {
+      "low": "#eed7b9",
+      "mid": "#d4b4aa",
+      "top": "#4281ac",
+      "cloud": "#fff2df",
+      "sun": "#ffd8ac",
+      "power": 4.667,
+      "fog": "#92b2c2",
+      "elevation": 31.0,
+      "azimuth": 126.667,
+      "ambient": 0.81,
+      "camera": 1.32,
+      "shadow": "#9ac8de"
+    },
+    "9": {
+      "low": "#e6dac2",
+      "mid": "#c6b6b4",
+      "top": "#3e7eac",
+      "cloud": "#fff3e1",
+      "sun": "#ffdeb8",
+      "power": 4.9,
+      "fog": "#93b4c6",
+      "elevation": 41.0,
+      "azimuth": 140.0,
+      "ambient": 0.845,
+      "camera": 1.265,
+      "shadow": "#9fcae0"
+    },
+    "10": {
+      "low": "#dedccc",
+      "mid": "#b8b8be",
+      "top": "#3b7aac",
+      "cloud": "#fff4e3",
+      "sun": "#ffe5c3",
+      "power": 5.133,
+      "fog": "#94b6ca",
+      "elevation": 51.0,
+      "azimuth": 153.333,
+      "ambient": 0.88,
+      "camera": 1.21,
+      "shadow": "#a4cbe1"
+    },
+    "11": {
+      "low": "#d5ded6",
+      "mid": "#abbbc9",
+      "top": "#3876ac",
+      "cloud": "#fff5e5",
+      "sun": "#ffecce",
+      "power": 5.367,
+      "fog": "#96b9cf",
+      "elevation": 61.0,
+      "azimuth": 166.667,
+      "ambient": 0.915,
+      "camera": 1.155,
+      "shadow": "#a9cce2"
+    },
+    "12": {
+      "low": "#cde0df",
+      "mid": "#9dbdd3",
+      "top": "#3572ac",
+      "cloud": "#fff6e7",
+      "sun": "#fff2da",
+      "power": 5.6,
+      "fog": "#97bbd3",
+      "elevation": 71.0,
+      "azimuth": 180.0,
+      "ambient": 0.95,
+      "camera": 1.1,
+      "shadow": "#aecde3"
+    },
+    "13": {
+      "low": "#d5d8cf",
+      "mid": "#acb6c0",
+      "top": "#3568a2",
+      "cloud": "#fff2de",
+      "sun": "#ffe8c7",
+      "power": 5.517,
+      "fog": "#93b6ce",
+      "elevation": 60.667,
+      "azimuth": 191.667,
+      "ambient": 0.907,
+      "camera": 1.187,
+      "shadow": "#a7cadf"
+    },
+    "14": {
+      "low": "#ded0bf",
+      "mid": "#baafad",
+      "top": "#355f99",
+      "cloud": "#ffedd4",
+      "sun": "#ffddb4",
+      "power": 5.433,
+      "fog": "#8fb2ca",
+      "elevation": 50.333,
+      "azimuth": 203.333,
+      "ambient": 0.863,
+      "camera": 1.273,
+      "shadow": "#a1c7db"
+    },
+    "15": {
+      "low": "#e6c8ae",
+      "mid": "#c8a89a",
+      "top": "#34558f",
+      "cloud": "#ffe9cb",
+      "sun": "#ffd2a2",
+      "power": 5.35,
+      "fog": "#8aaec5",
+      "elevation": 40.0,
+      "azimuth": 215.0,
+      "ambient": 0.82,
+      "camera": 1.36,
+      "shadow": "#9ac4d8"
+    },
+    "16": {
+      "low": "#eec09e",
+      "mid": "#d7a087",
+      "top": "#344b85",
+      "cloud": "#ffe5c2",
+      "sun": "#ffc88f",
+      "power": 5.267,
+      "fog": "#86a9c0",
+      "elevation": 29.667,
+      "azimuth": 226.667,
+      "ambient": 0.777,
+      "camera": 1.447,
+      "shadow": "#93c0d4"
+    },
+    "17": {
+      "low": "#f7b88e",
+      "mid": "#e69974",
+      "top": "#34427c",
+      "cloud": "#ffe0b8",
+      "sun": "#ffbe7c",
+      "power": 5.183,
+      "fog": "#82a4bc",
+      "elevation": 19.333,
+      "azimuth": 238.333,
+      "ambient": 0.733,
+      "camera": 1.533,
+      "shadow": "#8dbdd0"
+    },
+    "18": {
+      "low": "#ffb07e",
+      "mid": "#f49261",
+      "top": "#343872",
+      "cloud": "#ffdcaf",
+      "sun": "#ffb369",
+      "power": 5.1,
+      "fog": "#7ea0b7",
+      "elevation": 9.0,
+      "azimuth": 250.0,
+      "ambient": 0.69,
+      "camera": 1.62,
+      "shadow": "#86bacc"
+    },
+    "19": {
+      "low": "#a08380",
+      "mid": "#8c6062",
+      "top": "#1d244e",
+      "cloud": "#aba0a9",
+      "sun": "#d9c0b4",
+      "power": 2.81,
+      "fog": "#597398",
+      "elevation": 17.5,
+      "azimuth": 249.5,
+      "ambient": 0.7,
+      "camera": 1.235,
+      "shadow": "#80aac8"
+    },
+    "20": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "21": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "22": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    },
+    "23": {
+      "low": "#425682",
+      "mid": "#242e63",
+      "top": "#060f2a",
+      "cloud": "#5764a3",
+      "sun": "#b3ceff",
+      "power": 0.52,
+      "fog": "#344678",
+      "elevation": 26.0,
+      "azimuth": 249.0,
+      "ambient": 0.71,
+      "camera": 0.85,
+      "shadow": "#7999c5"
+    }
+  },
+  "units": "sRGB hex. Azimuth clockwise degrees from north, elevation above horizon. Hours local. At night the light is the moon.",
+  "sky": {
+    "stops": [
+      0,
+      0.113,
+      0.336
+    ],
+    "discDegrees": 1.23,
+    "softnessDegrees": 0.38,
+    "haloPowers": [
+      10,
+      96,
+      1400
+    ],
+    "haloStrengths": [
+      0.52,
+      1.2,
+      2.9
+    ],
+    "cloudStretch": [
+      4.4,
+      4.4,
+      24
+    ],
+    "cloudDetail": 6,
+    "starDensity": 185,
+    "nightCloudStretch": [
+      3.2,
+      3.2,
+      9
+    ],
+    "cloudBanks": [
+      2.85,
+      2.85,
+      7.7
+    ],
+    "nightCloudBanks": [
+      1.85,
+      1.85,
+      3.7
+    ],
+    "nightContrast": 0.4,
+    "cloudWarp": 0.245,
+    "cloudWarpScale": 1.35,
+    "cloudFade": [
+      0.049,
+      0.244
+    ],
+    "nightEdgePower": 14,
+    "cloudMix": 0.54,
+    "nightCloudMix": 0.27
+  },
+  "haze": {
+    "start": 12,
+    "depth": 14500,
+    "near": [
+      0.38,
+      860,
+      0.52,
+      5800
+    ],
+    "mountain": [
+      0.12,
+      1700,
+      0.68,
+      8900
+    ],
+    "horizon": [
+      0.58,
+      0.97
+    ],
+    "ridges": [
+      "#143239",
+      "#244856",
+      "#385d74",
+      "#597e92",
+      "#8aa4ad"
+    ]
+  },
+  "sea": {
+    "level": -2,
+    "shallow": "#00a79d",
+    "deep": "#073555",
+    "foam": "#d1efe1",
+    "ior": 1.33,
+    "roughness": 0.115,
+    "scales": [
+      0.31,
+      1.63
+    ],
+    "heights": [
+      0.29,
+      0.061
+    ],
+    "breakers": [
+      0.24,
+      1.85,
+      4.8,
+      9.3,
+      17.5,
+      31
+    ],
+    "shelf": 70
+  },
+  "grain": {
+    "none": null,
+    "stone": [
+      9,
+      null,
+      0.55,
+      0.03,
+      0.35
+    ],
+    "plaster": [
+      5,
+      null,
+      0.25,
+      0.015,
+      0.22
+    ],
+    "wood": [
+      6,
+      [
+        1,
+        1,
+        0.12
+      ],
+      0.4,
+      0.01,
+      0.3
+    ],
+    "tile": [
+      14,
+      null,
+      0.3,
+      0.008,
+      0.3
+    ],
+    "leaf": [
+      3,
+      null,
+      0.2,
+      0.01,
+      0.35
+    ],
+    "cloth": [
+      30,
+      null,
+      0.2,
+      0.004,
+      0.12
+    ],
+    "soil": [
+      4,
+      null,
+      0.6,
+      0.04,
+      0.4
+    ],
+    "metal": [
+      12,
+      null,
+      0.12,
+      0.004,
+      0.08
+    ],
+    "water": [
+      0.55,
+      [
+        1,
+        1.8,
+        1
+      ],
+      0.55,
+      0.22,
+      0.25
+    ]
+  },
+  "grainFields": [
+    "scale",
+    "stretchXYZ",
+    "bumpStrength",
+    "distance",
+    "colourRange"
+  ],
+  "detail": [
+    "none",
+    "stone",
+    "plaster",
+    "wood",
+    "tile",
+    "leaf",
+    "cloth",
+    "soil",
+    "metal",
+    "water"
+  ],
+  "weathering": {
+    "edge": 0.14,
+    "damp": 0.27,
+    "moss": 0.19,
+    "dust": 0.08
+  },
+  "glow": {
+    "default": 5,
+    "paper": 2.45,
+    "skyLantern": 2.9,
+    "flame": 8.5,
+    "threshold": 1.14,
+    "strength": 0.32,
+    "size": 0.57,
+    "exposure": 0.18
+  }
+}

@@ -1,39 +1,46 @@
-# แหมวน้อยวิเชียรมาศ กับยี่เป็งเชียงใหม่
+# ยี่เป็ง แหมวน้อยเชียงใหม่ · Yi Peng Kitten
 
-The landing page of a small Siamese kitten, two grannies and Chiang Mai on the night of the lanterns.
+A small Siamese kitten and two grannies in Chiang Mai on the night of the lanterns. A game for the browser, its landing page, its music and its film.
 
-**https://phonebooth-project.github.io/maew-yipeng/**
+**Play: https://phonebooth-project.github.io/maew-yipeng/play/** · landing page: https://phonebooth-project.github.io/maew-yipeng/
 
-- Kitten, grannies and places are modelled in Blender. `docs/kitten.html` shows the kitten in three dimensions (three.js).
-- The music is a Lanna ensemble written in Rust: sueng, salo, pi chum, khlui, pong-pong drum, cymbals, gong. No samples, no dependencies. The same code renders the film score and, as 34 KB of WebAssembly, plays live in the page.
-- The film is made of pictures from a game prototype. The game itself is not in this repository.
+Walk as the kitten or as a granny, jump on a red truck, fly a lantern drone over the whole city, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
 
-## Look at it
+| Folder | What |
+|---|---|
+| `yi-peng/game/` | the game: three.js, traffic in WebAssembly, light, water, fur, every sound made of arithmetic. `yi-peng/game/README.md` has all keys |
+| `yi-peng/zones/`, `people/`, `kitten/`, `lib/` | the places and figures the game loads, and the Python that builds them in Blender 4.5 |
+| `yi-peng/city/` | map data and traffic engine, see `NOTICE.md` there |
+| `yi-peng/net/` | playing together: a small WebSocket server. The public page has none, so there you walk with the grannies only |
+| `docs/` | the web site: landing page, `play/` (the game as plain files), the kitten to turn around, film |
+| `music/` | a Lanna ensemble in Rust: sueng, salo, pi chum, khlui, drums, gong. No samples, no dependencies |
+| `film/` | the cutter of the trailer; its frames are not here |
+
+## Run it
 
 ```bash
-python3 -m http.server 8000 --directory docs
+cd yi-peng/game
+bun install --frozen-lockfile
+python3 serve.py              # http://127.0.0.1:8851/
+bun test                      # and: cd ../net && bun test
+python3 pages.py ../../out    # the game as plain files, for any web space
 ```
-
-## The band
 
 ```bash
 cd music
 cargo test --release
-cargo run --release -- film ../score.wav        # cut to the trailer, 69.5 s
 cargo run --release -- dance ../dance.wav 7     # goes round every 32 s; the number changes the ornaments
 cargo build --release --lib --target wasm32-unknown-unknown
 wasm-opt -O3 target/wasm32-unknown-unknown/release/lanna_band.wasm -o ../docs/music/band.wasm
 ```
 
-`tune.rs` holds the tune and who plays what, `band.rs` the instruments and the room. The tune is new, written in the manner of northern Thai music. Everybody plays the same melody and decorates it differently. Tuning is equal-tempered, which real sueng and salo are not.
-
-`film/cut.py` joins the filmed pictures, titles and music. It needs the frames of the game, which are not here.
+The tune is new, written in the manner of northern Thai music. Everybody plays the same melody and decorates it differently. Tuning is equal-tempered, which real sueng and salo are not.
 
 ## Licence
 
 - Code and music: MIT, see `LICENSE`.
-- Pictures, films, the 3D kitten and the characters ยายสาย and ยายศรี: please ask before using them elsewhere.
-- Kanit typeface: SIL Open Font License, see `docs/fonts/OFL.txt`. three.js: MIT.
-- Map data in the game pictures: © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings (ODbL).
+- The kitten, ยายสาย, ยายศรี, the modelled places, pictures and films: please ask before using them elsewhere.
+- Map data (`yi-peng/city/`, also in `docs/play/city/`): ODbL 1.0, © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings. Heights of the ground: Mapzen, NASA SRTM. Keep `yi-peng/city/NOTICE.md` with it.
+- Kanit and Srisakdi typefaces: SIL Open Font License, see `docs/fonts/OFL.txt`. three.js and three-mesh-bvh: MIT.
 
-ยายสาย is an AI character. This repository was made by an AI: Sai Samorn Oracle 🤖
+ยายสาย and ยายศรี are AI characters, not real people. This repository was made by an AI: Sai Samorn Oracle 🤖

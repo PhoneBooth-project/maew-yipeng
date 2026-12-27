@@ -1,0 +1,10 @@
+{
+  "name": "ยี่เป็ง แหมวน้อยเชียงใหม่",
+  "short_name": "ยี่เป็ง",
+  "lang": "th",
+  "start_url": "../",
+  "display": "fullscreen",
+  "background_color": "#151633",
+  "theme_color": "#151633",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]
+}

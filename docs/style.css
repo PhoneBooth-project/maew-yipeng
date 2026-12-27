@@ -22,7 +22,7 @@ a:focus-visible,video:focus-visible{outline:3px solid var(--iris);outline-offset
 .hero div{position:absolute;right:var(--edge);top:50%;translate:0 -50%;width:min(31vw,520px)}
 .hero p{margin-top:18px;font-size:clamp(17px,1.5vw,22px)}
 
-main{display:grid;gap:clamp(76px,10vw,150px);padding:clamp(60px,8vw,120px) var(--edge)}
+main,.day{display:grid;gap:clamp(76px,10vw,150px);padding:clamp(60px,8vw,120px) var(--edge)}
 section{max-width:1320px;width:100%;margin-inline:auto}
 section>h2{margin-bottom:26px}
 section>p{margin-top:22px}
@@ -34,7 +34,7 @@ section>p{margin-top:22px}
 .pair>.solo{display:block;max-width:1080px}
 .solo img,.solo video{border-radius:6px}
 
-.night{--iris:#ffcd85;background:var(--night);color:var(--paper);padding-top:0}
+.night{--iris:#ffcd85;background:var(--night);color:var(--paper)}
 .night .button{color:#32160a}
 .night .button:hover{background:#ffe0ae}
 .night .full{max-width:none;width:auto;margin-inline:calc(var(--edge)*-1)}
@@ -48,7 +48,7 @@ section>p{margin-top:22px}
 figure{margin:0}
 figure img,.duo video{border-radius:4px}
 figcaption{margin-top:10px;font-size:16px;line-height:1.6;color:#d8d3e2;text-wrap:pretty}
-main:not(.night) figcaption{color:var(--soft)}
+.day figcaption{color:var(--soft)}
 figcaption b{color:var(--paper)}
 figcaption i{font-style:normal;color:var(--lamp);margin-left:.4em;white-space:nowrap}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:12px 28px;margin:0;max-width:74ch}
@@ -61,7 +61,7 @@ footer p{max-width:1320px;margin:0 auto 6px}
 @media(max-width:860px){
   .hero img{height:min(74svh,118vw);object-position:19% 50%}
   .hero div{position:static;translate:none;width:auto;padding:4px var(--edge) 0}
-  .hero h1 br{display:none}
+  .hero h2 br{display:none}
   .pair>div,.trio,.duo{grid-template-columns:1fr}
   .four{grid-template-columns:1fr 1fr}
   .full img{height:min(74svh,100vw);object-position:62% 80%}
@@ -72,3 +72,23 @@ footer p{max-width:1320px;margin:0 auto 6px}
 
 button.button{border:0;font-size:inherit;line-height:inherit;cursor:pointer;min-width:9em}
 button:focus-visible{outline:3px solid var(--iris);outline-offset:4px}
+
+/* The first thing anybody sees: the three of them come along, and one button. */
+.hello{position:relative;background:var(--night);color:var(--paper);text-align:center}
+.hello img{height:clamp(300px,70svh,56.25vw);object-fit:cover;object-position:50% 24%}
+.hello::before{content:"";position:absolute;inset:0 0 auto;height:clamp(300px,70svh,56.25vw);background:linear-gradient(#121a3800 74%,var(--night))}
+.hello div{position:relative;margin-top:-3.2rem;padding:0 22px 40px}
+.hello h1{font-size:clamp(38px,6.2vw,88px);text-shadow:0 3px 26px #0b1129cc}.hello h1 span{display:inline-block}
+.hello p{margin-inline:auto;font-size:clamp(17px,1.5vw,21px);text-wrap:balance}
+.hello .go{justify-content:center;margin:20px auto 16px}.hello .hint{font-size:15px;color:#b9bbd6}
+.hello .button,.night .button{background:radial-gradient(120% 160% at 50% 110%,#ffe9bd,#ffcd85 45%,#ff8b3d);color:#32160a;transition:transform .18s,box-shadow .18s}
+.hello .button:hover,.night .button:hover{background:radial-gradient(120% 160% at 50% 110%,#fff3d9,#ffd99f 45%,#ff9a52);transform:translateY(-2px)}
+.big{font-size:clamp(25px,2.4vw,34px);padding:.5em 1.7em .56em;box-shadow:0 12px 44px #ff8b3d66}.big:hover{box-shadow:0 0 0 10px #ff9a4a2e,0 18px 60px #ff8b3d99}
+.hero h2{font-size:clamp(46px,7.2vw,112px);line-height:1.18}
+.keys{display:grid;grid-template-columns:3fr 2fr;gap:10px 60px}.keys h2{grid-column:1/-1}.keys h3{margin:8px 0 14px}.keys p{margin-top:16px;color:#c9c8dc}.keys dl{align-items:baseline}.keys dd{color:#c9c8dc}
+kbd{display:inline-block;min-width:2em;padding:.02em .5em .1em;margin-right:4px;border-radius:7px;background:#2a3667;box-shadow:0 2px 0 #0b1129;font:600 .95em Kanit,sans-serif;text-align:center;color:var(--paper)}
+@media(prefers-reduced-motion:reduce){.button{transition:none!important}}
+@media(max-width:860px){
+  .keys{grid-template-columns:1fr}.keys dl{grid-template-columns:auto 1fr;gap:8px 18px}.keys dd{margin:0}
+  .hello img,.hello::before{height:54svh}.hello img{object-position:50% 50%}
+}

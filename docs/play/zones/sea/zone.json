@@ -1,0 +1,64 @@
+{
+ "zone": "sea",
+ "at_city": [
+  -2360,
+  4400
+ ],
+ "ground": 0.0,
+ "cut": [
+  -150,
+  -140,
+  150,
+  160
+ ],
+ "triangles": 567343,
+ "meshes": 38,
+ "draws": 146,
+ "objects": 620,
+ "box": [
+  [
+   -150.0,
+   -140.0,
+   -7.4
+  ],
+  [
+   150.0,
+   160.0,
+   26.7
+  ]
+ ],
+ "marks": [
+  "FX_flotsam",
+  "FX_stop",
+  "FX_surf_-38.77",
+  "FX_surf_-41.92",
+  "FX_tide_0",
+  "FX_tide_1",
+  "FX_tide_2",
+  "FX_vows",
+  "LAMP_1",
+  "LAMP_10",
+  "LAMP_11",
+  "LAMP_12",
+  "LAMP_13",
+  "LAMP_14",
+  "LAMP_15",
+  "LAMP_2",
+  "LAMP_3",
+  "LAMP_4",
+  "LAMP_5",
+  "LAMP_6",
+  "LAMP_7",
+  "LAMP_8",
+  "LAMP_9",
+  "LANTERN_1",
+  "LANTERN_2",
+  "LANTERN_3",
+  "LANTERN_4",
+  "LANTERN_5",
+  "RIDE_1",
+  "SPAWN"
+ ],
+ "broken": [],
+ "glb_mb": 14.06
+}

@@ -1,0 +1,65 @@
+{
+ "zone": "chediluang",
+ "at_city": [
+  70,
+  147
+ ],
+ "ground": 0.0,
+ "cut": [
+  -110,
+  -112,
+  150,
+  112
+ ],
+ "triangles": 534541,
+ "meshes": 48,
+ "draws": 150,
+ "objects": 2268,
+ "box": [
+  [
+   -110.0,
+   -112.0,
+   -0.2
+  ],
+  [
+   150.0,
+   112.0,
+   60.0
+  ]
+ ],
+ "marks": [
+  "BELL_1",
+  "BELL_2",
+  "BELL_3",
+  "BELL_4",
+  "BELL_5",
+  "BELL_6",
+  "FX_bell_incense",
+  "FX_morning_veil",
+  "FX_pond_fireflies",
+  "FX_pond_incense",
+  "FX_terrace_swifts",
+  "FX_yang",
+  "LAMP_pond1",
+  "LAMP_pond2",
+  "LAMP_pond3",
+  "LAMP_terrace0",
+  "LAMP_terrace1",
+  "LAMP_terrace2",
+  "LAMP_walk0",
+  "LAMP_walk1",
+  "LAMP_walk2",
+  "LAMP_walk3",
+  "LAMP_walk4",
+  "LAMP_walk5",
+  "LANTERN_1",
+  "LANTERN_2",
+  "LANTERN_3",
+  "LANTERN_4",
+  "LANTERN_5",
+  "RIDE_1",
+  "SPAWN"
+ ],
+ "broken": [],
+ "glb_mb": 22.55
+}

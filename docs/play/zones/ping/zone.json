@@ -1,0 +1,67 @@
+{
+ "zone": "ping",
+ "at_city": [
+  1969,
+  473
+ ],
+ "ground": 0.0,
+ "cut": [
+  -100,
+  -100,
+  100,
+  100
+ ],
+ "triangles": 521080,
+ "meshes": 34,
+ "draws": 135,
+ "objects": 833,
+ "box": [
+  [
+   -100.0,
+   -100.0,
+   -2.3
+  ],
+  [
+   100.0,
+   100.0,
+   53.5
+  ]
+ ],
+ "marks": [
+  "FX_1",
+  "FX_10",
+  "FX_2",
+  "FX_3",
+  "FX_4",
+  "FX_5",
+  "FX_6",
+  "FX_7",
+  "FX_8",
+  "FX_9",
+  "LAMP_1",
+  "LAMP_10",
+  "LAMP_11",
+  "LAMP_12",
+  "LAMP_13",
+  "LAMP_14",
+  "LAMP_15",
+  "LAMP_16",
+  "LAMP_2",
+  "LAMP_3",
+  "LAMP_4",
+  "LAMP_5",
+  "LAMP_6",
+  "LAMP_7",
+  "LAMP_8",
+  "LAMP_9",
+  "LANTERN_1",
+  "LANTERN_2",
+  "LANTERN_3",
+  "LANTERN_4",
+  "LANTERN_5",
+  "RIDE_1",
+  "SPAWN"
+ ],
+ "broken": [],
+ "glb_mb": 6.72
+}

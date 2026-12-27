@@ -1,0 +1,98 @@
+{
+ "ping": {
+  "at": [
+   1969,
+   473
+  ],
+  "cut": [
+   -100,
+   -100,
+   100,
+   100
+  ],
+  "name": "ขัวเหล็ก · แม่น้ำปิง",
+  "en": "Iron Bridge, River Ping",
+  "ground": 0.0,
+  "glb": "zones/ping/ping.glb"
+ },
+ "thaphae": {
+  "at": [
+   790,
+   60
+  ],
+  "cut": [
+   -75,
+   -130,
+   75,
+   130
+  ],
+  "name": "ประตูท่าแพ",
+  "en": "Tha Phae Gate",
+  "ground": 0.0,
+  "glb": "zones/thaphae/thaphae.glb"
+ },
+ "street": {
+  "at": [
+   343,
+   24
+  ],
+  "cut": [
+   -128,
+   -48,
+   128,
+   48
+  ],
+  "name": "ถนนคนเดินราชดำเนิน",
+  "en": "Ratchadamnoen walking street",
+  "ground": 0.0,
+  "glb": "zones/street/street.glb"
+ },
+ "chediluang": {
+  "at": [
+   70,
+   147
+  ],
+  "cut": [
+   -110,
+   -112,
+   150,
+   112
+  ],
+  "name": "วัดเจดีย์หลวง",
+  "en": "Wat Chedi Luang",
+  "ground": 0.0,
+  "glb": "zones/chediluang/chediluang.glb"
+ },
+ "sea": {
+  "at": [
+   -2360,
+   4400
+  ],
+  "cut": [
+   -150,
+   -140,
+   150,
+   160
+  ],
+  "name": "ทะเลเชียงใหม่ (ฝัน)",
+  "en": "The dream shore, where the map ends",
+  "ground": 0.0,
+  "glb": "zones/sea/sea.glb"
+ },
+ "doisuthep": {
+  "at": [
+   -6780,
+   -1840
+  ],
+  "cut": [
+   -210,
+   -120,
+   120,
+   80
+  ],
+  "name": "วัดพระธาตุดอยสุเทพ",
+  "en": "Wat Phra That Doi Suthep",
+  "ground": 752.8,
+  "glb": "zones/doisuthep/doisuthep.glb"
+ }
+}

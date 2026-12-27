@@ -1,0 +1,13 @@
+{
+  "name": "yi-peng-kitten",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 serve.py",
+    "build": "NODE_PATH=./node_modules bun build main.js --target=browser --outdir dist"
+  },
+  "dependencies": {
+    "three": "0.188.0",
+    "three-mesh-bvh": "0.10.1"
+  }
+}
