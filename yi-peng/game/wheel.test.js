@@ -1,5 +1,6 @@
 import {describe,expect,test} from 'bun:test'
-import {AIR,HANDLING,LANTERNS,driver,strings} from './wheel.js'
+import {AIR,HANDLING,LANTERNS,RIVER,driver,strings} from './wheel.js'
+import {wake} from './wake.js'
 import {DIMENSIONS} from './drivers.js'
 
 const open={floor:()=>0,aside:p=>p}
@@ -9,7 +10,7 @@ const wall={floor:()=>0,aside:(p,r)=>({x:Math.min(p.x,6-r),z:p.z})}
 
 describe('a car in the hands of the player',()=>{
   test('gathers speed up to its top and rolls out when the foot leaves the pedal',()=>{
-    for(const kind of Object.keys(HANDLING)){
+    for(const kind of Object.keys(HANDLING))if(kind!=='boat'){
       const car=drive(driver(kind,{},open),14,{gas:1})
       expect(car.speed,kind).toBeGreaterThan(HANDLING[kind].top*.8);expect(car.speed,kind).toBeLessThanOrEqual(HANDLING[kind].top)
       expect(Math.abs(car.x)).toBeLessThan(1e-6)
@@ -84,5 +85,45 @@ describe('the tuk-tuk with the lanterns',()=>{
     const car=driver('tuktuk',{},open),s=strings();expect(s.list).toHaveLength(LANTERNS)
     for(const fps of [15,60])for(let i=0;i<8*fps;i++){car.step(1/fps,{gas:1,up:i>fps});s.step(1/fps,car,i/fps)}
     for(const l of s.list){expect(Math.hypot(l.at.x-car.x,l.at.z-car.z)).toBeLessThan(6);expect(l.at.y).toBeGreaterThan(car.y+1);expect(l.at.y).toBeLessThan(car.y+6)}
+  })
+})
+
+describe('the boat on the river',()=>{
+  // A river forty metres wide that runs to the south, with banks at both sides and a low bridge at 300.
+  const wet=(x,z)=>Math.abs(x)<20&&z<300,river={water:(x,z)=>wet(x,z)?RIVER:null,floor:()=>0,aside(p,r){
+    let {x}=p;x=Math.max(-20+r,Math.min(20-r,x));return {x,z:Math.min(p.z,300-r)}}}
+  test('gathers way slowly, glides on, and turns wider than a bus',()=>{
+    const long={...river,water:()=>RIVER,aside:p=>p},boat=drive(driver('boat',{y:RIVER},long),2,{gas:1});expect(boat.speed).toBeLessThan(2)
+    drive(boat,30,{gas:1});expect(boat.speed).toBeGreaterThan(4.6);expect(boat.speed).toBeLessThan(5.7)
+    const z=boat.z;drive(boat,8,{});expect(boat.z-z).toBeGreaterThan(14);expect(boat.speed).toBeGreaterThan(.5)
+    const turn=driver('boat',{y:RIVER,speed:4},long);let slide=0;for(let i=0;i<60*6;i++){turn.step(1/60,{gas:1,turn:1});slide=Math.max(slide,Math.abs(turn.vx*Math.cos(turn.yaw)-turn.vz*Math.sin(turn.yaw)))}
+    expect(slide).toBeGreaterThan(.4);expect(Math.abs(turn.yaw)).toBeGreaterThan(.8);expect(Math.abs(turn.yaw)).toBeLessThan(2.2)
+    // With the oar alone it turns on the spot, slowly.
+    expect(Math.abs(drive(driver('boat',{y:RIVER},long),4,{turn:1}).yaw)).toBeGreaterThan(.2)
+  })
+  test('stays in the river, whatever the hands do, and does not go under the low bridge',()=>{
+    for(const seed of [1,2,3]){
+      const boat=driver('boat',{y:RIVER},river);let r=seed*77,turn=0,gas=1
+      for(let i=0;i<60*150;i++){
+        if(i%90===0){r=(r*16807)%2147483647;turn=r%3-1;gas=r%7?1:-1}
+        boat.step(1/60,{gas,turn})
+        for(const o of [6,0,-6])expect(Math.abs(boat.x+Math.sin(boat.yaw)*o)).toBeLessThan(20.6)
+      }
+      expect(boat.z).toBeLessThan(300);expect(Math.abs(boat.y-RIVER)).toBeLessThan(.05)
+    }
+  })
+  test('a gangplank reaches two metres and a half, the nearest places come first',()=>{
+    const boat=driver('boat',{y:RIVER},river),d=boat.doors(.3).map(p=>Math.max(Math.abs(p.x)-1.45,Math.abs(p.z)-7.25))
+    expect(Math.min(...d)).toBeCloseTo(.3);expect(Math.max(...d)).toBeLessThan(2.5);expect(d.slice(0,8).every(v=>v<.4)).toBe(true);expect(boat.seen()).toEqual([])
+  })
+  test('leaves a wake that widens and fades, and none when it lies still',()=>{
+    const foam=wake(),boat=driver('boat',{y:RIVER},{...river,water:()=>RIVER,aside:p=>p})
+    for(let i=0;i<120;i++){boat.step(1/60,{});foam.update(1/60,boat,RIVER)}
+    expect(foam.mesh.visible).toBe(false)
+    for(let i=0;i<60*20;i++){boat.step(1/60,{gas:1});foam.update(1/60,boat,RIVER)}
+    expect(foam.mesh.visible).toBe(true);expect(foam.length).toBeLessThan(60)
+    const at=foam.mesh.geometry.attributes.position.array,wide=i=>Math.hypot(at[i*6]-at[i*6+3],at[i*6+2]-at[i*6+5]);expect(wide(30)).toBeGreaterThan(wide(2)*2)
+    for(let i=0;i<60*14;i++)foam.update(1/60,null,RIVER)
+    expect(foam.mesh.visible).toBe(false);expect(foam.length).toBe(0)
   })
 })

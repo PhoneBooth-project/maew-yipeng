@@ -3,7 +3,7 @@ import { roadWidth } from "./geography.js";
 
 export const DIMENSIONS = {
   car: [4.64, 2.16], truck: [7.38, 2.5], bus: [9.2, 2.62], songthaew: [5.82, 2.16],
-  tuktuk: [3.3, 1.5],   // only in the hands of the player, see wheel.js
+  tuktuk: [3.3, 1.5], boat: [14.5, 2.9],   // only in the hands of the player, see wheel.js
 };
 const CLOSE = 90, FORGOTTEN = 20, WEDGED = 12;   // metres, seconds, seconds: see decide() and move()
 const RING = 32, MASK = RING - 1;

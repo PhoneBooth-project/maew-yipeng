@@ -13,7 +13,10 @@ export const HANDLING={
   truck:{top:17,push:3,stop:8,base:4.3,lock:.52,grip:8},
   bus:{top:16,push:2.6,stop:7.5,base:5.9,lock:.52,grip:8},
   tuktuk:{top:17,push:5.2,stop:9.5,base:2.05,lock:.7,grip:7.5},
+  // On the River Ping: slow to start, slower to stop, and it slides through every bend.
+  boat:{top:8,push:.8,stop:1,base:10,lock:1,grip:.6},
 }
+export const RIVER=-1.4
 const BACK=5.5,HAND=6.5,LOOSE=1.5,FALL=9.81
 // In the air: metres a second up, down and by itself; forward; how much a wind-blown thing keeps of its way.
 export const AIR={up:4.6,down:4.2,sink:.35,top:19,push:4.2,drift:.9,turn:.95,ceiling:170}
@@ -22,10 +25,12 @@ export const AIR={up:4.6,down:4.2,sink:.35,top:19,push:4.2,drift:.9,turn:.95,cei
 //   floor(x,z,y)   height of what carries a wheel there, not above y; null over water
 //   aside(p,r)     where a round body of radius r at p={x,y,z} is pushed to, by houses, walls and other cars
 //   top(x,z,y)     the highest thing there, roofs and trees too: only the tuk-tuk asks, when it flies
+//   water(x,z)     the height of the river there, or null: that is the floor of the boat
 export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
   const h=HANDLING[kind],[length,width]=DIMENSIONS[kind],radius=width/2,half=length/2
-  // Three circles along the body: nose, middle, tail.
-  const rings=[half-radius,0,radius-half]
+  // Three circles along the body: nose, middle, tail. A boat is longer.
+  const boat=kind==='boat',rings=boat?[5.8,2.9,0,-2.9,-5.8]:[half-radius,0,radius-half],floor=boat?room.water:room.floor
+  let clock=0
   const car={kind,x,y,z,yaw,vx:sin(yaw)*speed,vz:cos(yaw)*speed,vy:0,steer:0,pitch:0,roll:0,way:0,lamps:0,air:false,height:0,free:true,slide:0,hit:0,wet:false}
   const ahead=()=>car.vx*sin(car.yaw)+car.vz*cos(car.yaw)
   const beside=()=>-car.vx*cos(car.yaw)+car.vz*sin(car.yaw)       // to the right
@@ -42,6 +47,13 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     const goal=turn*h.lock/(1+(abs(v)/10)**1.5);car.steer+=(goal-car.steer)*(1-exp(-t*9))
     go(v,s);car.yaw=turned(car.yaw-v/h.base*tan(car.steer)*(hand?1.5:1)*t)
     v=ahead();s=beside()*exp(-t*(hand?LOOSE:h.grip));go(v,s);car.way+=v*t
+  }
+  // The long oar at the stern turns a boat even when it hardly moves.
+  function row(t,{gas,turn}){
+    let v=ahead(),s=beside()
+    v+=t*(gas>0?gas*h.push*max(0,1-v/h.top):gas*(v>.2?h.stop:v>-1.8?h.push*.7:0));v-=sign(v)*min(abs(v),(.04+.009*v*v)*t)
+    car.steer+=(turn-car.steer)*(1-exp(-t*2.2));go(v,s);car.yaw=turned(car.yaw-car.steer*(.11+.034*min(abs(v),5))*(v<-.3?-1:1)*t)
+    v=ahead();s=beside()*exp(-t*h.grip);go(v,s);car.way+=v*t
   }
   function glide(t,{gas,turn}){
     let v=ahead(),s=beside()
@@ -62,7 +74,8 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     if(!most)return
     car.x+=px;car.z+=pz;car.yaw=turned(car.yaw+clamp(turn/(half*half),-.06,.06))
     const n=hypot(px,pz)||1,into=(car.vx*px+car.vz*pz)/n
-    if(into<0){car.vx-=1.22*into*px/n;car.vz-=1.22*into*pz/n;car.hit=max(car.hit,-into)}
+    const back=boat?1.05:1.22
+    if(into<0){car.vx-=back*into*px/n;car.vz-=back*into*pz/n;car.hit=max(car.hit,-into)}
   }
   function level(){
     const a=sin(car.yaw),b=cos(car.yaw),at=(f,r)=>room.floor(car.x+a*f-b*r,car.z+b*f+a*r,car.y+1.1)
@@ -94,7 +107,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     if(flies)car.lamps+=((up?1:car.air?(down?.25:.62):0)-car.lamps)*(1-exp(-dt*2.6))
     for(let i=0;i<n;i++){
       const from={x:car.x,z:car.z,y:car.y}
-      if(car.air)glide(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else roll(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1),hand:hand&&!flies})
+      if(car.air)glide(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else if(boat)row(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else roll(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1),hand:hand&&!flies})
       car.x+=car.vx*t;car.z+=car.vz*t
       if(car.air){
         // A house in front that it has not climbed over yet: it waits at the wall.
@@ -102,12 +115,19 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
         continue
       }
       stand()
-      const under=room.floor(car.x,car.z,car.y+1.1)
+      const under=floor(car.x,car.z,car.y+1.1)
       // Water stops it at the edge, and so does a step higher than a kerb.
       if(under===null||under>from.y+.55){car.wet=under===null;car.hit=max(car.hit,car.wet?0:hypot(car.vx,car.vz)*.6);car.x=from.x;car.z=from.z;car.vx*=-.18;car.vz*=-.18;break}
     }
     if(flies&&!car.air&&up&&car.lamps>.55){car.air=true;car.vy=.6}
     let f={}
+    if(boat){
+      // It lies still in the water and is never quite still.
+      clock+=dt;car.y=RIVER+.025*sin(clock*.9);car.height=0
+      const k=1-exp(-dt*2),v=ahead();car.slide=0
+      car.pitch+=(.007*sin(clock*1.1)-.004*v-car.pitch)*k;car.roll+=(.011*sin(clock*.8+1)+car.steer*v*.009-car.roll)*k
+      return car
+    }
     if(car.air)hover(dt,up,down)
     else{
       f=level();car.height=0
@@ -126,11 +146,20 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
   Object.defineProperties(car,{speed:{get:ahead},kmh:{get:()=>Math.round(hypot(car.vx,car.vz)*3.6)},hx:{get:()=>sin(car.yaw)},hz:{get:()=>cos(car.yaw)}})
   // Where somebody gets off: at the kerb first, that is on the left, then right, behind, in front.
   car.doors=(more=.35)=>{
+    if(boat){
+      // A gangplank reaches two metres.
+      const a=sin(car.yaw),b=cos(car.yaw),list=[]
+      for(const far of [more,more+.9,more+1.9]){
+        for(const on of [0,3,-3,5.6,-5.6])for(const k of [1,-1])list.push([k*(radius+far),on])
+        list.push([0,-half-far],[0,half+far])
+      }
+      return list.map(([left,on])=>({x:car.x+b*left+a*on,z:car.z-a*left+b*on}))
+    }
     const a=sin(car.yaw),b=cos(car.yaw),w=radius+more,l=half+more
     return [[w,0],[w,-l*.6],[-w,0],[-w,-l*.6],[0,-l],[0,l]].map(([left,on])=>({x:car.x+b*left+a*on,z:car.z-a*left+b*on}))
   }
   // Whom the others see: nose, middle and tail, and a spot in front as far as it goes in the next moment.
-  car.seen=()=>car.air&&car.height>2.5?[]:[half,0,-half,half+2+max(0,ahead())*.7].map(o=>({x:car.x+sin(car.yaw)*o,z:car.z+cos(car.yaw)*o,r:radius}))
+  car.seen=()=>boat||car.air&&car.height>2.5?[]:[half,0,-half,half+2+max(0,ahead())*.7].map(o=>({x:car.x+sin(car.yaw)*o,z:car.z+cos(car.yaw)*o,r:radius}))
   return car
 }
 

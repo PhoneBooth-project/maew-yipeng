@@ -40,6 +40,7 @@ import {loading} from './loading.js'
 import {frameMeter} from './fps.js'
 import {mapTiles,miniMap} from './minimap.js'
 import {createDrone,skyline} from './drone.js'
+import {RIVER} from './wheel.js'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)
@@ -169,6 +170,21 @@ const drone=createDrone(scene,camera,collision,geo,traffic,skin.trees)
 const roofs=skyline(collision,geo,skin.trees),LIMITS=[-8150,-7550,6350,6150]
 const city3={top:roofs,aside:(p,r)=>collision.pushOut(p,r),
   floor(x,z,y){const f=collision.floorHeight(x,z,y);return f&&(f.scene||!geo.isWater(x,z))?f.y:null}}
+// And what the boat asks. The river ends where a bridge is too low for its roof.
+const afloat=(x,z)=>geo.wet(x,z)&&!geo.onRoad(x,z,4)
+const river={water:(x,z)=>afloat(x,z)?RIVER:null,aside(p,r){
+  let {x,z}=p
+  for(let i=0;i<14;i++){
+    let ax=0,az=0
+    for(let k=0;k<12;k++){const a=k*Math.PI/6,dx=Math.sin(a),dz=Math.cos(a);if(!afloat(x+dx*r,z+dz*r)){ax-=dx;az-=dz}}
+    const n=Math.hypot(ax,az)
+    if(n<.1)break
+    x+=.12*ax/n;z+=.12*az/n
+  }
+  return collision.pushOut({x,y:p.y,z},r)
+}}
+// It lies behind the landing stage of the iron bridge, its bow down the river.
+if(place('ping')){const {x,z}=place('ping').pos;traffic.moor(river,{x:x+36.6,z:z+27.8,yaw:0})}
 let endingCardAt=Infinity
 const hunt=quest(places,sky,audio,words,say,store,(p,t)=>ui.cards.award(p,t),(here,all)=>{
   crew.both('cheer');crew.show('cheer')
@@ -265,7 +281,7 @@ function call(){
 const CALL=8
 // The first W, A, S or D on a roof takes the wheel, and the same keys drive from then on. E brings the car to a stand before
 // anybody gets off, out of the air as well.
-let halting=false,shaken=0,angry=null
+let halting=false,shaken=0,angry=null,lowAt=0
 const told=new Set()
 const once=(name,seconds)=>{if(!told.has(name)){told.add(name);say(words.drive[name+(touchscreen?'_touch':'')],seconds)}}
 function drive(dt,input){
@@ -276,7 +292,7 @@ function drive(dt,input){
   }
   const car=traffic.mine,floats=car.kind==='tuktuk'
   const high=!idle&&(keys.has('Space')||ui.touch.jump),low=!idle&&(keys.has('KeyQ')||ui.touch.lower),was=car.air
-  once(floats?'tuktuk':'start',5.5)
+  once(car.kind==='boat'?'boat':floats?'tuktuk':'start',5.5)
   if(halting&&(asked||high||low))halting=false
   const still=Math.abs(car.speed)<.8
   car.step(dt,idle?{hand:!car.air}:halting?{gas:still?0:-Math.sign(car.speed),hand:true,down:1}
@@ -294,9 +310,11 @@ function drive(dt,input){
   }
   if(angry&&elapsed>angry.at+2.5)angry=null
   else if(angry&&!angry.done&&elapsed>angry.at){angry.done=true;audio.honk(angry.kind)}
-  if(car.wet)say(words.drive.water,1.6)
+  if(car.wet&&car.kind!=='boat')say(words.drive.water,1.6)
+  // Before a low bridge the boat stands still, and somebody has to say why.
+  if(car.kind==='boat'&&input.z>0&&Math.abs(car.speed)<1.4&&elapsed>lowAt&&geo.onRoad(car.x+car.hx*12,car.z+car.hz*12,3)){lowAt=elapsed+6;say(words.drive.low,3)}
   if(halting){
-    if(!car.air&&still){halting=false;dismount();return null}
+    if(!car.air&&still){halting=false;if(dismount()!==false)return null}
     if(car.air&&!car.free&&car.vy>-.4&&car.height<14){halting=false;say(words.drive.no_ground,2.6)}
   }
   return traffic.riderPose()
@@ -372,14 +390,17 @@ function fly(){
   say(touchscreen?words.drone.up_touch:words.drone.up,4.5)
 }
 function dismount(){
-  const pos=kitten.position,{radius}=kitten.body,level=traffic.mine?.y??geo.groundAt(pos.x,pos.z)
+  const pos=kitten.position,{radius}=kitten.body,level=traffic.mine?.y??geo.groundAt(pos.x,pos.z),boat=traffic.mine?.kind==='boat'
+  let found=false
   // Beside the car where there is room, as low as the road the car is on.
   for(const p of traffic.doorsteps(radius+.12)){
     const floor=collision.floorHeight(p.x,p.z,pos.y+.25)
-    if(!floor||!floor.scene&&geo.isWater(p.x,p.z)||Math.abs(floor.y-level)>1.2)continue
+    if(!floor||!floor.scene&&geo.isWater(p.x,p.z)||Math.abs(floor.y-level)>(boat?1.75:1.2))continue
     const at=new T.Vector3(p.x,floor.y,p.z)
-    if(collision.resolve(at,new T.Vector3(),radius).position.distanceTo(at)<.05){pos.copy(at);break}
+    if(collision.resolve(at,new T.Vector3(),radius).position.distanceTo(at)<.05){pos.copy(at);found=true;break}
   }
+  // Nobody jumps into the river.
+  if(boat&&!found){say(words.drive.no_shore,2.6);return false}
   traffic.dismount()
   kitten.leaveRide()
   mode='walk'
@@ -410,8 +431,9 @@ function use(){
   if(hit&&traffic.mount(hit.index)){
     mode='roof'
     rideCam=chase(camera,collision)
-    halting=false;once('offer',4)
-    talk.tell(hit.kind==='songthaew'?'truck':'inside',-1,2)
+    halting=false
+    if(hit.kind!=='boat')once('offer',4)
+    talk.tell(hit.kind==='boat'?'boat':hit.kind==='songthaew'?'truck':'inside',-1,2)
   }
 }
 function key(name){
@@ -561,7 +583,7 @@ for(let i=0;i<15&&buildings.pending;i++){
   buildings.more((lite?1100:2250)/15)
   await gate.part((i+1)/15)
 }
-let last=performance.now(),nearWater=null,waterCheck=0,active=0,hinted=false,called=false
+let last=performance.now(),nearWater=null,waterCheck=0,active=0,hinted=false,called=false,moored=false
 const qa=query.has('inspect')?{scene,camera,kitten,granny:people.pair[0],people,crew,talk,canopy,quality,places,geo,traffic,drone,mini,meter,gate,collision,buildings,light,renderer,tiles,sky,keys,skin,hunt,ui,key,travel,arrive,audio,
   online:visitors,crowd:others, // online
   get elapsed(){return elapsed},get active(){return active},get mode(){return mode},
@@ -653,7 +675,7 @@ function frame(now){
         const {x,z}=pos
         if(!flying){
           if(places.some(p=>Math.hypot(x-p.stop.x,z-p.stop.z)<5.5))prompt=words.ride
-          else if(traffic.nearestVehicle(x,z))prompt=words.hop
+          else{const near=traffic.nearestVehicle(x,z);if(near)prompt=near.kind==='boat'?words.drive.board:words.hop}
           if(traffic.waiting!==waits){waits=traffic.waiting;if(waits>=0&&!prompt)say(words.waits,2.2)}
         }
       }else if(mode==='roof'||mode==='truck'){
@@ -670,7 +692,7 @@ function frame(now){
             shaken*=Math.exp(-dt*7)
             camera.position.y+=shaken*.16*Math.sin(elapsed*47);camera.rotation.z+=shaken*.02*Math.sin(elapsed*39)
           }
-          prompt=truck?words.ride_skip:halting?words.drive.halting:traffic.mine?.air?words.drive.land:words.ride_off
+          prompt=truck?words.ride_skip:halting?words.drive.halting:traffic.mine?.kind==='boat'?words.drive.ashore:traffic.mine?.air?words.drive.land:words.ride_off
         }
         if(mode==='walk')ridePose=null
       }else if(mode==='photo'){
@@ -728,6 +750,7 @@ function frame(now){
     ui.prompt(prompt)
     ui.crew(drone.on?'drone':['sai','sri','cat'][crew.who],{view:view.high,dash:kitten.tired/DASH.rest,call:(callAt-elapsed)/CALL})
     ring.update(dt);paws.update(dt)
+    if(!moored&&nearby.id==='ping'&&nearby.pos.distanceTo(pos)<90&&mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0&&elapsed-introTime>4){moored=true;say(words.drive.hint_boat,5)}
     if(!called&&hinted&&elapsed-introTime>44&&mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0){
       called=true
       if(!store?.getItem('yi-peng-tuktuk'))say(words.drive[touchscreen?'hint_touch':'hint'],6)
@@ -755,12 +778,12 @@ function frame(now){
   document.body.classList.toggle('riding',mode==='truck'||mode==='roof')
   const terrace=mode==='finale'||crew.mode==='bench'&&pos.distanceToSquared(people.placements.finale.bench)<9
   light.open(!started||drone.on?0:mode==='walk'?view.open:mode==='roof'&&traffic.mine&&rideCam?atWheel(rideCam.far):0)
-  const tuk=riding&&traffic.mine?.kind==='tuktuk'?traffic.mine:null
-  const wattage=warmKitten(pos,night,terrace,elapsed,dt,camera.position,tuk&&{x:tuk.x,y:tuk.y+3.5,z:tuk.z,power:3+4.5*tuk.lamps})
+  const tuk=riding&&traffic.mine?.kind==='tuktuk'?traffic.mine:null,deck=riding&&traffic.mine?.kind==='boat'?traffic.mine:null
+  const wattage=warmKitten(pos,night,terrace,elapsed,dt,camera.position,tuk?{x:tuk.x,y:tuk.y+3.5,z:tuk.z,power:3+4.5*tuk.lamps}:deck&&{x:deck.x-deck.hx*1.9,y:deck.y+4.2,z:deck.z-deck.hz*1.9,power:2.6})
   if(kitten.lighting){
     const market=contains(place('street').rect,pos.x,pos.z)
     const candles=Math.abs(pos.x-163.5)<23&&Math.abs(pos.z-74.6)<15
-    kitten.lighting.bounce.value=Math.min(1,wattage/9)*(terrace?1:tuk?.7:market?.65:candles?.73:0)
+    kitten.lighting.bounce.value=Math.min(1,wattage/9)*(terrace?1:tuk||deck?.7:market?.65:candles?.73:0)
     kitten.lighting.sunset.value=contains(place('ping').rect,pos.x,pos.z)?Math.max(0,1-hour):0
   }
   drawWorld(now)

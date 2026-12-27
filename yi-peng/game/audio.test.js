@@ -286,6 +286,10 @@ test("the car in hand is heard while it is driven, and silent when it is left", 
   expect(last(audio.motor.out)).toBeLessThan(.03); expect(last(audio.motor.loops.squeal)).toBeGreaterThan(.03); expect(last(audio.motor.loops.flame)).toBeGreaterThan(.05);
   audio.drive(null);
   for (const p of [audio.motor.out, audio.motor.loops.squeal, audio.motor.loops.flame]) expect(last(p)).toBe(0);
+  // On the river the water is heard and no engine; its horn is a small bell.
+  audio.drive({ kind: "boat", speed: 4, gas: 1 });
+  expect(last(audio.motor.out)).toBe(0); expect(last(audio.motor.loops.lap)).toBeGreaterThan(.05);
+  audio.drive(null); expect(last(audio.motor.loops.lap)).toBe(0);
   // One horn at a time, and a bump is as loud as it was hard.
   const n = ctx.sources.length;
   audio.honk("car"); audio.honk("car"); expect(ctx.sources.length).toBe(n + 1);

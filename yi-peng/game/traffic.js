@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { driver } from "./wheel.js";
+import { RIVER, driver } from "./wheel.js";
 import { bunch } from "./bunch.js";
+import { wake } from "./wake.js";
 import { UNSEEN, sight } from "./sight.js";
 import mountain from "../zones/doisuthep/site.json" with {type:"json"};
 import streets from "./shut-streets.json" with {type:"json"};
@@ -12,7 +13,7 @@ import { wasmEngine } from "../city/src/wasm.js";
 import { segmentPolygonHit } from "./collision.js";
 import { createDrivers, DIMENSIONS } from "./drivers.js";
 import { through, veils } from "./veil.js";
-import { WHEEL, lamplight, polish, rolled, rolling, underneath, vehicleGeometry } from "./bodies.js";
+import { BOAT_LAMPS, WHEEL, lamplight, polish, rolled, rolling, underneath, vehicleGeometry } from "./bodies.js";
 
 export const FULL_TRAFFIC = 6000;
 export const LITE_TRAFFIC = 600;
@@ -27,9 +28,9 @@ const DOI_SCENE_JOIN = sitePoint(mountain.joins.find(j => j.name === huayKaew.na
 const SEA_CITY_EDGE = [-2280.1, 4237.5];
 const SEA_SCENE_JOIN = [-2285.1, 4240];
 const COLOURS = [0xf4ead5, 0x486278, 0xb5483f, 0xd7a943, 0x668a67, 0xa7b1b2];
-export const ROOF_HEIGHT = { car: 1.595, truck: 2.725, bus: 2.88, songthaew: 2.27, tuktuk: 1.87 };
+export const ROOF_HEIGHT = { car: 1.595, truck: 2.725, bus: 2.88, songthaew: 2.27, tuktuk: 1.87, boat: 2.96 };
 // How far behind the middle of its roof somebody sits.
-export const SEAT_BACK = { songthaew: 1.1, tuktuk: .35 };
+export const SEAT_BACK = { songthaew: 1.1, tuktuk: .35, boat: .5 };
 // The cars that a player has had in hand. A borrowed one waits this long, in seconds, before its driver goes on.
 const OWN = 1e6, WAITS = 25;
 // Seconds in which a car dissolves, see veil.js.
@@ -292,7 +293,8 @@ export async function createTraffic(scene, {
 
   const matrix = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0), lampMatrix = new THREE.Matrix4();
   const own = [], returning = new Map(), tilt = new THREE.Euler(0, 0, 0, "YXZ"), spin = new THREE.Quaternion(), where = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  let mine = null, hours = 0;
+  // busy: the one that moves by itself just now. No car is in its own way.
+  let mine = null, busy = null, hours = 0;
   let mounted = -1, ride = null, walkers = [], clear = null, away = new Set(), blinking = false, rideLit = false;
   const stops = normalizeStops(stopInput, world);
   const stopPosition = (stop) => stop.roadCenter ? leftLanePoint(stop.x, stop.z, stop.yaw || 0) : [stop.x, stop.z];
@@ -331,9 +333,14 @@ export async function createTraffic(scene, {
   tuktuk.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   tuktuk.setColorAt(0, new THREE.Color(0x27408f));
   tuktuk.geometry.setAttribute("roll", new THREE.InstancedBufferAttribute(new Float32Array(1), 1).setUsage(THREE.DynamicDrawUsage));
-  group.add(tuktuk, lanterns.group);
+  // One boat lies at the landing stage of the River Ping.
+  const boat = new THREE.InstancedMesh(vehicleGeometry("boat"), nearMaterial, 1), foam = wake(light);
+  boat.name = "BOAT"; boat.frustumCulled = false; boat.count = 0;
+  boat.setColorAt(0, new THREE.Color(0xffffff));
+  boat.geometry.setAttribute("roll", new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
+  group.add(tuktuk, lanterns.group, boat, foam.mesh);
 
-  const allMeshes = [...Object.values(meshes), ...Object.values(farMeshes), ...Object.values(closeMeshes), tuktuk];
+  const allMeshes = [...Object.values(meshes), ...Object.values(farMeshes), ...Object.values(closeMeshes), tuktuk, boat];
   const rolls = new Float32Array(count);
   const driverTruck = { x: 0, z: 0, hx: 0, hz: 1 };
   const localVehicleIds = new Uint32Array(count);
@@ -439,12 +446,17 @@ export async function createTraffic(scene, {
 
   // What the player drives or has left standing: {id, index, kind, color, car, roll, way, wait, slot}. `car` is a driver of wheel.js.
   function show(o, eye, again = false) {
-    const { car, kind } = o, mesh = kind === "tuktuk" ? tuktuk : closeMeshes[kind];
+    const { car, kind } = o, mesh = kind === "tuktuk" ? tuktuk : kind === "boat" ? boat : closeMeshes[kind];
     if (!again) { o.slot = mesh.count++; mesh.setColorAt(o.slot, o.color); }
     matrix.compose(where.set(car.x, car.y + 0.035, car.z), spin.setFromEuler(tilt.set(car.pitch, car.yaw, car.roll)), one);
     mesh.setMatrixAt(o.slot, matrix);
     o.roll = rolled(o.roll, car.way - o.way, WHEEL[kind]); o.way = car.way;
     mesh.geometry.attributes.roll.array[o.slot] = o.roll;
+    if (kind === "boat") {
+      const night = light?.night?.value ?? 0;
+      if (night > .02) for (const lamp of BOAT_LAMPS) { where.set(...lamp).applyMatrix4(matrix); shine.glow(where.x, where.y, where.z, .42, 1.9 * night); }
+      return;
+    }
     const far = eye ? Math.hypot(car.x - eye.x, car.y - eye.y, car.z - eye.z) : 0, low = car.air ? Math.max(0, 1 - car.height / 14) : 1;
     shine.add(kind, car.x, car.y + 0.035, car.z, car.hx, car.hz, 1, far, o !== mine && o.wait > .5 && !car.air && hours % .9 < .45);
     ground.add(kind, DIMENSIONS[kind], car.x, car.y - (car.air ? car.height : 0) + 0.035, car.z, car.hx, car.hz, low, car.height > 1 ? 0 : 1, car.air ? 0 : -Math.tan(car.pitch));
@@ -467,17 +479,26 @@ export async function createTraffic(scene, {
     return list;
   }
   // Those that stand about. A borrowed one goes back to its driver, into its lane; the tuk-tuk drifts home over the roofs.
+  function alone(o, dt, order) { busy = o; o.car.step(dt, order); busy = null; }
   function tend(dt, eye, camera, drawLimit) {
     hours += dt;
     for (let k = own.length - 1; k >= 0; k--) {
       const o = own[k], { car } = o;
       if (o === mine || !dt) continue;
+      if (o.kind === "boat") {
+        alone(o, dt, {});
+        // Left somewhere on the river it is back at its landing stage when nobody looks.
+        const p = runner?.position, far = Math.hypot(car.x - o.home.x, car.z - o.home.z) > 4;
+        o.wait = !far || p && Math.hypot(p.x - car.x, p.z - car.z) < 60 ? 0 : o.wait + dt;
+        if (o.wait > 30 && (!eye || Math.hypot(car.x - eye.x, car.z - eye.z) > 150)) { moor(o.room, o.home); own.splice(own.indexOf(o), 1); }
+        continue;
+      }
       if (o.leaving) {
-        car.step(dt, { up: 1, gas: .3 });
+        alone(o, dt, { up: 1, gas: .3 });
         if (car.height > 110 || eye && Math.hypot(car.x - eye.x, car.z - eye.z) > 420) own.splice(k, 1);
         continue;
       }
-      if (car.air || Math.abs(car.speed) > .03 || car.slide > .03 || car.vy) { car.step(dt, car.air ? { down: 1 } : { hand: true }); o.wait = 0; continue; }
+      if (car.air || Math.abs(car.speed) > .03 || car.slide > .03 || car.vy) { alone(o, dt, car.air ? { down: 1 } : { hand: true }); o.wait = 0; continue; }
       const p = runner?.position, close = p && Math.hypot(p.x - car.x, p.z - car.z) < (o.kind === "tuktuk" ? 45 : 7);
       if (!close) o.wait += dt;
       if (o.wait < (o.kind === "tuktuk" ? 60 : WAITS)) continue;
@@ -604,7 +625,8 @@ export async function createTraffic(scene, {
     around(x, z, reach, (i, d) => { if (d <= distance) { best = i; distance = d; kind = fleet[i].kind; } });
     for (const o of own) {
       if (o === mine || o.leaving || o.car.air && o.car.height > 1) continue;
-      const d = beside(o, x, z);
+      // Onto a boat one steps over a gangplank.
+      const d = beside(o, x, z) - (o.kind === "boat" ? 1 : 0);
       if (d <= distance) { best = o.id; distance = d; kind = o.kind; }
     }
     return best < 0 ? null : { index: best, distance, kind };
@@ -624,7 +646,7 @@ export async function createTraffic(scene, {
       });
     };
     around(x, z, reach, (i) => add(fleet[i].kind, drivers.X[i], drivers.Z[i], drivers.HX[i], drivers.HZ[i], groundAt(drivers.X[i], drivers.Z[i])));
-    for (const o of own) if (o !== mine && !(o.car.air && o.car.height > 2) && beside(o, x, z) <= reach) add(o.kind, o.car.x, o.car.z, o.car.hx, o.car.hz, o.car.y);
+    for (const o of own) if (o !== mine && o !== busy && !(o.car.air && o.car.height > 2) && beside(o, x, z) <= reach) add(o.kind, o.car.x, o.car.z, o.car.hx, o.car.hz, o.car.y);
     return list;
   }
 
@@ -674,6 +696,12 @@ export async function createTraffic(scene, {
     drivers.remove(index); returning.delete(index);
     own.push(mine = { id: OWN + index, index, kind, color, car, roll: rolls[index], way: 0, wait: 0, slot: 0 });
     mounted = -1;
+    return car;
+  }
+  // The boat at its landing stage: `home` is {x, z, yaw}.
+  function moor(room, home) {
+    const car = driver("boat", { x: home.x, y: RIVER, z: home.z, yaw: home.yaw }, room);
+    own.push({ id: OWN + count + 1, index: -1, kind: "boat", color: new THREE.Color(0xffffff), car, room, home, roll: 0, way: 0, wait: 0, slot: 0 });
     return car;
   }
   // The tuk-tuk comes down from the sky at its lanterns. There is only one: called again it comes from there.
@@ -757,7 +785,7 @@ export async function createTraffic(scene, {
   }
 
   return {
-    group, meshes, farMeshes, closeMeshes, tuktuk, lanterns, lamps, shine, ground, stopTrucks, rideTruck, engine, drivers, graph, fleet, capacity:count, stops,
+    group, meshes, farMeshes, closeMeshes, tuktuk, lanterns, boat, foam, lamps, shine, ground, stopTrucks, rideTruck, engine, drivers, graph, fleet, capacity:count, stops,
     get count(){return activeLimit}, get lite(){return runtimeLite},
     get walkers(){return walkers}, set walkers(value){walkers=Array.isArray(value)?value:[]},
     // Whoever is played, with position and velocity, while on foot. `waiting`: the car that stops for that one, or -1.
@@ -781,10 +809,10 @@ export async function createTraffic(scene, {
       return riderPose();
     },
     dismount() { const pose = riderPose(); mounted = -1; if (mine) mine.wait = 0; mine = null; return pose; },
-    takeWheel, summon, follow,
+    takeWheel, summon, moor, follow,
     // The car in the player's hands, or null, and all that a player has had: for the map and the tests.
     get mine() { return mine?.car ?? null; }, get own() { return own; },
-    hang(dt, clock) { const o = own.find(o => o.kind === "tuktuk"); lanterns.update(dt, o?.car, clock, dt > 0); },
+    hang(dt, clock) { const o = own.find(o => o.kind === "tuktuk"); lanterns.update(dt, o?.car, clock, dt > 0); foam.update(dt, own.find(o => o.kind === "boat")?.car, RIVER); },
     riderPose,
     registerStop(stop) { stops.push(stop); return stop; },
     planRide, beginRide, updateRide,
@@ -794,7 +822,7 @@ export async function createTraffic(scene, {
     dispose() {
       scene.remove(group);
       for (const mesh of allMeshes) mesh.geometry.dispose();
-      shine.dispose(); ground.dispose(); parkedGeometry.dispose(); lanterns.dispose();
+      shine.dispose(); ground.dispose(); parkedGeometry.dispose(); lanterns.dispose(); foam.dispose();
       truckGeometry.dispose(); truckMaterial.dispose(); nearMaterial.dispose(); farMaterial.dispose(); lampGeometry.dispose(); lampMaterial.dispose();
     },
   };

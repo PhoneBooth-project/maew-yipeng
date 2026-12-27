@@ -146,7 +146,8 @@ export function place(world,cat,view,side,ahead,wide,out=new T.Vector3()){
 }
 
 // Seats in the open back of a red truck, from the middle of its floor: x to the left, z ahead, and which way she faces.
-const SEATS={songthaew:[[.61,.70,-1.28,-Math.PI/2],[-.61,.70,-1.62,Math.PI/2]],tuktuk:[[.29,.31,-.6,0],[-.29,.31,-.6,0]]}
+const SEATS={songthaew:[[.61,.70,-1.28,-Math.PI/2],[-.61,.70,-1.62,Math.PI/2]],tuktuk:[[.29,.31,-.6,0],[-.29,.31,-.6,0]],
+  boat:[[.36,1.03,-5.02,0],[-.36,1.03,-5.02,0]]}
 
 // The kitten, when somebody else is played: the same calls as a figure of person.js. It knows its own gaits and sits down by
 // itself after a while.

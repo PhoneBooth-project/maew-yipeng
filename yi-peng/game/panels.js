@@ -267,13 +267,13 @@ export function panels(words,places,city,kitten,actions,book){
   function wheel(kind){
     if(!changed('wheel',kind))return
     const {classList}=document.body,floats=kind==='tuktuk'
-    classList.toggle('driving',Boolean(kind));classList.toggle('floating',floats)
+    classList.toggle('driving',Boolean(kind));classList.toggle('floating',floats);classList.toggle('sailing',kind==='boat')
     if(!touchscreen)return
     icon($('stick').firstElementChild,kind?'wheel':'paw',labels.move)
     $('stick-hint').textContent=kind?words.touch.drive_hint:words.touch.walk_hint
     icon($('jump'),kind&&!floats?'brake':'jump',labels.jump,kind?floats?words.caps.up:words.caps.brake:words.caps.jump)
     if(!kind)element('small',$('jump'),words.caps.up,'up')
-    icon($('call'),kind?'horn':'call',labels.call,kind?words.caps.horn:words.caps.call)
+    icon($('call'),kind?'horn':'call',labels.call,kind?kind==='boat'?words.caps.bell:words.caps.horn:words.caps.call)
   }
   function tick(now){
     if(!panel.open||panel.dataset.page!=='map'||!redraw||now-drawnAt<100)return

@@ -264,6 +264,17 @@ function flame(out, noise, name, rate) {
   for (let i = 0; i < seam; i++) { const k = i / seam; out[i] = out[i] * k + out[long - seam + i] * (1 - k); }
 }
 
+// Water along a wooden hull: it laps, one wave after the other.
+function lap(out, noise, name, rate) {
+  const low = band(420, 300, rate), high = band(1650, 1100, rate), long = out.length;
+  for (let i = 0; i < long; i++) {
+    const turn = TAU * i / long, white = noise(), wave = .5 + .5 * Math.sin(turn * 3 + 1.2 * Math.sin(turn));
+    out[i] = (low(white) * (.35 + .65 * wave) + .5 * high(white) * wave * wave) * (.85 + .15 * Math.sin(turn * 11));
+  }
+  const seam = Math.round(rate * .1);
+  for (let i = 0; i < seam; i++) { const k = i / seam; out[i] = out[i] * k + out[long - seam + i] * (1 - k); }
+}
+
 // name, seconds, natural scale degree (null for unpitched), edge fade, model
 const models = [
   ["lute", 4.12, 0, .005, sueng],
@@ -311,7 +322,7 @@ function makeVoice(context, [name, seconds, degree, edge, model]) {
 }
 
 // What sounds for as long as it lasts: played in a circle, louder and softer.
-const circles = [["squeal", 1.1, squeal], ["flame", 1.6, flame]];
+const circles = [["squeal", 1.1, squeal], ["flame", 1.6, flame], ["lap", 3.4, lap]];
 function circle(context, [name, seconds, model]) {
   const random = randomStream(5099 + name.charCodeAt(0) * 31), buffer = context.createBuffer(1, Math.round(seconds * RATE), RATE);
   const out = buffer.getChannelData(0);
@@ -805,7 +816,10 @@ class YiPengAudio {
       this.motor = { out: out.gain, tone: tone.frequency, voice, putt: putt.frequency, depth: depth.gain, loops, bumped: 0 };
     }
     const m = this.motor, to = (parameter, value, tau) => parameter.setTargetAtTime(value, now, tau);
-    if (!car) { to(m.out, 0, .12); to(m.loops.squeal, 0, .05); to(m.loops.flame, 0, .2); return; }
+    if (!car) { to(m.out, 0, .12); to(m.loops.squeal, 0, .05); to(m.loops.flame, 0, .2); to(m.loops.lap, 0, .3); return; }
+    // A boat has no engine: the river is heard, louder the faster it goes.
+    if (car.kind === "boat") { to(m.out, 0, .1); to(m.loops.squeal, 0, .05); to(m.loops.flame, 0, .1); to(m.loops.lap, .02 + Math.min(.075, Math.abs(car.speed) * .016), .4); return; }
+    to(m.loops.lap, 0, .3);
     const { kind, speed, gas = 0, slide = 0, lamps = 0, air = false } = car, { cut, rough } = ENGINES[kind];
     // In the air the engine rests, and the flames are heard.
     const f = revs(kind, air ? 0 : speed, gas), work = Math.abs(gas);
@@ -821,6 +835,7 @@ class YiPengAudio {
     const now = this.context.currentTime, pitch = { car: 1, songthaew: .88, truck: .6, bus: .66, tuktuk: 1.5 }[kind] ?? 1;
     if (now - (this.honked ?? -9) < .32) return;
     this.honked = now;
+    if (kind === "boat") return void this.band.play("bell", 3, now, .16, 2);
     this.band.play("horn", null, now, .13, 2, pitch);
     if (kind === "tuktuk") this.band.play("horn", null, now + .17, .13, 2, pitch * 1.06);
   }

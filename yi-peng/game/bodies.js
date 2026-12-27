@@ -14,7 +14,7 @@ const PAINT=.62,PANE=1,CHROME=.75,LENS=.85
 
 // The size of the wheels, and how they turn. Every point of a wheel carries `hub`: how high and how far ahead its axle is, and a 1.
 // All other points carry zeros. The shader turns those with a 1 by `roll`, one number for each car.
-export const WHEEL={car:.335,truck:.47,bus:.48,songthaew:.4,tuktuk:.25}
+export const WHEEL={car:.335,truck:.47,bus:.48,songthaew:.4,tuktuk:.25,boat:1}
 const HOLES=5,STEP=.4*2*Math.PI/HOLES
 // The angle after `way` more metres. A rim has five holes: when it turns by more than half of the space between two of them from one
 // picture to the next, the eye sees it run backwards. So the fastest wheels turn a little slower than they should.
@@ -128,6 +128,9 @@ function sheet([a,y0,z0],[b,y1,z1],front=true){
   geometry.setIndex(front?[0,1,2,0,2,3]:[0,2,1,0,3,2]);geometry.computeVertexNormals()
   return geometry
 }
+
+// Paper lanterns along the roof of the boat, and one at the tip of its tail.
+export const BOAT_LAMPS=[[1.36,1.93,3.4],[1.36,1.93,1],[1.36,1.93,-1.5],[1.36,1.93,-3.8],[-1.36,1.93,3.4],[-1.36,1.93,1],[-1.36,1.93,-1.5],[-1.36,1.93,-3.8],[0,3.5,-5.72]]
 
 export function vehicleGeometry(kind,close=true){
   const parts=[],corner=close?5:2
@@ -255,6 +258,37 @@ export function vehicleGeometry(kind,close=true){
       for(let k=0;k<5;k++)add(CREAM,.3,box(.05,.018,.012,-.14+.07*k,.52,1.362-.03*Math.abs(k-2)))
     }
     wheels([-.88],.68,.16);wheels([1.2],.035,.16,[1])
+  }else if(kind==='boat'){
+    // A scorpion-tail boat of the River Ping, after boat.py of the landing: a low hull that rises to both ends, a roof of woven
+    // bamboo over the cargo, and the stern curled like a scorpion. The water line is at 0. The bench at the stern is for guests.
+    const [TEAK,OLD,WORN,BAMBOO,WEAVE,ROPE,BRONZE,CARGO]=['#4b2f1f','#2c1b13','#8d5f3b','#a89b58','#a08455','#9a7444','#76522b','#765b39'].map(c=>new T.Color(c).toArray())
+    const stations=[[-7.25,.1,.42,.62],[-6.75,.72,.7,.85],[-5.5,1.12,.82,.88],[-3.5,1.36,.86,.84],[0,1.44,.88,.82],[3.5,1.35,.84,.86],[5.5,1.06,.76,.95],[6.7,.58,.58,1.12],[7.25,.08,.28,1.42]]
+    // Rows of points along the boat, sewn together; `turn` for the side that looks inwards.
+    const sew=(rows,turn=false)=>{
+      const at=[],index=[],n=rows[0].length
+      for(const row of rows)for(const p of row)at.push(...p)
+      for(let j=0;j<rows.length-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+n;index.push(...turn?[a,b,a+1,b,b+1,a+1]:[a,a+1,b,b,a+1,b+1])}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setIndex(index);g.computeVertexNormals();return g
+    }
+    // Both ends lean outwards: what lies lower stands farther back.
+    const lean=(z,down)=>z-Math.sign(z)*down*.95*T.MathUtils.smoothstep(Math.abs(z),4.6,7.25),wide=z=>{const i=Math.max(1,stations.findIndex(s=>s[0]>=z)),[a,b]=[stations[i-1],stations[i]];return a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0])}
+    const hull=stations.map(([z,w,deep,top])=>[[w,top,z],[w*.78,-deep*.35,lean(z,top+deep*.35)],[0,-deep,lean(z,top+deep)],[-w*.78,-deep*.35,lean(z,top+deep*.35)],[-w,top,z]])
+    add(TEAK,.1,sew(hull,true));add(OLD,.05,sew(hull))
+    add(OLD,.05,sew(stations.slice(1,-1).map(([z,w,,top])=>[[w*.96,top-.2,z],[-w*.96,top-.2,z]])))
+    add(WORN,.18,...both(s=>rail(stations.map(([z,w,,top])=>[s*w,top+.02,z]),.05,close)))
+    add(OLD,.08,...both(s=>box(.34,.1,8.9,s*1.03,.86,-.05)));add(TEAK,.12,box(1.6,.12,1.2,0,.98,5.45),box(1.74,.12,1.65,0,.98,-5.72))
+    for(const z of close?[-5.15,-4,-2.8,-1.6,-.4,.8,2,3.2,4.4,5.25]:[-4,-.4,3.2])add(WORN,.12,box(wide(z)*1.9,.12,.075,0,.75,z))
+    add(OLD,.14,rail([[0,.86,-6.4],[0,1.35,-6.95],[0,2.35,-7.15],[0,3.5,-6.85],[0,4.12,-6.23],[0,3.82,-5.76]],.17,close),rail([[0,1,6.15],[0,1.25,6.8],[0,1.82,7.12]],.1,close))
+    add(WORN,.2,rail([[0,1.4,-6.99],[0,2.38,-7.24],[0,3.56,-6.95],[0,4.27,-6.26],[0,3.98,-5.7]],.055,close))
+    add(BAMBOO,.1,...[-3.9,-2.45,-1,.45,1.9,3.65].map(z=>rail([[-1.22,.92,z],[-1.22,1.7,z],[-1.16,2.3,z],[0,2.83,z],[1.16,2.3,z],[1.22,1.7,z],[1.22,.92,z]],.045,close)),box(.075,.075,7.55,-1.22,2.24,-.12),box(.075,.075,7.55,1.22,2.24,-.12))
+    const cover=[-4.08,-2,0,2,3.83].map(z=>[[1.37,2.17,z],[.92,2.63,z],[0,2.91,z],[-.92,2.63,z],[-1.37,2.17,z]])
+    add(WEAVE,.06,sew(cover));add(OLD,0,sew(cover.map(row=>row.map(([x,y,z])=>[x*.985,y-.03,z])),true));add(WEAVE,.1,box(1.72,.07,3.65,0,2.94,-1.18))
+    for(const [x,z,w,l] of [[-.62,-2.55,.72,.86],[.34,-2.45,.82,.78],[-.36,-.45,.92,1.05],[.52,.68,.68,.82],[-.55,2.35,.76,.82]]){add(CARGO,.06,box(w,.56,l,x,1.02,z));if(close)add(ROPE,0,box(w+.03,.58,.05,x,1.02,z),box(.05,.58,l+.03,x,1.02,z))}
+    for(const [x,z] of [[.69,-1.25],[-.73,1.37]])add(BRONZE,.4,new T.LatheGeometry([[.32,0],[.39,.15],[.38,.46],[.24,.62],[.18,.66]].map(p=>new T.Vector2(...p)),close?14:7).translate(x,.74,z))
+    add(BAMBOO,.1,bar([1.18,.96,-4.8],[1.2,.99,5.55],.07));add(TEAK,.14,box(1.5,.07,.42,0,1.46,-5),box(1.4,.4,.06,0,1.24,-4.86));add(OLD,0,...both(s=>box(.08,.42,.36,s*.66,1.25,-5)))
+    // The long oar at the stern.
+    add(WORN,.12,bar([.55,1.35,-5.9],[1.5,-.1,-9.3],.07),bar([1.42,.05,-9],[1.72,-.5,-10],.03,.3))
+    BOAT_LAMPS.forEach(([x,y,z],i)=>{add([[1.6,.5,.62],[1.7,1.05,.25],[1.65,.62,.16]][i%3],.05,new T.CylinderGeometry(.13,.13,.24,8).translate(x,y,z));add(GOLD_TRIM,.4,new T.CylinderGeometry(.09,.09,.03,8).translate(x,y+.135,z),new T.CylinderGeometry(.09,.09,.03,8).translate(x,y-.135,z))})
   }else{
     // The red truck: a pick-up with a roof over two benches. From the cab backwards everything stays where the passengers sit.
     add(BODY,PAINT,box(1.8,.65,2.75,0,.75,-1.05),box(1.85,.14,2.7,0,2.2,-1.1))
@@ -296,7 +330,8 @@ export const LAMPS={
   truck:[[.8,.9,3.56],[.93,.82,-3.6],[.98,.9,3.47],[.72,.82,-3.6]],
   bus:[[.8,.84,4.53],[.86,1,-4.47],[.98,.84,4.43],[.86,1.28,-4.47]],
   songthaew:[[.6,.72,2.42],[.74,.765,-2.51],[.79,.9,2.05],[.74,.765,-2.51]],
-  tuktuk:[[.06,.77,1.42],[.5,.82,-1.53],[.4,.72,1.18],[.5,.68,-1.53]]
+  tuktuk:[[.06,.77,1.42],[.5,.82,-1.53],[.4,.72,1.18],[.5,.68,-1.53]],
+  boat:[]
 }
 
 // A list of flat pieces that is packed anew for every picture. `names`: numbers per piece, for the shader.
@@ -370,6 +405,8 @@ export function lamplight(cars){
       for(const k of [side,-side])list.put([x+hx*ahead+hz*k,y+up,z+hz*ahead-hx*k,r],[hx*s,hz*s,part,Math.min(i,2)])
     }
   }
+  // A paper lantern shines to all sides.
+  list.glow=(x,y,z,r,power)=>list.put([x,y,z,r],[0,0,power,0])
   return list
 }
 

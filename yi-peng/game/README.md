@@ -27,6 +27,7 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Other players: how many, your name, go and see one | O |
 | Drive the car you are on | W, A, S, D: gas, steer, brake and back. Space is the hand brake, R the horn, E stops and gets off |
 | Tuk-tuk with nine lanterns | G calls it. W, A, S, D drive it, hold Space to rise, Q to come down, E to land |
+| Scorpion-tail boat on the River Ping | It lies at the end of the landing stage of the iron bridge. E gets on, W, A, S, D row it, R rings the bell, E beside a bank gets off. Two kilometres down the river, as far as the first low bridge |
 | Board, leave or skip a ride | E near a vehicle, at a red truck stop or while aboard. A short click does the same while the game has the mouse |
 | Frames per second | I |
 | Map, help and credits, album | M, H, B |

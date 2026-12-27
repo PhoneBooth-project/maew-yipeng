@@ -112,6 +112,7 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 #jump .up,:is(.flying,.shooting) #jump small{display:none}
 :is(.flying,.shooting) #jump .up{display:block}
 .driving #touch :is(#jump,#call),.floating #touch #lower{display:grid}
+.sailing #touch #jump{display:none}
 .flying #touch :is(#dash,#call,#view),.shooting #touch :is(#dash,#call,#view),.riding:not(.driving) #touch :is(#jump,#call),.riding #touch :is(#dash,#view),.shooting .hint{display:none}
 /* Who is played. */
 #who{display:none}

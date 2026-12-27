@@ -101,3 +101,15 @@ test("two lamps in front, two behind, four more when it blinks, one shadow", () 
   shine.begin(); expect(shine.count).toBe(0);
   shine.dispose(); ground.dispose();
 });
+
+test('the boat floats: its roof looks up, its planks look out, and nothing sticks through them',()=>{
+  const {position,normal,color}=vehicleGeometry('boat').attributes;let roof=0,plank=0,n=0
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    // The highest skin over the cargo, and the lowest under the water.
+    if(y>2.89&&y<2.92&&Math.abs(x)<.01&&normal.getY(i)>.5)roof++
+    if(y<-.3&&Math.abs(z)<4){n++;if(normal.getY(i)<0)plank++}
+    if(Math.abs(z)<7.2&&y<.9&&y>0&&z>-5.9)expect(Math.abs(x)).toBeLessThan(1.5)
+  }
+  expect(roof).toBeGreaterThan(2);expect(plank).toBeGreaterThan(n*.45);expect(color.count).toBe(position.count)
+})

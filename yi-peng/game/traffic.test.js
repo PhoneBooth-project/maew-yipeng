@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
 import { CollisionWorld } from "./collision.js";
+import { RIVER } from "./wheel.js";
 import { MOUNTAIN_ROAD, RIDE_LANE_OFFSET, SOUTHERN_ROAD, createTraffic, trafficOcclusion, leftLanePoint, nearestRoadNode, offsetRouteLeft, polylineMetrics, sampleRoute, smoothConnector } from "./traffic.js";
 
 describe("traffic route maths", () => {
@@ -389,10 +390,14 @@ describe("a car in the player's hands", () => {
 
   test("the tuk-tuk comes down from the sky, can be got on, and drifts home when nobody is near", async () => {
     const traffic = await round(1), camera = { position: new Vector3(0, 3, 0) };
-    const car = traffic.summon(flat, { x: 5, y: 13, z: 5, yaw: 0 });
+    const world = new CollisionWorld(); world.movers = traffic.bodies;
+    const solid = { ...flat, aside: (p, r) => world.pushOut(p, r) };
+    const car = traffic.summon(solid, { x: 5, y: 13, z: 5, yaw: 0 });
     expect(traffic.nearestVehicle(5, 5)).toBeNull();
     for (let i = 0; i < 60 * 9; i++) { traffic.update(1 / 60, camera); traffic.hang(1 / 60, i / 60); }
-    expect(car.air).toBeFalse(); expect(car.y).toBe(0); expect(traffic.tuktuk.count).toBe(1); expect(traffic.lanterns.group.visible).toBeTrue();
+    // It lands where it was called to. The world it moves in knows all cars, and it is not in its own way.
+  expect(Math.hypot(car.x - 5, car.z - 5)).toBeLessThan(.01);
+  expect(car.air).toBeFalse(); expect(car.y).toBe(0); expect(traffic.tuktuk.count).toBe(1); expect(traffic.lanterns.group.visible).toBeTrue();
     const hit = traffic.nearestVehicle(6.4, 5); expect(hit.kind).toBe("tuktuk");
     expect(traffic.bodies(6, 5, 1).length).toBe(1);
     const seat = traffic.mount(hit.index); expect(seat.y).toBeGreaterThan(1.7); expect(traffic.mine).toBe(car); expect(traffic.bodies(6, 5, 1).length).toBe(0);
@@ -405,3 +410,26 @@ describe("a car in the player's hands", () => {
     traffic.dispose();
   }, 20_000);
 });
+
+test("the boat lies at its landing stage, can be boarded, and is back there when nobody looks", async () => {
+  const traffic = await round(1), camera = { position: new Vector3(24, 3, 30) }, world = new CollisionWorld();
+  world.movers = traffic.bodies;
+  const river = { water: () => RIVER, aside: (p, r) => world.pushOut(p, r) }, home = { x: 30, z: 40, yaw: 0 };
+  traffic.moor(river, home);
+  for (let i = 0; i < 60; i++) { traffic.update(1 / 60, camera); traffic.hang(1 / 60, i / 60); }
+  expect(traffic.boat.count).toBe(1); expect(traffic.foam.mesh.visible).toBeFalse(); expect(Math.hypot(traffic.own[0].car.x - 30, traffic.own[0].car.z - 40)).toBeLessThan(.01);
+  const hit = traffic.nearestVehicle(30, 40 - 7.25 - 1); expect(hit.kind).toBe("boat");
+  const seat = traffic.mount(hit.index); expect(seat.y).toBeGreaterThan(1.4); expect(seat.kind).toBe("boat");
+  const boat = traffic.mine;
+  for (let i = 0; i < 60 * 40; i++) { boat.step(1 / 60, { gas: 1 }); camera.position.set(boat.x, 4, boat.z - 12); traffic.update(1 / 60, camera); traffic.hang(1 / 60, i / 60); }
+  expect(boat.z).toBeGreaterThan(200); expect(traffic.foam.mesh.visible).toBeTrue();
+  traffic.dismount();
+  // While somebody stands beside it, it waits.
+  traffic.runner = { position: new Vector3(boat.x + 3, 0, boat.z), velocity: new Vector3() };
+  for (let i = 0; i < 60 * 40; i++) traffic.update(1 / 60, camera);
+  const [left] = traffic.own; expect(left.car.z).toBeGreaterThan(200);
+  traffic.runner = null; camera.position.set(0, 3, -300);
+  for (let i = 0; i < 60 * 40; i++) traffic.update(1 / 60, camera);
+  expect(traffic.own).toHaveLength(1); expect(Math.hypot(traffic.own[0].car.x - 30, traffic.own[0].car.z - 40)).toBeLessThan(.5);
+  traffic.dispose();
+}, 20_000);

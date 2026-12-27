@@ -4,7 +4,7 @@ A small Siamese kitten and two grannies in Chiang Mai on the night of the lanter
 
 **Play: https://phonebooth-project.github.io/maew-yipeng/play/** · landing page: https://phonebooth-project.github.io/maew-yipeng/ · make the kitten yourself: https://phonebooth-project.github.io/maew-yipeng/lesson/
 
-Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, send up a drone, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
+Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, row a scorpion-tail boat down the River Ping, send up a drone, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
 
 | Folder | What |
 |---|---|
