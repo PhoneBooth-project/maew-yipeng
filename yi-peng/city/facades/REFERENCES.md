@@ -1,6 +1,6 @@
 # What the walls were modelled after
 
-About 150 free photographs of Chiang Mai on Wikimedia Commons were looked at, none copied: every shape is built by `cells.py`, every surface by the
+About 120 free photographs of Chiang Mai on Wikimedia Commons were looked at, none copied: every shape is built by `cells.py`, every surface by the
 shaders in `bits.py`. The photographs stay in `refs/`, which git ignores. Names, prices, logos and people seen there were left out on purpose.
 
 ## What was seen, and where it went

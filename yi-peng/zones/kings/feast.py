@@ -12,7 +12,7 @@ WORDS = json.loads((HERE/'signs.json').read_text())
 
 def mats():
     return dict(satin=kit.mat('M_satin', '#e3ab25', rough=.38, detail='cloth'), flag=kit.mat('CLOTH_flag', '#f4f5f8', rough=.6), wood=kit.mat('M_altar_wood', '#33241d', rough=.45), wax=kit.mat('M_marble', '#dcd8cf', rough=.35, detail='metal'), flame=kit.mat('GLOW_flame', '#ffb548', glow=8.5), gold=kit.mat('GOLD_script', '#c9962c', rough=.4),
-                paper=kit.mat('GLOW_khom_kings', '#fff0cf', glow=2.45), trim=kit.mat('CLOTH_khom_trim', '#d6a23a', rough=.7), cord=kit.mat('M_khom_wood', '#4a3524', rough=.75, detail='wood'), stone=kit.mat('M_granite_stone', '#9a918a', rough=.42, detail='cloth'))
+                paper=kit.mat('GLOW_khom_kings', '#fff0cf', glow=2.45), trim=kit.mat('CLOTH_khom_trim', '#d6a23a', rough=.7), cord=kit.mat('M_khom_wood', '#4a3524', rough=.75, detail='wood'), stone=kit.mat('M_granite_stone', '#9a918a', rough=.42, detail='metal'))
 
 
 def letters(text, h, mat, o, u, v, n, col, center=True):

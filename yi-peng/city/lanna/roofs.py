@@ -35,9 +35,14 @@ class Roof:
                 if a[0]-1e-6 <= x <= b[0]+1e-6: z = a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0]) or 1); best = z if best is None else min(best, z)
         return r.at(len(r.tiers)-1, 1, S, lift)[1] if best is None else best
 
-    def edge(r, a, b, S, n=5, lift=None):
-        """points of the underside from x = a to x = b"""
-        return [(a+(b-a)*i/n, r.under(abs(a+(b-a)*i/n), S, lift)) for i in range(n+1)]
+    def edge(r, a, b, S, n=5, lift=None, floor=-9.):
+        """points of the underside from x = a to x = b, with the jump where one layer ends and the next begins; never below `floor`, so that a wall and
+        its gable do not cross at the corners"""
+        X = [a+(b-a)*i/n for i in range(n+1)]; lo, hi = min(a, b), max(a, b)
+        for k in range(len(r.tiers)-1):
+            e = r.at(k+1, 0, S, -r.thick if lift is None else lift)[0]          # the lower layer begins a little under the upper one
+            Q = [q for q in (-e-.012, -e+.012, e-.012, e+.012) if lo+.03 < q < hi-.03]; X = [x for x in X if all(abs(x-q) > .10 for q in Q) or x in (a, b) or abs(x) < 1e-6]+Q
+        return [(x, max(floor, r.under(abs(x), S, lift))) for x in sorted(X, reverse=a > b)]
 
     def half(r, S): return r.tiers[-1][2]*S.sx
 
@@ -72,8 +77,8 @@ def eaves(s, r, wall_x, paint='red', soffit='red_dark', rafter='red_dark', gap=1
             for k in range(n):
                 x, z = r.at(k, 1, S); t = r.thick; s.add([(x, S.y0, z-t), (x, S.y1, z-t), (x, S.y1, z+.03), (x, S.y0, z+.03)], [(0, 1, 2, 3)], paint)
                 if k < n-1:
-                    a, b = r.at(k+1, 0, S, -.02); zz = r.under(a, Step(S.y0, S.y1, S.sx, S.sz)); top = r.at(k, .9, S, -t)[1]
-                    s.add([(a, S.y0+.1, b), (a, S.y1-.1, b), (a, S.y1-.1, top), (a, S.y0+.1, top)], [(0, 1, 2, 3)], paint, shade=(.8, .8, .45, .45))
+                    a, b = r.at(k+1, 0, S, -.02); b -= r.thick+.05; zz = r.under(a, Step(S.y0, S.y1, S.sx, S.sz)); top = r.at(k, .9, S, -t)[1]
+                    s.add([(a, S.y0+.02, b), (a, S.y1-.02, b), (a, S.y1-.02, top), (a, S.y0+.02, top)], [(0, 1, 2, 3)], paint, shade=(.8, .8, .45, .45))
                     s.add([(a, S.y0, top), (a, S.y1, top), (x, S.y1, z-t), (x, S.y0, z-t)], [(0, 1, 2, 3)], soffit)
             if i in skip or wall_x[i] is None: continue
             xw = wall_x[i]-.05; zw = r.under(xw, S); x, z = r.at(n-1, 1, S); z -= r.thick
@@ -99,7 +104,7 @@ def ridge(s, r, paint='ridge', w=.26, h=.2, spikes=0, spike='gold', crown=None):
 
 # ---------------------------------------------------------------- the gable: boards, tails, chofa
 TAIL = dict(naga=[(-.16, -.13), (.15, -.15), (.36, -.04), (.47, .16), (.46, .38), (.41, .54), (.55, .66), (.43, .76), (.47, .92), (.33, 1.24), (.27, .98), (.14, .80), (.17, .58), (.26, .38), (.25, .20), (.14, .10), (-.16, .13)],
-            curl=[(-.16, -.17), (.18, -.25), (.50, -.21), (.78, -.03), (.90, .22), (.86, .47), (.72, .64), (.88, .74), (.72, .90), (.74, 1.30), (.54, 1.02), (.34, .98), (.50, .70), (.63, .46), (.62, .20), (.46, .05), (.30, .08), (.25, .22), (.37, .34), (.20, .41), (.05, .24), (-.16, .16)],
+            curl=[(-.16, -.17), (.18, -.25), (.50, -.21), (.78, -.03), (.90, .22), (.86, .47), (.72, .64), (.81, .80), (.71, .96), (.80, 1.36), (.56, 1.12), (.45, .92), (.50, .70), (.63, .46), (.62, .20), (.46, .05), (.30, .08), (.25, .22), (.37, .34), (.20, .41), (.05, .24), (-.16, .16)],
             plain=[(-.16, -.12), (.22, -.12), (.46, .16), (.41, .52), (.35, 1.14), (.16, .70), (.25, .24), (-.16, .12)])
 
 

@@ -234,8 +234,10 @@ def material(key):
     elif kind in ('leaf', 'cloth', 'paper'):
         g = noise(14. if kind == 'leaf' else (150., 150., 60.), None, 2.); c = scale(col, M('ADD', .82, M('MULTIPLY', g, .36))); put(p.inputs['Base Color'], c); p.inputs['Roughness'].default_value = .8; tr = N('ShaderNodeBsdfTranslucent'); K(c, tr.inputs[0]); mx = N('ShaderNodeMixShader'); mx.inputs[0].default_value = dict(leaf=.3, cloth=.42, paper=.6)[kind]; K(p.outputs[0], mx.inputs[1]); K(tr.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
     elif kind == 'glass':                                                 # the room is seen through it; by day the pale sky and the houses opposite lie on it
-        clear = N('ShaderNodeBsdfTransparent'); put(clear.inputs[0], blend(1., '#ffffff', arg or '#e4ece8')); off = M('MULTIPLY', rnd, 9.); wn = N('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '1D'; K(M('FLOOR', M('ADD', M('MULTIPLY', X, .74), off)), wn.inputs['W']); roofs = M('ADD', 1.62, M('MULTIPLY', wn.outputs['Value'], .95)); sky = ramp(M('SUBTRACT', Z, roofs), -.035, .045); haze = noise((.7, 1., .5), off, 2.); em = N('ShaderNodeEmission'); put(em.inputs[0], blend(sky, '#4d5654', '#c6d3d8')); put(em.inputs[1], M('SUBTRACT', 1., night))
-        mx = N('ShaderNodeMixShader'); put(mx.inputs[0], M('MULTIPLY', M('SUBTRACT', 1., night), M('ADD', .06, M('MULTIPLY', sky, M('ADD', .06, M('MULTIPLY', haze, .15)))))); K(clear.outputs[0], mx.inputs[1]); K(em.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
+        clear = N('ShaderNodeBsdfTransparent'); put(clear.inputs[0], blend(1., '#ffffff', arg or '#e4ece8')); off = M('MULTIPLY', rnd, 9.); wn = N('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '1D'; K(M('FLOOR', M('ADD', M('MULTIPLY', X, .74), off)), wn.inputs['W']); up = M('SUBTRACT', 1., ob('foot')); roofs = M('SUBTRACT', M('ADD', 1.62, M('MULTIPLY', wn.outputs['Value'], .95)), M('MULTIPLY', up, .60)); sky = ramp(M('SUBTRACT', Z, roofs), -.035, .045); haze = noise((.7, 1., .5), off, 2.); em = N('ShaderNodeEmission'); put(em.inputs[0], blend(sky, '#4d5654', '#c6d3d8')); put(em.inputs[1], M('SUBTRACT', 1., night))
+        mx = N('ShaderNodeMixShader'); put(mx.inputs[0], M('MULTIPLY', M('SUBTRACT', 1., night), M('ADD', .06, M('MULTIPLY', sky, M('ADD', M('ADD', .06, M('MULTIPLY', up, .025)), M('MULTIPLY', haze, .15)))))); K(clear.outputs[0], mx.inputs[1]); K(em.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
+    elif kind == 'clear':                                                 # the glass of a balustrade: a tint and a breath of light
+        clear = N('ShaderNodeBsdfTransparent'); put(clear.inputs[0], blend(1., '#ffffff', arg or '#d3deda')); em = N('ShaderNodeEmission'); put(em.inputs[0], blend(1., '#ffffff', '#b9cbca')); put(em.inputs[1], M('SUBTRACT', 1., night)); mx = N('ShaderNodeMixShader'); mx.inputs[0].default_value = .07; K(clear.outputs[0], mx.inputs[1]); K(em.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
     elif kind == 'frost':                                                 # milky glass and blinds: the lamp behind makes it glow
         tr = N('ShaderNodeBsdfTranslucent'); K(col, tr.inputs[0]); put(p.inputs['Base Color'], col); p.inputs['Roughness'].default_value = .35; mx = N('ShaderNodeMixShader'); mx.inputs[0].default_value = .5; K(p.outputs[0], mx.inputs[1]); K(tr.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
     elif kind == 'glow':                                                  # glow:<strength>  a lamp: white by day, its colour by night
@@ -244,6 +246,7 @@ def material(key):
         em = N('ShaderNodeEmission'); K(col, em.inputs[0]); em.inputs[1].default_value = float(arg or 1.); put(p.inputs['Base Color'], scale(col, .12)); p.inputs['Roughness'].default_value = .12; mx = N('ShaderNodeMixShader'); K(night, mx.inputs[0]); K(p.outputs[0], mx.inputs[1]); K(em.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
     elif kind == 'black': surf = N('ShaderNodeBsdfDiffuse').outputs[0]; surf.node.inputs[0].default_value = (0, 0, 0, 1)
     else: raise ValueError(key)
+    if kind not in ('glass', 'clear', 'stain'): a = N('ShaderNodeOutputAOV'); a.aov_name = 'depth'; put(a.inputs['Value'], Y)              # how far back a thing lies; panes and dirt are looked through
     K(surf, out.inputs[0]); return m
 
 
@@ -261,7 +264,8 @@ def stage(coll_all):
     c = s.cycles; c.device = 'GPU'; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.max_bounces = 8; c.diffuse_bounces = 4; c.glossy_bounces = 2; c.transparent_max_bounces = 24; c.transmission_bounces = 4; c.sample_clamp_indirect = 3; c.sample_clamp_direct = 12; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.pixel_filter_type = 'BLACKMAN_HARRIS'; c.filter_width = 1.3
     s.render.use_persistent_data = True; s.view_settings.view_transform = 'Raw'; s.view_settings.look = 'None'; s.view_settings.exposure = 0; s.view_settings.gamma = 1; s.render.film_transparent = False
     vl = s.view_layers[0]
-    if not any(a.name == 'mask' for a in vl.aovs): a = vl.aovs.add(); a.name = 'mask'; a.type = 'VALUE'
+    for n in ('mask', 'depth'):
+        if not any(a.name == n for a in vl.aovs): a = vl.aovs.add(); a.name = n; a.type = 'VALUE'
     vl.use_pass_diffuse_color = True; vl.use_pass_ambient_occlusion = True; w.light_settings.distance = .30; vl.cycles.denoising_store_passes = False
     cam = bpy.data.objects.get('Front') or bpy.data.objects.new('Front', bpy.data.cameras.new('Front'))
     if cam.name not in s.collection.all_objects: s.collection.objects.link(cam)

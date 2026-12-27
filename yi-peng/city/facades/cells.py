@@ -94,20 +94,23 @@ def shutter_two_small(c):
 
 def car_front(c, x, y, z, col):
     """the nose of a parked pickup, no maker's sign"""
-    c.prism('gloss', col, [(x-.86, z+.30), (x+.86, z+.30), (x+.88, z+.62), (x+.84, z+.96), (x-.84, z+.96), (x-.88, z+.62)], y, y+.5); c.prism('gloss', col, [(x-.80, z+.95), (x+.80, z+.95), (x+.62, z+1.62), (x-.62, z+1.62)], y+.45, y+.9); c.prism('gloss', '#1d262b', [(x-.72, z+1.0), (x+.72, z+1.0), (x+.56, z+1.55), (x-.56, z+1.55)], y+.43, y+.5, vary=0)
-    c.box('matte', '#25282a', x-.50, x+.50, y-.02, y+.02, z+.58, z+.80, b=.02); [c.box('steel', '#a9adad', x-.48, x+.48, y-.03, y-.015, z+q, z+q+.018, b=.003) for q in (.63, .69, .75)]; c.box('gloss', mix(col, '#2a2a2a', .6), x-.90, x+.90, y-.06, y+.05, z+.28, z+.50, b=.04); c.box('gloss', '#e9e7df', x-.20, x+.20, y-.075, y-.05, z+.34, z+.45, b=.004)
-    for s in (-1, 1): c.box('gloss', '#e8eef0', x+s*.68-.14, x+s*.68+.14, y-.025, y+.02, z+.62, z+.80, b=.03); c.box('gloss', '#e58a2a', x+s*.84-.03, x+s*.84+.03, y-.02, y+.02, z+.62, z+.78, b=.01); c.turn('matte', '#1e1f20', [(.30, -.1), (.31, .1)], (x+s*.72, y+.25, z+.31), n=22, axis='x'); c.box('gloss', col, x+s*.96-.08, x+s*.96+.08, y+.42, y+.5, z+1.02, z+1.18, b=.03)
+    c.prism('gloss', col, [(x-.86, z+.32), (x+.86, z+.32), (x+.89, z+.60), (x+.86, z+.90), (x+.80, z+.99), (x-.80, z+.99), (x-.86, z+.90), (x-.89, z+.60)], y, y+.5); c.prism('gloss', mix(col, '#ffffff', .15), [(x-.80, z+.97), (x+.80, z+.97), (x+.74, z+1.10), (x-.74, z+1.10)], y+.02, y+.5); c.prism('gloss', col, [(x-.76, z+1.08), (x+.76, z+1.08), (x+.60, z+1.66), (x+.52, z+1.72), (x-.52, z+1.72), (x-.60, z+1.66)], y+.45, y+.9); c.prism('gloss', '#3d5058', [(x-.68, z+1.12), (x+.68, z+1.12), (x+.54, z+1.62), (x-.54, z+1.62)], y+.43, y+.5, vary=0)
+    c.prism('gloss', '#9fb4ba', [(x-.60, z+1.30), (x-.18, z+1.62), (x-.50, z+1.62)], y+.428, y+.43, vary=0); [c.rod('matte', '#16191a', (x+a, y+.42, z+1.13), (x+a+.34, y+.42, z+1.26), .008, n=5) for a in (-.52, .04)]; c.box('gloss', '#d9a63c', x-.10, x+.10, y+.424, y+.43, z+1.14, z+1.19, b=.0)
+    c.box('matte', '#25282a', x-.52, x+.52, y-.02, y+.02, z+.60, z+.84, b=.02); [c.box('steel', '#c9cdcd', x-.50, x+.50, y-.035, y-.015, z+q, z+q+.022, b=.004) for q in (.645, .715, .785)]; c.box('gloss', mix(col, '#2a2a2a', .55), x-.91, x+.91, y-.07, y+.05, z+.28, z+.54, b=.04); c.box('gloss', '#e9e7df', x-.20, x+.20, y-.085, y-.06, z+.36, z+.47, b=.004)
+    for s in (-1, 1): c.box('gloss', '#eef3f4', x+s*.69-.14, x+s*.69+.14, y-.03, y+.02, z+.63, z+.83, b=.03); c.ball('steel', '#dfe6e8', (x+s*.69, y-.03, z+.73), (.07, .02, .07), n=14); c.box('gloss', '#e58a2a', x+s*.86-.03, x+s*.86+.03, y-.025, y+.02, z+.63, z+.80, b=.01); c.turn('matte', '#1e1f20', [(.30, -.1), (.31, .1)], (x+s*.72, y+.25, z+.31), n=22, axis='x'); c.box('gloss', col, x+s*.98-.09, x+s*.98+.09, y+.42, y+.5, z+1.12, z+1.30, b=.03)
 
 
 def garage_gate(c):
-    c.dirt = .55; frame(c); wall(c, [(A+.06, B-.06, F0, 2.66)], z0=F0); room(c, A+.06, B-.06, F0, CEIL, .14, 1.5, '#cfcabd', '#c2bdb0', '#8d877c'); lit(c, .3, 3.7, CEIL, .3, 1.2, 10, WHITE, 8); tube(c, 1.5, 2.5, 1.35, 2.52); car_front(c, 2.05, .62, F0, '#d6d9d8')
+    c.dirt = .7; frame(c); wall(c, [(A+.06, B-.06, F0, 2.66)], z0=F0); room(c, A+.06, B-.06, F0, CEIL, .14, 1.5, '#cfcabd', '#c9c4b6', '#8d877c'); lit(c, .3, 3.7, CEIL, .3, 1.2, 12, WHITE, 13); sidewalk(c, 2.0, WHITE); tube(c, 1.5, 2.5, 1.35, 2.52); car_front(c, 1.72, .55, F0, '#d9dcdb')
+    # what gathers behind a car: a ladder, a shelf with cans, a broom, a gas bottle
+    [c.rod('wood', '#b9975a', (x, 1.45, F0), (x+.05, 1.5, 2.35), .02, n=8) for x in (3.18, 3.52)]; [c.rod('wood', '#b9975a', (3.18+.004*k, 1.46, .35+.28*k), (3.53+.004*k, 1.46, .35+.28*k), .014, n=6) for k in range(8)]; shelf(c, .28, .78, 1.3, (1.35, 1.70, 2.05), .25, '#8f7a5e', 'cp', .9, top=.2); c.turn('gloss', '#3f7f5a', [(.13, 0), (.16, .04), (.16, .42), (.10, .52), (.05, .54), (.05, .62)], (2.98, .9, F0), n=20); c.box('gloss', '#c8372f', 3.60, 3.74, .8, 1.2, F0, .55, b=.02)
     col = '#8d9aa0'; edge = '#6d7a80'
     for a, b in ((A+.08, 1.985), (2.015, B-.08)):
-        for u, v, p, q in ((a, a+.055, F0+.04, 2.32), (b-.055, b, F0+.04, 2.32), (a, b, F0+.04, F0+.10), (a, b, 1.08, 1.14), (a, b, 2.26, 2.32)): c.box('paint', edge, u, v, .02, .07, p, q, b=.004)
-        for x in np.arange(a+.075, b-.07, .105): c.box('paint', col, x, x+.095, .038, .055, F0+.10, 1.08, b=.012, vary=.03)
-        for x in np.linspace(a+.055, b-.055, 13)[1:-1]: c.box('paint', col, x-.012, x+.012, .035, .06, 1.14, 2.26, b=.003); c.turn('paint', edge, [(.001, .13), (.022, .05), (.010, .0)], (x, .047, 2.32), n=8)
-        c.box('paint', col, a+.05, b-.05, .036, .056, 1.62, 1.74, b=.003)
-    c.box('steel', '#a6a8a4', 1.93, 2.07, .0, .03, 1.18, 1.24, b=.006); c.box('matte', '#3a3a38', 1.985, 2.015, -.01, .02, 1.08, 1.18, b=.005)
+        for u, v, p, q in ((a, a+.055, F0+.04, 2.32), (b-.055, b, F0+.04, 2.32), (a, b, F0+.04, F0+.10), (a, b, .56, .61), (a, b, 1.42, 1.47), (a, b, 2.26, 2.32)): c.box('paint', edge, u, v, .02, .07, p, q, b=.004)
+        for x in np.arange(a+.075, b-.07, .105): c.box('paint', col, x, x+.095, .038, .055, F0+.10, .56, b=.012, vary=.03)
+        for x in np.linspace(a+.055, b-.055, 13)[1:-1]: c.box('paint', col, x-.011, x+.011, .035, .06, .61, 2.26, b=.003); c.turn('paint', edge, [(.001, .13), (.022, .05), (.010, .0)], (x, .047, 2.32), n=8)
+        m = (a+b)/2; t = np.linspace(0, 2*math.pi, 25); c.tube('paint', edge, [(m+.20*math.cos(q), .03, 1.87+.20*math.sin(q)) for q in t], .011, n=6); c.prism('paint', edge, [(m, 1.72), (m+.10, 1.87), (m, 2.02), (m-.10, 1.87)], .02, .04)
+    c.box('steel', '#a6a8a4', 1.93, 2.07, .0, .03, 1.18, 1.24, b=.006); c.box('steel', '#c9a35a', 1.975, 2.025, -.012, .02, 1.07, 1.18, b=.008); [drip(c, x, .56, .4, .05, .5, '#7d4a2a', y=.0372) for x in (.5, 1.4, 2.6, 3.4)]
 
 
 def plain_door_and_window(c):
@@ -173,7 +176,7 @@ def coffee_glass(c):
     shelf(c, .4, 2.3, 1.30, (1.78, 2.10, 2.42), .2, '#7a5535', 'jc', .85, sides=False, top=.0, pal=COFFEE, lid='#3a2a20'); c.box('paint', '#23282a', 2.52, 2.62, 1.44, 1.5, 1.6, 2.5, b=.004) if 0 else None
     for x in (.75, 1.4, 2.05): pendant(c, x, .95, 1.98, .15, .15, 2.84, '#2c3436', 'dome')
     for x in (2.75, 3.4): c.turn('woodh', '#a97a4e', [(.27, .72), (.28, .74), (.27, .76), (.0001, .76)], (x-.02, .70, F0), n=26); c.rod('paint', fc, (x-.02, .70, F0), (x-.02, .70, F0+.72), .02); c.turn('paint', fc, [(.2, 0), (.19, .02), (.02, .03)], (x-.02, .70, F0), n=22); c.turn('gloss', '#f2efe6', [(.025, 0), (.04, .06)], (x-.08, .62, F0+.76), n=14)
-    chair(c, 2.62, 1.12, F0, '#2f3436', .36, 'paint', h=.80); chair(c, 3.28, 1.12, F0, '#2f3436', .36, 'paint', h=.80); picture(c, 2.72, 3.12, 1.70, 2.22, 1.50, 3, '#26292b'); picture(c, 3.24, 3.60, 1.78, 2.14, 1.50, 0, '#26292b'); z = pot(c, 3.60, 1.2, F0, .14, .30, '#e6e2d8', 'tall'); plant(c, 3.60, 1.2, z, .95, 'monstera')
+    chair(c, 2.62, 1.12, F0, '#2f3436', .36, 'paint', h=.80); chair(c, 3.28, 1.12, F0, '#2f3436', .36, 'paint', h=.80); picture(c, 2.72, 3.12, 1.70, 2.22, 1.50, 5, '#26292b'); picture(c, 3.24, 3.60, 1.78, 2.14, 1.50, 3, '#26292b'); z = pot(c, 3.60, 1.2, F0, .14, .30, '#e6e2d8', 'tall'); plant(c, 3.60, 1.2, z, .95, 'monstera')
     # black steel front: door on the right, three tall panes, a line of panes above
     for a, b, p, q in ((A+.04, A+.10, F0, 2.72), (B-.10, B-.04, F0, 2.72), (A+.04, B-.04, 2.66, 2.72), (A+.04, B-.04, 2.18, 2.235), (A+.04, 2.62, F0, F0+.07), (2.60, 2.66, F0, 2.72), (3.56, 3.61, F0, 2.22), (1.32, 1.36, F0, 2.72), (3.10, 3.13, 2.2, 2.7), (.72, .745, 2.2, 2.7), (1.98, 2.005, 2.2, 2.7)): c.box('paint', fc, a, b, .08, .15, p, q, b=.004)
     c.box('paint', fc, 2.68, 3.54, .09, .13, F0+.01, F0+.12, b=.003); [c.box('paint', fc, a, b, .09, .13, F0+.01, 2.17, b=.003) for a, b in ((2.68, 2.73), (3.50, 3.55))]; c.box('paint', fc, 2.68, 3.55, .09, .13, 2.11, 2.17, b=.003); c.box('steel', '#c9a35a', 2.785, 2.805, .03, .05, .85, 1.55, b=.006)
@@ -189,7 +192,7 @@ def coffee_teak(c):
     counter(c, .35, 2.4, .72, 1.2, front='#9a6a42', top='#5a3a24'); espresso(c, .95, .76, 1.05, '#c9b27a'); shelf(c, .4, 2.35, 1.22, (1.45, 1.80, 2.15, 2.45), .24, '#6b4529', 'jjc', .9, m='woodh', top=.22, pal=COFFEE+['#8f3f2a', '#5f7a55'], lid='#2f2018'); [c.turn('gloss', q, [(.05, 0), (.056, .015), (.056, .16), (.045, .18), (.045, .2), (.0001, .2)], (1.52+k*.14, .86, 1.05), n=16) for k, q in enumerate(('#6a3f22', '#8a5a30', '#4a2a18', '#a97a4a', '#5a3520'))]
     for i, x in enumerate((.55, 1.30, 2.05, 3.08)): pendant(c, x, .55, 1.98+(i % 2)*.12, .13, .20, 2.84, '#d9b37a', 'basket')
     for a, b, s in ((A+.10, .62, 1), (2.02, 2.52, -1)): planks(c, a+.02, b, 1.10, 2.55, .02 if s else 0, .13, '#7d5232', vary=.1); [c.box('woodh', '#5a3a24', a+.03, b-.01, -.02, .0, z, z+.07, b=.004) for z in (1.22, 2.36)]
-    c.box('woodh', '#7a5030', 2.70, 3.46, 1.0, 1.36, .52, .56, b=.006); c.box('woodh', '#7a5030', 2.70, 3.46, 1.34, 1.38, .60, 1.10, b=.006); [c.box('wood', '#6a4428', x-.02, x+.02, 1.0, 1.04, F0, .52, b=.003) for x in (2.76, 3.40)]; c.box('cloth', '#c96a3a', 2.80, 3.10, 1.12, 1.3, .60, .92, b=.05); c.box('cloth', '#3f6f7a', 3.08, 3.36, 1.10, 1.28, .60, .90, b=.05); picture(c, 2.80, 3.38, 1.45, 1.95, 1.49, 0, '#4a2e1a')
+    c.box('woodh', '#7a5030', 2.70, 3.46, 1.0, 1.36, .52, .56, b=.006); c.box('woodh', '#7a5030', 2.70, 3.46, 1.34, 1.38, .60, 1.10, b=.006); [c.box('wood', '#6a4428', x-.02, x+.02, 1.0, 1.04, F0, .52, b=.003) for x in (2.76, 3.40)]; c.box('cloth', '#c96a3a', 2.80, 3.10, 1.12, 1.3, .60, .92, b=.05); c.box('cloth', '#3f6f7a', 3.08, 3.36, 1.10, 1.28, .60, .90, b=.05); picture(c, 2.80, 3.38, 1.45, 1.95, 1.49, 4, '#4a2e1a')
     planks(c, 3.62, B-.08, F0, 2.6, .05, .12, '#8a5c38'); z = pot(c, 2.78, .02, F0, .13, .26, '#8d4f33'); plant(c, 2.78, .02, z, .62, 'fern'); c.box('wood', '#5a3a24', .22, .60, -.05, -.02, .20, .96, b=.004) if 0 else None
     for k in range(9): x = .3+k*.425; z = 2.52-.10*math.sin(math.pi*((k*.425) % 1.7)/1.7); bulb(c, x, -.09, z, .024, None, WARM, 7.)
     c.tube('matte', '#1d1a18', [(.12+q*.075, -.09, 2.60-.10*math.sin(math.pi*((q*.075) % 1.7)/1.7)) for q in range(51)], .004, n=5); c.lamp(2., -.12, 2.44, 3.2, .05, 3., WARM, 'down')
@@ -258,7 +261,7 @@ def bar_restaurant_open(c):
     for z in (1.42, 1.74): c.box('woodh', '#6b4529', .36, 1.94, 1.24, 1.46, z-.025, z, b=.004); [c.box('wood', '#6b4529', a, a+.025, 1.24, 1.46, 1.40, 2.10, b=.003) for a in (.335, 1.94)]; c.box('woodh', '#6b4529', .33, 1.97, 1.24, 1.46, 2.08, 2.105, b=.004)
     row(c, .38, 1.92, 1.26, 1.74, .28, 'j', 1., pal=pal, lid='#d9b36a'); [[c.turn('gloss', q, [(.05, 0), (.085, .045), (.088, .05)], (.46+k*.2, 1.34, 1.42+j*.024), n=18) for j in range(5)] for k, q in enumerate(('#efe6d6', '#3f7f86', '#efe6d6', '#c96a3a'))]; [c.turn('gloss', '#cfe0e2', [(.028, 0), (.036, .11)], (1.26+k*.085, 1.32, 1.42), n=12) for k in range(8)]; [c.turn('gloss', '#8a5636', [(.05, 0), (.075, .06), (.07, .13), (.045, .17), (.05, .18)], (x, 1.34, 2.105), n=16) for x in (.55, .82)]; plant(c, 1.55, 1.34, 2.10, .30, 'fern', n=12)
     # fruit for juice and coconuts on the bar
-    [c.turn('gloss', q, [(.024, .0), (.034, .10), (.0001, .10)], (.42+k*.09, 1.0, 1.05), n=12) for k, q in enumerate(('#ee8a1f', '#d6455a', '#8fae3a', '#f2d36b'))]; heap(c, 1.42, 1.94, .95, 1.05, 'lime', 2, .9); basket(c, 1.20, 1.05, 1.05, .13, .08); heap(c, 1.10, 1.30, .98, 1.10, 'orange', 2, .8); heap(c, .78, 1.05, .95, 1.05, 'coconut', 1); picture(c, 2.28, 2.80, 1.45, 2.05, 1.49, 1, '#3a2418'); picture(c, 3.02, 3.62, 1.50, 1.98, 1.49, 3, '#3a2418')
+    [c.turn('gloss', q, [(.024, .0), (.034, .10), (.0001, .10)], (.42+k*.09, 1.0, 1.05), n=12) for k, q in enumerate(('#ee8a1f', '#d6455a', '#8fae3a', '#f2d36b'))]; heap(c, 1.42, 1.94, .95, 1.05, 'lime', 2, .9); basket(c, 1.20, 1.05, 1.05, .13, .08); heap(c, 1.10, 1.30, .98, 1.10, 'orange', 2, .8); heap(c, .78, 1.05, .95, 1.05, 'coconut', 1); picture(c, 2.28, 2.80, 1.45, 2.05, 1.49, 4, '#3a2418'); picture(c, 3.02, 3.62, 1.50, 1.98, 1.49, 3, '#3a2418')
     for x, y, cl in ((2.62, .78, '#3f7f86'), (3.36, .80, '#c96a3a')): table(c, x-.30, x+.30, y, y+.5, top='#a9784a', leg='#2b2e30', m='woodh', brace=False); chair(c, x-.18, y-.18, F0, cl, .34, 'paint', h=.82); chair(c, x+.18, y+.66, F0, cl, .34, 'paint', h=.82); c.turn('gloss', '#d9e6ea', [(.02, 0), (.035, .05), (.012, .1), (.016, .12)], (x, y+.2, .84), n=12); plant(c, x, y+.2, .94, .16, 'flower', '#f2d36b', n=10)
     # low wall towards the street with stools and a plank to lean on
     c.box('tile:.1:.1:0', '#3f8f94', A+.02, 1.72, .02, .14, F0, 1.0, b=.0); c.box('woodh', '#a9784a', A+.02, 1.78, -.10, .22, 1.0, 1.05, b=.008); [barstool(c, x, .02, F0, .68, '#2b2e30', '#c96a3a', .15) for x in (.48, 1.0, 1.50)]
@@ -316,7 +319,7 @@ def laundry_machines(c):
     crate(c, 1.62, 2.02, .30, .60, F0, F0+.24, '#d6455a'); [c.box('paint', '#f3f5f2', a, b, -.0, .12, F0, 2.70, b=.004) for a, b in ((A+.02, A+.09), (B-.09, B-.02))]; c.box('gloss', '#2f9fc4', A+.02, B-.02, -.02, .14, 2.68, 2.93, b=.006); c.box('gloss', '#f0b52e', A+.02, B-.02, -.024, .0, 2.70, 2.735, b=.0)
 
 
-def helmet(c, x, y, z, col): c.ball('gloss', col, (x, y, z), (.12, .13, .12), n=18, rows=10); c.box('gloss', '#20262a', x-.085, x+.085, y-.128, y-.05, z-.045, z+.035, b=.025); c.box('matte', '#2a2c2d', x-.10, x+.10, y-.09, y+.09, z-.12, z-.085, b=.01)
+def helmet(c, x, y, z, col): c.ball('gloss', col, (x, y, z), (.12, .13, .125), n=22, rows=12); c.ball('gloss', '#20262a', (x, y-.024, z+.020), (.106, .124, .060), n=22, rows=10); c.box('matte', '#2a2c2d', x-.10, x+.10, y-.09, y+.09, z-.125, z-.09, b=.01); c.box('gloss', mix(col, '#ffffff', .55), x-.018, x+.018, y-.10, y+.0, z+.095, z+.128, b=.01)
 
 
 def motorbike_rental(c):
@@ -385,7 +388,7 @@ def barber(c):
     for x in (.98, 2.10):
         c.box('wood', '#6b4027', x-.40, x+.40, 1.46, 1.51, 1.20, 2.22, b=.01); c.box('steel', '#dfe9ec', x-.35, x+.35, 1.45, 1.47, 1.25, 2.17, b=.002); c.box('gloss', '#f2f0ea', x-.48, x+.48, 1.22, 1.50, 1.04, 1.08, b=.006); [bottle(c, x-.36+.09*k, 1.32, 1.08, c.r.uniform(.12, .2), .026, c.r.choice(['#9ed0dc', '#e8c33a', '#e9e4d6', '#7fb07a']), '#26292b') for k in range(5)]; [bulb(c, x+s*.44, 1.42, 1.35+.2*k, .03, None, WHITE, 4.) for s in (-1, 1) for k in range(4)]
         c.box('steel', '#c9cccc', x-.05, x+.05, .82, .92, F0+.06, .52, b=.01); c.turn('steel', '#d5d8d8', [(.26, 0), (.25, .04), (.06, .07)], (x, .86, F0), n=26); c.box('gloss', fc, x-.27, x+.27, .62, 1.05, .52, .66, b=.04); c.box('gloss', fc, x-.25, x+.25, 1.0, 1.12, .64, 1.22, b=.05); c.box('gloss', fc, x-.13, x+.13, 1.02, 1.10, 1.24, 1.44, b=.04); [c.box('steel', '#d5d8d8', x+s*.31-.025, x+s*.31+.025, .66, 1.05, .60, .84, b=.015) or c.box('gloss', '#2a2624', x+s*.31-.04, x+s*.31+.04, .62, 1.02, .84, .88, b=.012) for s in (-1, 1)]; c.box('steel', '#c9cccc', x-.18, x+.18, .42, .50, .24, .30, b=.01)
-    c.box('gloss', '#2f5a68', 2.86, 3.62, 1.02, 1.42, .30, .58, b=.05); c.box('gloss', '#2f5a68', 2.86, 3.62, 1.30, 1.48, .55, 1.0, b=.05); picture(c, 2.95, 3.5, 1.45, 2.0, 1.51, 3, '#26292b'); z = pot(c, 3.68, .5, F0, .1, .2, '#e6e2d8'); plant(c, 3.62, .55, z, .5, 'snake')
+    c.box('gloss', '#2f5a68', 2.86, 3.62, 1.02, 1.42, .30, .58, b=.05); c.box('gloss', '#2f5a68', 2.86, 3.62, 1.30, 1.48, .55, 1.0, b=.05); picture(c, 2.95, 3.5, 1.45, 2.0, 1.51, 5, '#26292b'); z = pot(c, 3.68, .5, F0, .1, .2, '#e6e2d8'); plant(c, 3.62, .55, z, .5, 'snake')
     for a, b, p, q in ((A+.04, A+.12, F0, 2.66), (B-.12, B-.04, F0, 2.66), (A+.04, B-.04, 2.56, 2.66), (A+.04, B-.04, 2.12, 2.18), (2.70, 2.77, F0, 2.6), (A+.04, 2.72, F0, F0+.42), (1.40, 1.45, F0, 2.6), (2.77, 2.84, F0, 2.12), (3.68, 3.76, F0, 2.12), (2.77, 3.76, F0, F0+.2)): c.box('paint', fc, a, b, .07, .15, p, q, b=.006, vary=.02)
     for a, b, p, q in ((A+.12, 1.40, F0+.42, 2.12), (1.45, 2.70, F0+.42, 2.12), (2.84, 3.68, F0+.2, 2.12), (A+.12, 2.70, 2.18, 2.56), (2.77, B-.12, 2.18, 2.56)): c.face('glass', '#ffffff', [(a, .11, p), (b, .11, p), (b, .11, q), (a, .11, q)])
     c.box('steel', '#d0b27a', 2.90, 2.92, .03, .06, .9, 1.35, b=.006)
@@ -510,7 +513,7 @@ def office_glass(c):
     c.box('gloss', '#3f6a86', A+.04, 1.4, 1.55, 1.6, F0, 2.66, b=0)
     for x in (.95, 2.05, 3.10):
         c.box('gloss', '#e9e4d8', x-.45, x+.45, .8, 1.3, .80, .84, b=.004); c.box('gloss', '#c9cfd0', x-.44, x+.44, .82, .84, F0+.2, .80, b=0); c.box('matte', '#26292b', x-.24, x+.24, 1.0, 1.02, .96, 1.26, b=.01); c.box('matte', '#3a3d40', x-.03, x+.03, 1.0, 1.03, .84, .97, b=0); c.box('cloth', '#2f3d48', x-.22, x+.22, 1.34, 1.42, .75, 1.32, b=.05)
-    shelf(c, 3.05, 3.76, 1.40, (1.36, 1.70, 2.04), .2, '#e9ecec', 'ppp', 1., m='gloss', top=.25, pal=OFFICE); picture(c, 1.75, 2.55, 1.55, 2.10, 1.59, 3, '#26292b'); z = pot(c, .36, .55, F0, .15, .4, '#f0eee8', 'tall'); plant(c, .36, .55, z, .9, 'monstera')
+    shelf(c, 3.05, 3.76, 1.40, (1.36, 1.70, 2.04), .2, '#e9ecec', 'ppp', 1., m='gloss', top=.25, pal=OFFICE); picture(c, 1.75, 2.55, 1.55, 2.10, 1.59, 0, '#26292b'); z = pot(c, .36, .55, F0, .15, .4, '#f0eee8', 'tall'); plant(c, .36, .55, z, .9, 'monstera')
     fc = '#b9bebf'
     for x in np.linspace(A+.05, B-.05, 5): c.box('steel', fc, x-.028, x+.028, .07, .15, F0, 2.80, b=.003, vary=.01)
     for z in (F0+.04, 2.22, 2.76): c.box('steel', fc, A+.02, B-.02, .08, .15, z-.035, z+.035, b=.003, vary=.01)
@@ -525,7 +528,7 @@ def clinic(c):
     c.dirt = .25; frame(c); wall(c, [(A+.02, B-.02, F0, 2.70)], z0=F0); room(c, A+.02, B-.02, F0, 2.66, .20, 1.4, '#f3f6f4', '#e2efee', '#c9d2d2', '#ffffff'); lit(c, .2, 3.8, 2.66, .3, 1.2, 36, COOL, 26, .03); [c.box('glow:3', COOL, x, x+.62, .5, .9, 2.64, 2.655, b=0, vary=0) for x in (.7, 2.6)]
     counter(c, .40, 1.85, .95, 1.4, F0, 1.0, '#e9f0ef', '#6fb0b4', 'gloss', .37, '#9aa5a5'); c.box('gloss', '#6fb0b4', .40, 1.85, .94, .955, .70, .78, b=0); c.box('matte', '#26292b', 1.18, 1.52, 1.1, 1.12, 1.12, 1.36, b=.01); shelf(c, .45, 1.80, 1.36, (1.52, 1.84, 2.16), .22, '#ffffff', 'ppj', .9, m='gloss', top=.2, pal=PHARMA, lid='#6fb0b4'); c.box('gloss', '#f5f6f2', 1.98, 2.62, 1.52, 1.6, F0, 2.15, b=.006); c.box('steel', '#b9bcbc', 2.06, 2.10, 1.49, 1.52, 1.0, 1.2, b=.004)
     for k in range(3): x = 2.92+k*.34; c.box('gloss', '#4f9aa0', x-.15, x+.15, .92, 1.25, .52, .56, b=.015); c.box('gloss', '#4f9aa0', x-.15, x+.15, 1.26, 1.30, .62, .96, b=.02)
-    c.box('steel', '#a9aeae', 2.76, 3.76, 1.05, 1.10, .44, .50, b=.004); [c.rod('steel', '#a9aeae', (x, 1.08, F0), (x, 1.08, .46), .018, n=8) for x in (2.86, 3.66)]; picture(c, 2.80, 3.60, 1.40, 1.95, 1.59, 0, '#d9dedd'); z = pot(c, 2.44, .6, F0, .14, .36, '#f0eee8', 'tall'); plant(c, 2.44, .6, z, .85, 'palm')
+    c.box('steel', '#a9aeae', 2.76, 3.76, 1.05, 1.10, .44, .50, b=.004); [c.rod('steel', '#a9aeae', (x, 1.08, F0), (x, 1.08, .46), .018, n=8) for x in (2.86, 3.66)]; picture(c, 2.80, 3.60, 1.40, 1.95, 1.59, 5, '#d9dedd'); z = pot(c, 2.44, .6, F0, .14, .36, '#f0eee8', 'tall'); plant(c, 2.44, .6, z, .85, 'palm')
     fc = '#eef0ee'
     for a, b, p, q in ((A+.02, A+.10, F0, 2.70), (B-.10, B-.02, F0, 2.70), (A+.02, B-.02, 2.62, 2.70), (1.28, 1.35, F0, 2.7), (2.65, 2.72, F0, 2.7), (1.30, 2.70, 2.14, 2.21), (A+.02, 1.32, F0, F0+.30), (2.68, B-.02, F0, F0+.30), (1.985, 2.02, F0, 2.16), (1.35, 1.40, F0, 2.14), (2.60, 2.65, F0, 2.14)): c.box('paint', fc, a, b, .08, .15, p, q, b=.004, vary=.01)
     for a, b, p, q in ((A+.10, 1.28, F0+.30, 2.62), (1.40, 1.985, F0+.04, 2.14), (2.02, 2.60, F0+.04, 2.14), (2.72, B-.10, F0+.30, 2.62), (1.35, 2.65, 2.21, 2.62)): c.face('glass', '#ffffff', [(a, .11, p), (b, .11, p), (b, .11, q), (a, .11, q)]); (q-p) > 1 and [c.box('frost', '#f4f8f8', a, b, .112, .118, z, z+h, b=0, vary=0) for z, h in ((.88, .44), (1.36, .05), (.78, .05))]
@@ -541,7 +544,7 @@ def blank_wall_meters(c):
 
 
 # ================================================================ row 4: upper floors of a shophouse
-def home(c, col=WARM, power=13, walls='#ddd2bd', back=None, deep=1.15, day=7., y0=.20):
+def home(c, col=WARM, power=13, walls='#ddd6c8', back=None, deep=1.15, day=6., y0=.20):
     """the one room behind the windows of an upper floor, with a few things in it"""
     room(c, A+.02, B-.02, .02, 2.96, y0, deep, walls, back, '#9a7a5a', '#efece4'); lit(c, .4, 3.6, 2.96, y0, deep, power, col, day)
 
@@ -566,7 +569,10 @@ def recess(c, z1=2.90, deep=1.05, col='#e4e0d2', floorcol='#a59b8d', x0=A+.02, x
 
 def balcony_steel_rail(c):
     c.dirt = .7; y = recess(c, holes=[(.55, 1.42, .12, 2.26), (2.0, 3.40, .95, 2.26)], col='#d9e2d6'); door(c, .60, 1.37, .12, 2.20, y+.03, '#a9805a', ((.06, .36), (.42, .93)), frame_=.05); slider(c, 2.0, 3.40, .95, 2.26, y+.06, '#c9cbc6', 2, .34); drape(c, 2.05, 2.6, 1., 1.9, y+.16, '#c98a6a', 6)
-    railing(c, A+.02, B-.02, .12, .95, .03, '#7a8a90', .11, 'curl'); c.box('gloss', '#3f8f86', 2.72, 3.12, .55, .95, .50, .54, b=.01); c.box('gloss', '#3f8f86', 2.72, 3.12, .93, .97, .56, .98, b=.02); [c.rod('gloss', '#3f8f86', (x, .6, .12), (x, .6, .52), .018, n=6) for x in (2.76, 3.08)]; ac(c, 1.82, .16, y=y-.40, stand=False); c.turn('gloss', '#c8372f', [(.12, 0), (.15, .24), (.155, .25)], (.36, .75, .12), n=18); c.rod('steel', '#b9bcbc', (A+.02, .45, 2.42), (B-.02, .45, 2.42), .008); [drape(c, x, x+w, 2.42-l, 2.43, .45, q, 2, .012) for x, w, l, q in ((2.9, .34, .7, '#e8dfcf'), (3.32, .30, .55, '#c9493c'))]
+    railing(c, A+.02, B-.02, .12, .95, .03, '#7a8a90', .11, 'curl'); c.box('gloss', '#3f8f86', 2.72, 3.12, .55, .95, .50, .54, b=.01); c.box('gloss', '#3f8f86', 2.72, 3.12, .93, .97, .56, .98, b=.02); [c.rod('gloss', '#3f8f86', (x, .6, .12), (x, .6, .52), .018, n=6) for x in (2.76, 3.08)]; ac(c, 1.82, .16, y=y-.40, stand=False); c.turn('gloss', '#c8372f', [(.12, 0), (.15, .24), (.155, .25)], (.36, .75, .12), n=18); c.rod('steel', '#b9bcbc', (A+.02, .45, 2.42), (B-.02, .45, 2.42), .008); [drape(c, x, x+w, 2.42-l, 2.43, .45, q, 2, .012) for x, w, l, q in ((2.9, .34, .7, '#e8dfcf'), (3.28, .30, .55, '#c9493c'))]
+    # a dish clamped to the rail
+    with c.at(.62, -.10, 1.38, rx=.35, rz=-.25): c.turn('paint', '#c9453a', [(.0001, 0), (.12, .012), (.22, .045), (.29, .085)], n=26, axis='y'); c.rod('steel', '#8f9494', (0, -.02, -.24), (0, -.30, .0), .008, n=6); c.box('gloss', '#e4e2da', -.03, .03, -.36, -.28, -.035, .035, b=.01)
+    c.rod('steel', '#8f9494', (.62, -.02, .98), (.62, -.04, 1.36), .014, n=8)
 
 
 def balcony_plants(c):
@@ -589,11 +595,12 @@ def ventblock(c, x, z, s=.19, kind=0, col='#dcd8cc', y=.03, d=.10):
 
 
 def vent_blocks_window(c):
-    c.dirt = .8; frame(c); s = .196; hs = [(.32, .32+7*s, .25, .25+13*s), (2.18, 3.62, 1.0, 2.40)]; wall(c, hs); room(c, .2, 1.95, .02, 2.96, .20, 1.1, '#cfc9b8', '#bdb6a4', '#8d877c'); room(c, 2.0, B-.02, .02, 2.96, .20, 1.1, '#ddd2bd'); lit(c, .5, 1.6, 2.96, .2, 1., 9, COOL, 5); lit(c, 2.3, 3.6, 2.96, .2, 1., 9, WARM, 6)
+    c.dirt = .8; frame(c); s = .196; hs = [(.32, .32+7*s, .25, .25+13*s), (2.18, 3.62, 1.0, 2.40)]; wall(c, hs); room(c, .2, 1.95, .02, 2.96, .20, 1.1, '#cfc9b8', '#bdb6a4', '#8d877c'); room(c, 2.0, B-.02, .02, 2.96, .20, 1.1, '#ddd2bd'); lit(c, .5, 1.6, 2.96, .2, 1., 9, COOL, 5)
+    # somebody watches television: the set hangs on the back wall, its blue lights the room
+    c.box('gloss', '#1d2022', 2.62, 3.22, 1.24, 1.29, 1.42, 1.80, b=.01); c.box('screen:.75', '#5f96ff', 2.645, 3.195, 1.232, 1.24, 1.445, 1.775, b=0, vary=0); c.box('screen:.9', '#ffc48a', 2.70, 2.92, 1.228, 1.232, 1.50, 1.70, b=0, vary=0); c.box('screen:.6', '#3f8a5a', 2.645, 3.195, 1.229, 1.232, 1.445, 1.50, b=0, vary=0); c.lamp(2.92, 1.20, 1.62, .5, .3, 5, TV, 'front', 0.); c.lamp(2.9, .8, 2.9, .8, .6, 2.6, TV, 'down', 6)
     for i in range(7):
         for j in range(13): ventblock(c, .32+i*s, .25+j*s, s, 2)
-    for k in range(9): c.box('concrete', '#a9a397', .2, 1.95, .55, .75, .1+k*.32, .14+k*.32, b=0) if 0 else None
-    slider(c, 2.18, 3.62, 1.0, 2.40, .12, '#c4c6c2', 3, .36); sill(c, 2.18, 3.62, 1.0); hoodmould(c, 2.18, 3.62, 2.46, out=.25); drape(c, 2.22, 2.66, 1.04, 2.02, .27, '#8fa8c0', 5); drape(c, 3.10, 3.58, 1.04, 2.02, .27, '#8fa8c0', 5); ac(c, 2.95, .22)
+    slider(c, 2.18, 3.62, 1.0, 2.40, .12, '#c4c6c2', 3, .36); sill(c, 2.18, 3.62, 1.0); hoodmould(c, 2.18, 3.62, 2.46, out=.25); drape(c, 2.22, 2.60, 1.04, 2.02, .27, '#8fa8c0', 5); drape(c, 3.24, 3.58, 1.04, 2.02, .27, '#8fa8c0', 5); ac(c, 2.95, .22)
 
 
 def louvre_glass(c):
@@ -629,7 +636,7 @@ def teak_shutters(c):
 
 
 def closed_wall_ac(c):
-    c.dirt = 1.; frame(c); hs = [(2.75, 3.45, 1.45, 2.25)]; wall(c, hs); room(c, 2.4, 3.8, .8, 2.96, .20, 1., '#ddd2bd'); lit(c, 2.6, 3.6, 2.9, .2, .8, 9, WARM, 4); slider(c, 2.75, 3.45, 1.45, 2.25, .12, '#c4c6c2', 2); sill(c, 2.75, 3.45, 1.45); hoodmould(c, 2.75, 3.45, 2.31, out=.20); c.face('frost', '#dfe6e2', [(2.78, .16, 1.48), (3.42, .16, 1.48), (3.42, .16, 2.22), (2.78, .16, 2.22)], vary=0)
+    c.dirt = 1.; frame(c); hs = [(2.75, 3.45, 1.45, 2.25)]; wall(c, hs); room(c, 2.4, 3.8, .8, 2.96, .20, 1., '#ddd2bd'); lit(c, 2.6, 3.6, 2.9, .2, .8, 9, TV, 4); slider(c, 2.75, 3.45, 1.45, 2.25, .12, '#c4c6c2', 2); sill(c, 2.75, 3.45, 1.45); hoodmould(c, 2.75, 3.45, 2.31, out=.20); c.face('frost', '#dfe6e2', [(2.78, .16, 1.48), (3.42, .16, 1.48), (3.42, .16, 2.22), (2.78, .16, 2.22)], vary=0)
     c.box('plaster', '#d9d5c9', .55, 1.55, -.004, .0, 1.05, 2.30, b=0, vary=0); ac(c, 1.05, 1.62, pipe=.0); ac(c, 1.05, .55, pipe=.0, col='#d5d1c4'); ac(c, 2.35, .45, pipe=.0); conduit(c, [(2.05, -.04, 0), (2.05, -.04, 3.02)], .04, '#b9bcb8'); cables(c, .24, 3.72, 2.86, 3); c.box('paint', '#8f9490', 1.72, 1.90, -.10, .0, 2.50, 2.70, b=.008); c.tube('matte', '#1f2021', [(1.81, -.03, 2.70), (1.80, -.03, 2.80)], .008, n=6)
 
 
@@ -637,24 +644,26 @@ def closed_wall_ac(c):
 def hotel_balcony(c):
     c.dirt = .3; y = recess(c, holes=[(.55, 2.95, .12, 2.40)], col='#e9e1d0', deep=1.1, inner=12, power=5, lampcol=WARM); planks(c, A+.04, .55, .14, 2.86, y-.01, .11, '#a97a4c'); planks(c, 2.95, B-.04, .14, 2.86, y-.01, .11, '#a97a4c'); slider(c, .55, 2.95, .12, 2.40, y+.06, '#4a3f34', 2, 0, bar=.055); drape(c, .60, 1.05, .16, 2.36, y+.17, '#efe9dc', 6); drape(c, 2.45, 2.90, .16, 2.36, y+.17, '#efe9dc', 6); c.box('cloth', '#f2efe6', 1.2, 2.4, y+.30, y+.62, .30, .62, b=.05); c.box('cloth', '#8a6a4a', 1.15, 2.45, y+.60, y+.66, .3, 1.1, b=.03)
     c.box('gloss', '#3a322a', 3.24, 3.40, y-.14, y-.04, 1.62, 1.92, b=.006); c.box('glow:4', WARM, 3.27, 3.37, y-.15, y-.13, 1.65, 1.89, b=.003, vary=0)
-    for a, b in ((A+.03, 1.38), (1.40, 2.60), (2.62, B-.03)): c.face('glass:#c9e0da', '#ffffff', [(a, .03, .20), (b, .03, .20), (b, .03, 1.06), (a, .03, 1.06)]); [c.box('steel', '#c9cccc', x-.02, x+.02, .0, .05, .10, .26, b=.004) for x in (a+.12, b-.12)]
+    for a, b in ((A+.03, 1.38), (1.40, 2.60), (2.62, B-.03)): c.face('clear:#c9e0da', '#ffffff', [(a, .03, .20), (b, .03, .20), (b, .03, 1.06), (a, .03, 1.06)]); [c.box('steel', '#c9cccc', x-.02, x+.02, .0, .05, .10, .26, b=.004) for x in (a+.12, b-.12)]
     c.box('woodh', '#8a5c38', A+.02, B-.02, -.01, .06, 1.06, 1.115, b=.008)
     for x in (1.12, 2.40): c.box('woodh', '#8a5c38', x-.26, x+.26, .5, .95, .46, .50, b=.008); c.box('woodh', '#8a5c38', x-.26, x+.26, .93, .97, .55, .92, b=.01); [c.box('wood', '#8a5c38', x+s*.24-.02, x+s*.24+.02, .5, .54, .12, .68, b=.004) for s in (-1, 1)]; c.box('cloth', '#d9a648', x-.2, x+.2, .84, .92, .52, .84, b=.03)
     c.turn('woodh', '#8a5c38', [(.2, .42), (.2, .45), (.0001, .45)], (1.76, .7, .12), n=20); c.rod('wood', '#6b4529', (1.76, .7, .12), (1.76, .7, .55), .02); z = pot(c, 3.45, .55, .12, .15, .36, '#e6e2d8', 'tall'); plant(c, 3.45, .55, z, .95, 'palm')
 
 
 def hotel_window(c):
-    c.dirt = .25; frame(c); hs = [(.90, 3.42, .55, 2.55)]; wall(c, hs, thick=.22); room(c, A+.02, B-.02, .02, 2.96, .26, 1.15, '#e6d9c0', '#cdb48c', '#8a6a4a'); lit(c, .6, 3.4, 2.96, .3, 1., 7, WARM, 8); planks(c, .3, 3.7, .9, 1.7, 1.40, .3, '#8a5c38'); [c.box('cloth', '#f4f1ea', x-.38, x+.38, 1.15, 1.35, .95, 1.22, b=.06) for x in (1.55, 2.45)]; [pendant(c, x, 1.15, 1.42, .11, .18, 2.9, '#f2dcb0', 'drum', WARM, 6.) for x in (.98, 3.05)]; c.lamp(2., 1.1, 1.9, 1.6, .1, 5., WARM, 'back', 1.)
-    slider(c, .90, 3.42, .55, 2.55, .18, '#4a3f34', 2, 0, bar=.05); drape(c, .94, 1.42, .58, 2.52, .30, '#cdb48c', 6); drape(c, 2.92, 3.38, .58, 2.52, .30, '#cdb48c', 6); drape(c, 1.30, 3.05, .58, 2.52, .27, '#f6f3ea', 18, .02)
-    for a, b, p, q in ((.80, .90, .45, 2.65), (3.42, 3.52, .45, 2.65), (.80, 3.52, 2.55, 2.65), (.80, 3.52, .45, .55)): c.box('plaster', PLASTER, a, b, -.06, .02, p, q, b=.006, vary=0)
-    for k in range(6): c.box('wood', '#8a5c38', .22+.085*k, .27+.085*k, -.05, .0, .05, 3.0, b=.005, vary=.1)
-    [c.box('woodh', '#6b4529', .20, .72, -.03, .0, z, z+.05, b=.003) for z in (.5, 1.5, 2.5)]
+    c.dirt = .3; frame(c); hs = [(1.02, 3.62, .50, 2.58)]; wall(c, hs, thick=.22); room(c, A+.02, B-.02, .02, 2.96, .26, 1.15, '#e6d9c0', '#cdb48c', '#8a6a4a'); lit(c, .6, 3.4, 2.96, .3, 1., 7, WARM, 8); planks(c, .3, 3.7, .9, 1.7, 1.40, .3, '#8a5c38'); [c.box('cloth', '#f4f1ea', x-.38, x+.38, 1.15, 1.35, .95, 1.22, b=.06) for x in (1.75, 2.65)]; [pendant(c, x, 1.15, 1.42, .11, .18, 2.9, '#f2dcb0', 'drum', WARM, 6.) for x in (1.22, 3.25)]; c.lamp(2.3, 1.1, 1.9, 1.6, .1, 5., WARM, 'back', 1.)
+    slider(c, 1.02, 3.62, .50, 2.58, .18, '#4a3f34', 3, .46, bar=.045); drape(c, 1.06, 1.50, .55, 2.10, .30, '#b58f62', 6); drape(c, 3.16, 3.58, .55, 2.10, .30, '#b58f62', 6); drape(c, 1.42, 2.62, .55, 2.10, .27, '#f6f3ea', 12, .02)
+    [c.box('plaster', PLASTER, a, b, -.07, .02, .40, 2.68, b=.006, vary=0) for a, b in ((.92, 1.02), (3.62, 3.72))]; [c.box('plaster', PLASTER, .90, 3.74, -.078, .02, p, q, b=.006, vary=0) for p, q in ((2.58, 2.69), (.39, .50))]; sill_drips(c, .92, 3.72, .39, .3)
+    # a screen of teak laths, the mark of the small hotels, with its rails behind the laths
+    c.box('matte', '#3a2a1e', .20, .80, -.012, .0, .06, 3.0, b=0); [c.box('woodh', '#6b4529', .18, .82, -.035, .0, z, z+.05, b=.003) for z in (.45, 1.5, 2.55)]
+    for k in range(9): c.box('wood', '#96683f', .20+.069*k, .245+.069*k, -.075, -.03, .05, 3.01, b=.005, vary=.12)
 
 
 def glass_big(c):
-    c.dirt = .15; frame(c); wall(c, [(A, B, .12, 2.94)]); room(c, A, B, .30, 2.78, .20, 1.35, '#e9e4d6', '#cfc4ac', '#8a7a66', '#f2efe6'); lit(c, .3, 3.7, 2.78, .4, 1.1, 22, WARM, 24); [pendant(c, x, .75, 2.12, .14, .15, 2.76, '#26292b', 'cone') for x in (.68, 1.78, 2.88)]
-    for x in (1.05, 2.45): c.turn('woodh', '#a97a4e', [(.30, .72), (.31, .75), (.0001, .75)], (x, .75, .30), n=24); c.rod('paint', '#26292b', (x, .75, .3), (x, .75, 1.03), .022); [chair(c, x+s*.42, .85, .30, '#8a5c38', .34, h=.8) for s in (-1, 1)]
-    z = pot(c, 3.50, .6, .30, .17, .36, '#e6e2d8', 'tall'); plant(c, 3.50, .6, z, 1.2, 'monstera', n=14); picture(c, 1.35, 2.1, 1.65, 2.25, 1.54, 3, '#26292b'); fc = '#3a4144'; xs = np.linspace(A+.02, B-.02, 4)
+    c.dirt = .15; frame(c); wall(c, [(A, B, .12, 2.94)]); room(c, A, B, .30, 2.78, .20, 1.35, '#e9e4d6', '#d9cdb4', '#8a7a66', '#f2efe6'); lit(c, .3, 3.7, 2.78, .4, 1.1, 22, WARM, 24); [pendant(c, x, .75, 2.02, .19, .19, 2.76, q, k) for x, q, k in ((.68, '#26292b', 'dome'), (1.78, '#d9b37a', 'basket'), (2.75, '#26292b', 'dome'))]
+    planks(c, A, B, .30, 1.35, 1.545, .16, '#a97a4c', vary=.1); [c.box('woodh', '#8a5c38', .22, 1.28, 1.36, 1.54, z-.025, z, b=.003) for z in (1.62, 1.98, 2.32)]; row(c, .25, 1.25, 1.38, 1.62, .26, 'jj', .85, pal=COFFEE, lid='#d9b36a'); row(c, .25, .80, 1.38, 1.98, .26, 'pp', 1., pal=['#c9493c', '#e9d9a8', '#33476b', '#5f9a96', '#efe6d6']); [plant(c, x, 1.42, z, l, 'hang', n=16) for x, z, l in ((1.08, 2.02, .4), (.45, 2.36, .35), (.95, 2.36, .45))]
+    for x in (1.05, 2.45): c.turn('woodh', '#a97a4e', [(.30, .72), (.31, .75), (.0001, .75)], (x, .75, .30), n=24); c.rod('paint', '#26292b', (x, .75, .3), (x, .75, 1.03), .022); [chair(c, x+s*.42, .85, .30, '#3f7f86' if x < 2 else '#c96a3a', .34, 'paint', h=.8) for s in (-1, 1)]; c.turn('gloss', '#f2efe6', [(.025, 0), (.04, .06)], (x-.08, .65, 1.05), n=14)
+    z = pot(c, 3.45, .6, .30, .17, .36, '#e6e2d8', 'tall'); plant(c, 3.45, .6, z, 1.25, 'monstera', n=16); picture(c, 1.62, 2.42, 1.62, 2.28, 1.54, 3, '#26292b'); fc = '#3a4144'; xs = np.linspace(A+.02, B-.02, 4)
     for x in xs: c.box('steel', fc, x-.03, x+.03, .0, .14, .12, 2.94, b=.004, vary=0)
     for z in (.14, .84, 2.92): c.box('steel', fc, A, B, .02, .14, z-.03, z+.03, b=.004, vary=0)
     for a, b in zip(xs, xs[1:]): c.face('glass', '#ffffff', [(a+.03, .08, .87), (b-.03, .08, .87), (b-.03, .08, 2.89), (a+.03, .08, 2.89)]); c.face('gloss', '#5f7a80', [(a+.03, .075, .17), (b-.03, .075, .17), (b-.03, .075, .81), (a+.03, .075, .81)], vary=.04)
@@ -703,10 +712,12 @@ def brick_arch(c):
 
 
 def office_band(c):
-    c.dirt = .3; frame(c); hs = [(A, B, .92, 2.42)]; wall(c, hs, thick=.18); room(c, A, B, .30, 2.70, .22, 1.3, '#eef0ee', '#dfe4e4', '#8f9698', '#ffffff'); lit(c, .2, 3.8, 2.70, .3, 1.1, 28, COOL, 20, .03); [c.box('glow:3', COOL, x, x+.62, .5, .95, 2.68, 2.695, b=0, vary=0) for x in (.4, 1.7, 3.0)]; shelf(c, .3, 1.5, 1.22, (.95, 1.28, 1.6), .24, '#c9cdcd', 'ppp', .97, m='gloss', top=.25, pal=OFFICE); c.box('matte', '#26292b', 2.1, 2.6, .9, .92, 1.0, 1.3, b=.01); c.box('cloth', '#2f3d48', 2.9, 3.35, 1.1, 1.2, .7, 1.45, b=.05)
-    xs = np.linspace(A, B, 5); [slider(c, a+.02, b-.02, .92, 2.42, .15, '#7a8285', 1, .0, bar=.03, handle=False) for a, b in zip(xs, xs[1:])]; [blind(c, a+.05, b-.05, z, 2.38, .24, '#eceae2') for a, b, z in ((xs[0], xs[1], 1.70), (xs[1], xs[2], 1.25), (xs[3], xs[4], 1.96))]
-    for x in xs[1:-1]: c.box('paint', '#c9cdca', x-.025, x+.025, -.20, .12, .86, 2.50, b=.004, vary=0)
-    c.box('plaster', PLASTER, A, B, -.16, .05, 2.44, 2.52, b=.006, vary=0); c.box('plaster', PLASTER, A, B, -.08, .05, .84, .92, b=.006, vary=0); [c.box('plaster', PLASTER, A, B, -.012, .0, z, z+.36, b=.006, vary=0) for z in (.06, .46)]
+    c.dirt = .4; frame(c); hs = [(A, B, 1.02, 2.46)]; wall(c, hs, thick=.18); room(c, A, B, .30, 2.70, .22, 1.3, '#eef0ee', '#dfe4e4', '#8f9698', '#ffffff'); lit(c, .2, 3.8, 2.70, .3, 1.1, 28, COOL, 20, .03); [c.box('glow:3', COOL, x, x+.62, .5, .95, 2.68, 2.695, b=0, vary=0) for x in (.4, 1.7, 3.0)]
+    shelf(c, .3, 1.5, 1.22, (.95, 1.28, 1.6), .24, '#c9cdcd', 'ppp', .97, m='gloss', top=.25, pal=OFFICE); [c.box('matte', '#26292b', x, x+.5, .9, .92, 1.1, 1.4, b=.01) for x in (2.1, 3.1)]; c.box('cloth', '#2f3d48', 2.72, 3.02, 1.1, 1.2, .8, 1.5, b=.05); z = pot(c, 1.80, .6, .75, .10, .25, '#f0eee8', 'tall'); plant(c, 1.80, .6, z, .6, 'snake', n=9)
+    xs = np.linspace(A, B, 5); [slider(c, a+.02, b-.02, 1.02, 2.46, .15, '#7a8285', 1, .40, bar=.03, handle=False) for a, b in zip(xs, xs[1:])]; [blind(c, a+.05, b-.05, z, 2.42, .24, '#eceae2') for a, b, z in ((xs[0], xs[1], 1.80), (xs[1], xs[2], 1.42), (xs[3], xs[4], 1.98))]
+    for x in xs[1:-1]: c.box('plaster', PLASTER, x-.045, x+.045, -.26, .12, .92, 2.56, b=.006, vary=0)                      # concrete fins against the sun
+    c.box('plaster', PLASTER, A, B, -.28, .05, 2.48, 2.57, b=.006, vary=0); c.box('plaster', PLASTER, A, B, -.10, .05, .92, 1.02, b=.006, vary=0); sill_drips(c, .2, 3.8, .92, .5)
+    for x in np.arange(A+.02, B-.03, .0745): c.box('plaster', PLASTER, x, x+.050, -.022, .0, .10, .86, b=.010, vary=0)                                              # fluted parapet
 
 
 def balcony_concrete(c):
@@ -797,13 +808,15 @@ GOLD, RED = '#d9a63c', '#8a1f1c'
 
 
 def lai(c, x0, x1, z0, z1, y, col=GOLD, step=.13, m='gold'):
-    """gold stencil pattern on lacquer: a field of small flowers and leaves"""
+    """gold stencil pattern on lacquer: a field of four-petalled flowers with small lozenges between them"""
     nx, nz = max(1, round((x1-x0)/step)), max(1, round((z1-z0)/step)); a, b = (x1-x0)/nx, (z1-z0)/nz
     for i in range(nx):
         for j in range(nz):
-            cx, cz = x0+a*(i+.5), z0+b*(j+.5); r = min(a, b)*.40
-            for k in range(4): t = k*math.pi/2+(math.pi/4 if (i+j) % 2 else 0); d = np.array((math.cos(t), math.sin(t))); n = np.array((-d[1], d[0])); p = [(cx, cz), tuple(np.array((cx, cz))+d*r*.55+n*r*.26), tuple(np.array((cx, cz))+d*r), tuple(np.array((cx, cz))+d*r*.55-n*r*.26)]; c.prism(m, col, p[::-1] if 0 else [p[0], p[3], p[2], p[1]], y-.004, y, vary=.08)
-            c.ball(m, col, (cx, y-.002, cz), (r*.22, .006, r*.22), n=8, rows=5)
+            cx, cz = x0+a*(i+.5), z0+b*(j+.5); r = min(a, b)*.43
+            for k in range(4): t = k*math.pi/2+(math.pi/4 if (i+j) % 2 else 0); d = np.array((math.cos(t), math.sin(t))); n = np.array((-d[1], d[0])); o = np.array((cx, cz)); p = [o+d*r*.16, o+d*r*.42-n*r*.21, o+d*r*.70-n*r*.17, o+d*r, o+d*r*.70+n*r*.17, o+d*r*.42+n*r*.21]; c.prism(m, col, [tuple(q) for q in p], y-.004, y, vary=.08)
+            c.ball(m, col, (cx, y-.002, cz), (r*.17, .006, r*.17), n=8, rows=5)
+    for i in range(1, nx):
+        for j in range(1, nz): cx, cz, r = x0+a*i, z0+b*j, min(a, b)*.10; c.prism(m, col, [(cx, cz-r*1.3), (cx+r, cz), (cx, cz+r*1.3), (cx-r, cz)], y-.004, y, vary=.08)
 
 
 def flame(c, x, z, w, h, y, col=GOLD, m='gold', d=.05):
@@ -829,37 +842,41 @@ def temple_base(c, dirt=.3):
 def mouldings(c, white, a=A, b=B): [c.box('plaster', white, a, b, -d, .02, p, q, b=.01, vary=0) for d, p, q in ((.10, .0, .16), (.075, .16, .24), (.05, .24, .30), (.03, .52, .57))]; [c.box('gold', GOLD, a, b, -.052, .0, .305, .325, b=.003)]
 
 
+def temple_frame(c, white, xs):
+    """what the three temple walls share so that they stand side by side as one viharn: mouldings, lacquer frieze, pilasters with gilded lotus leaves"""
+    c.box('gloss', RED, A, B, -.02, .0, 2.68, 2.98, b=.004, vary=0); lai(c, A+.04, B-.04, 2.71, 2.95, -.0225, step=.24); [c.box('gold', GOLD, A, B, -.035, .0, z, z+.025, b=.003) for z in (2.66, 2.985)]
+    for x in xs:
+        c.box('plaster', white, x-.15, x+.15, -.06, .02, .30, 2.60, b=.008, vary=0); [c.box('gold', GOLD, x-.17, x+.17, -.08, .0, z, z+h, b=.006) for z, h in ((.57, .03), (2.30, .035), (2.60, .05))]
+        for k in range(5): u = x-.15+.06*k+.03; c.prism('gold', GOLD, [(u-.03, 2.60), (u-.034, 2.48), (u, 2.38), (u+.034, 2.48), (u+.03, 2.60)], -.085, -.05)
+        for k in range(4): u = x-.15+.075*k+.0375; c.prism('gold', GOLD, [(u-.035, .60), (u+.035, .60), (u+.038, .70), (u, .80), (u-.038, .70)], -.075, -.05)
+
+
 def temple_wall_window(c):
-    white = temple_base(c); wall(c, [(1.45, 2.55, .95, 2.10)], col=white); room(c, 1.0, 3.0, .6, 2.6, .16, .7, '#a5382c', '#8a2a20', '#6b3a2a', '#7a2a20'); lit(c, 1.2, 2.8, 2.5, .2, .6, 7, WARM, 6); mouldings(c, white); gilded(c, 1.45, 2.55, .95, 2.10, .0, .62)
+    white = temple_base(c); wall(c, [(1.45, 2.55, .95, 2.10)], col=white); room(c, 1.0, 3.0, .6, 2.6, .16, .7, '#a5382c', '#8a2a20', '#6b3a2a', '#7a2a20'); lit(c, 1.2, 2.8, 2.5, .2, .6, 7, WARM, 6); mouldings(c, white); temple_frame(c, white, (A+.16, B-.16)); gilded(c, 1.45, 2.55, .95, 2.10, .0, .62)
     for a, b in ((1.45, 1.80), (2.20, 2.55)): c.box('gloss', RED, a, b, .05, .08, .95, 2.10, b=.004); lai(c, a+.03, b-.03, .99, 2.06, .048, step=.115); [c.box('gold', GOLD, u, v, .04, .06, .95, 2.10, b=.003) for u, v in ((a, a+.015), (b-.015, b))]
     [c.turn('gloss', '#a5382c', [(.018, 0), (.018, .12), (.032, .25), (.014, .42), (.034, .58), (.014, .75), (.032, .90), (.018, 1.05), (.018, 1.15)], (x, .10, .95), n=12) for x in (1.87, 1.96, 2.04, 2.13)]; [c.box('gold', GOLD, 1.80, 2.20, .08, .12, z, z+.02, b=.002) for z in (1.30, 1.70)]
-    for x in (.55, 3.45): flame(c, x, 1.25, .34, .62, .0, '#e9e2d0', 'plaster', .025); c.turn('gold', GOLD, [(.06, 0), (.03, .012), (.0001, .014)], (x, -.025, 1.42), n=12, axis='y')
 
 
 def temple_wall(c):
-    white = temple_base(c); wall(c, [], col=white); mouldings(c, white)
-    for x in (A+.16, 2.0, B-.16):
-        c.box('plaster', white, x-.15, x+.15, -.06, .02, .30, 2.60, b=.008, vary=0); [c.box('gold', GOLD, x-.17, x+.17, -.08-.0*k, .0, z, z+h, b=.006) for k, (z, h) in enumerate(((.57, .03), (2.30, .035), (2.60, .05)))]
-        for k in range(5): u = x-.15+.06*k+.03; c.prism('gold', GOLD, [(u-.03, 2.60), (u-.034, 2.48), (u, 2.38), (u+.034, 2.48), (u+.03, 2.60)][::1], -.085, -.05)
-        for k in range(4): u = x-.15+.075*k+.0375; c.prism('gold', GOLD, [(u-.035, .60), (u+.035, .60), (u+.038, .70), (u, .80), (u-.038, .70)], -.075, -.05)
-    c.box('gloss', RED, A, B, -.02, .0, 2.68, 2.98, b=.004, vary=0); lai(c, A+.04, B-.04, 2.71, 2.95, -.021, step=.24); [c.box('gold', GOLD, A, B, -.035, .0, z, z+.025, b=.003) for z in (2.66, 2.985)]
+    white = temple_base(c); wall(c, [], col=white); mouldings(c, white); temple_frame(c, white, (A+.16, 2.0, B-.16))
     for x in (1.10, 2.90):                                                # a pot of plenty in gold on red, as painted on Lanna walls
-        c.box('gloss', RED, x-.42, x+.42, -.012, .0, .95, 2.20, b=.004, vary=0); [c.box('gold', GOLD, a, b, -.025, .0, p, q, b=.003) for a, b, p, q in ((x-.44, x-.415, .93, 2.22), (x+.415, x+.44, .93, 2.22), (x-.44, x+.44, .93, .955), (x-.44, x+.44, 2.195, 2.22))]; prof = [(-.10, 1.03), (.10, 1.03), (.08, 1.08), (.17, 1.20), (.15, 1.34), (.07, 1.40), (.10, 1.45), (-.10, 1.45), (-.07, 1.40), (-.15, 1.34), (-.17, 1.20), (-.08, 1.08)]; c.prism('gold', GOLD, [(x+a, b) for a, b in prof], -.022, -.01)
-        for t, l in ((0, .62), (.5, .52), (-.5, .52), (.95, .40), (-.95, .40)): e = (x+math.sin(t)*l, 1.45+math.cos(t)*l); c.tube('gold', GOLD, [(x, -.018, 1.45), (x+math.sin(t*.6)*l*.55, -.018, 1.45+math.cos(t*.5)*l*.55), (e[0], -.018, e[1])], .009, n=6); [c.prism('gold', GOLD, [(e[0]+math.cos(a)*.0, e[1]), (e[0]+math.cos(a-.35)*.05, e[1]+math.sin(a-.35)*.05), (e[0]+math.cos(a)*.085, e[1]+math.sin(a)*.085), (e[0]+math.cos(a+.35)*.05, e[1]+math.sin(a+.35)*.05)], -.020, -.012) for a in np.arange(0, 6.2, math.pi/3)]; [leafg(c, x+math.sin(t*.7)*l*q, 1.45+math.cos(t*.6)*l*q, s) for q in (.35, .6) for s in (-1, 1)]
+        c.box('gloss', RED, x-.42, x+.42, -.012, .0, .95, 2.20, b=.004, vary=0); [c.box('gold', GOLD, a, b, -.025, .0, p, q, b=.003) for a, b, p, q in ((x-.44, x-.415, .93, 2.22), (x+.415, x+.44, .93, 2.22), (x-.44, x+.44, .93, .955), (x-.44, x+.44, 2.195, 2.22))]
+        prof = [(.07, 1.02), (.085, 1.05), (.06, 1.09), (.13, 1.15), (.175, 1.23), (.165, 1.31), (.10, 1.38), (.06, 1.42), (.075, 1.45), (.115, 1.47)]; c.prism('gold', GOLD, [(x+a, b) for a, b in prof]+[(x-a, b) for a, b in prof[::-1]], -.022, -.01); [c.prism('gloss', RED, [(x-.16, z), (x+.16, z), (x+.16, z+.012), (x-.16, z+.012)], -.0235, -.022) for z in (1.19, 1.28)]
+        for t, l in ((0, .62), (.5, .52), (-.5, .52), (.95, .40), (-.95, .40)): e = (x+math.sin(t)*l, 1.45+math.cos(t)*l); c.tube('gold', GOLD, [(x, -.018, 1.45), (x+math.sin(t*.6)*l*.55, -.018, 1.45+math.cos(t*.5)*l*.55), (e[0], -.018, e[1])], .009, n=6); [c.prism('gold', GOLD, [(e[0], e[1]), (e[0]+math.cos(a-.35)*.05, e[1]+math.sin(a-.35)*.05), (e[0]+math.cos(a)*.085, e[1]+math.sin(a)*.085), (e[0]+math.cos(a+.35)*.05, e[1]+math.sin(a+.35)*.05)], -.020, -.012) for a in np.arange(0, 6.2, math.pi/3)]; [leafg(c, x+math.sin(t*.7)*l*q, 1.45+math.cos(t*.6)*l*q, s) for q in (.35, .6) for s in (-1, 1)]
 
 
 def leafg(c, x, z, s): c.prism('gold', GOLD, ([(x, z), (x+.05*s, z+.012), (x+.09*s, z+.06), (x+.03*s, z+.045)] if s > 0 else [(x, z), (x-.03, z+.045), (x-.09, z+.06), (x-.05, z+.012)]), -.019, -.012)
 
 
 def temple_door(c):
-    white = temple_base(c); wall(c, [(1.10, 2.90, .16, 2.26)], col=white); mouldings(c, white, A, .92); mouldings(c, white, 3.08, B); c.box('concrete', '#c9c2b4', .92, 3.08, -.14, .1, .0, .10, b=.01); c.box('concrete', '#d5cfc2', 1.0, 3.0, -.08, .14, .10, .17, b=.008); gilded(c, 1.10, 2.90, .17, 2.26, .0, .60, .15)
+    white = temple_base(c); wall(c, [(1.10, 2.90, .16, 2.26)], col=white); mouldings(c, white, A, .92); mouldings(c, white, 3.08, B); temple_frame(c, white, (A+.16, B-.16)); c.box('concrete', '#c9c2b4', .92, 3.08, -.14, .1, .0, .10, b=.01); c.box('concrete', '#d5cfc2', 1.0, 3.0, -.08, .14, .10, .17, b=.008); gilded(c, 1.10, 2.90, .17, 2.26, .0, .60, .15)
     c.face('gloss', '#3a120f', [(1.10, .13, .16), (2.90, .13, .16), (2.90, .13, 2.26), (1.10, .13, 2.26)])
     for a, b in ((1.11, 1.99), (2.01, 2.89)):
         c.box('gloss', RED, a, b, .05, .11, .17, 2.255, b=.006, vary=0)
         for p, q in ((.23, .72), (.78, 1.62), (1.68, 2.20)): [c.box('gold', GOLD, u, v, .035, .06, r, s, b=.004) for u, v, r, s in ((a+.05, a+.075, p, q), (b-.075, b-.05, p, q), (a+.05, b-.05, p, p+.025), (a+.05, b-.05, q-.025, q))]; lai(c, a+.10, b-.10, p+.05, q-.05, .048, step=.155)
         x = b-.03 if a < 1.5 else a+.03; c.turn('gold', GOLD, [(.05, 0), (.045, .015), (.02, .02)], (x+(-.05 if a < 1.5 else .05), .05, 1.20), n=16, axis='y')
     c.box('gold', GOLD, 1.985, 2.015, .02, .06, .17, 2.255, b=.006)
-    for x in (.50, 3.50): c.box('gloss', RED, x-.22, x+.22, -.012, .0, .90, 2.25, b=.004, vary=0); lai(c, x-.20, x+.20, .93, 2.22, -.013, step=.20); [c.box('gold', GOLD, u, v, -.03, .0, p, q, b=.003) for u, v, p, q in ((x-.24, x-.215, .88, 2.27), (x+.215, x+.24, .88, 2.27), (x-.24, x+.24, .88, .905), (x-.24, x+.24, 2.245, 2.27))]
+    for x in (.665, 3.335): c.box('gloss', RED, x-.13, x+.13, -.012, .0, .90, 2.25, b=.004, vary=0); lai(c, x-.115, x+.115, .93, 2.22, -.0145, step=.23); [c.box('gold', GOLD, u, v, -.03, .0, p, q, b=.003) for u, v, p, q in ((x-.15, x-.125, .88, 2.27), (x+.125, x+.15, .88, 2.27), (x-.15, x+.15, .88, .905), (x-.15, x+.15, 2.245, 2.27))]
     c.lamp(2.0, -.4, 2.95, 1.6, .1, 3., WARM, 'down')
 
 
@@ -868,11 +885,12 @@ def plaster_blank(c): c.dirt = .45; frame(c); wall(c); c.box('plaster', PLASTER,
 
 
 def plaster_stained(c):
-    c.dirt = 1.35; frame(c); wall(c, [(2.92, 3.18, 2.30, 2.56)]); c.box('matte', '#2c2c2a', 2.92, 3.18, .10, .13, 2.30, 2.56, b=0); [c.box('concrete', '#cfcabd', 2.92, 3.18, .02, .06, z, z+.018, b=.002) for z in (2.35, 2.41, 2.47)]
-    for x, z, w, h in ((.72, .9, .52, .34), (2.35, 1.85, .40, .28)): k = [(x+w*.5*math.cos(t)*(1+.22*math.sin(3*t+x)), z+h*.5*math.sin(t)*(1+.2*math.cos(4*t+x))) for t in np.linspace(0, 2*math.pi, 17)[:-1]]; c.prism('concrete', '#b3a797', k, -.002, .0, vary=0)
+    c.dirt = 1.35; frame(c); wall(c, [(2.92, 3.18, 2.30, 2.56)]); c.box('matte', '#2c2c2a', 2.92, 3.18, .10, .13, 2.30, 2.56, b=0); [c.box('concrete', '#cfcabd', 2.92, 3.18, .02, .06, z, z+.018, b=.002) for z in (2.35, 2.41, 2.47)]; [drip(c, x, 2.30, l, .05, .55) for x, l in ((2.95, .5), (3.08, .8), (3.15, .35))]
+    bare(c, .78, .86, .82, .56); bare(c, 2.40, 1.84, .46, .34); bare(c, 3.42, .34, .50, .40)
     x = 1.55; z = 2.9; p = [(x, -.001, z)]
-    while z > .6: x += c.r.uniform(-.07, .08); z -= c.r.uniform(.08, .18); p.append((x, -.001, z))
-    c.tube('matte', '#6f6a60', p, .0035, n=4); c.tube('matte', '#6f6a60', [p[6], (p[6][0]+.12, -.001, p[6][2]-.08), (p[6][0]+.20, -.001, p[6][2]-.22)], .003, n=4)
+    while z > .5: x += c.r.uniform(-.07, .08); z -= c.r.uniform(.05, .12); p.append((x, -.001, z))
+    for k, (a, b) in enumerate(zip(p, p[1:])): t = k/len(p); c.rod('matte', '#6f6a60', a, b, .0052*(1-t)+.0014, r2=.0052*(1-t-1/len(p))+.0014, n=4, cap=False)
+    q = [p[7], (p[7][0]+.10, -.001, p[7][2]-.07), (p[7][0]+.17, -.001, p[7][2]-.20), (p[7][0]+.29, -.001, p[7][2]-.30)]; c.tube('matte', '#7a746a', q, .0022, n=4)
 
 
 def plaster_pipe_ac(c): c.dirt = .95; frame(c); wall(c); conduit(c, [(.72, -.05, 0), (.72, -.05, 3.02)], .05, '#c5c3b8'); conduit(c, [(.90, -.03, .0), (.90, -.03, 1.9), (1.4, -.03, 1.9)], .02, '#7fa3b4'); drip(c, 1.4, 1.88, 1.1, .12, .7, '#4a5a44'); ac(c, 2.35, 1.42, pipe=.0); ac(c, 3.20, .62, pipe=.0, col='#d9d5c8'); cables(c, .24, 3.74, 2.80, 2); c.turn('concrete', '#cfcabd', [(.10, 0), (.10, .03), (.07, .03), (.07, .0)], (1.4, .0, 2.35), n=20, axis='y'); c.turn('matte', '#262624', [(.07, .012), (.0001, .012)], (1.4, .0, 2.35), n=20, axis='y'); drip(c, 1.4, 2.26, .7, .13, .6)

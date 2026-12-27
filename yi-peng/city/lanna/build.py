@@ -17,6 +17,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from shape import GOLD, PAINT, kin
 from models import MODELS
+from check import METAL, tones
 
 T0 = time.time(); ARG = dict(a.split('=', 1) for a in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []) if '=' in a)
 OUT = HERE/ARG.get('out', 'lanna'); OUT.parent.mkdir(exist_ok=True, parents=True); ONLY = ARG['only'].split(',') if 'only' in ARG else list(MODELS)
@@ -80,7 +81,7 @@ def borrow(far, near, s, sn):
                     co, no, i, _ = tree.find_nearest(Vector(x), .5)
                     if i is not None and abs(no.dot(Vector(n))) < .3: i = None
                 if i is None: continue
-                every.append(mean[i]); ok[paint][i] and (got.append(mean[i]*(.85 if gold[i] and not mine else 1.)), fit.append(mean[i]))
+                every.append(mean[i]); ok[paint][i] and (got.append(mean[i]*(METAL if gold[i] and not mine else 1.)), fit.append(mean[i]))
             if len(got) > 3: out[p.loop_start+j, :3] = np.mean(got, 0)
             else: lost += 1
         if fit and paint.startswith('tile'): shift.append((p.area, np.mean(every, 0)/np.mean(fit, 0), p.loop_start, len(V)))
@@ -104,6 +105,14 @@ def arrays(o):
         key = np.zeros(len(L), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4)]); key['p'] = np.round(p, 4); key['n'][:, :3] = q; key['c'][:, :3] = c; key['c'][:, 3] = 255
         u, inv = np.unique(key, return_inverse=True); out[name] = (u['p'], u['n'], u['c'], inv.ravel())
     return out
+
+
+def match(near, far, rounds=2):
+    """turn the colours of the far model until front, side and top show the same mean colour as the near one: every corner by the views its normal faces"""
+    see = lambda q: [(k, v[0].astype('f8'), v[1][:, :3]/127., v[2][:, :3]/255., v[3].reshape(-1, 3)) for k, v in q.items()]; N = see(near)
+    for _ in range(rounds):
+        r = np.array([np.clip(a/np.maximum(b, 1e-3), .6, 1.7) for a, b in tones(N, see(far))])[[1, 2, 0]]                                                   # as x (side), y (top), z (front)
+        for k, (p, n, c, i) in far.items(): w = (n[:, :3]/127.)**2; w /= w.sum(1, keepdims=True); c = c.copy(); c[:, :3] = np.clip(np.round(c[:, :3]*(w @ r)), 0, 255); far[k] = (p, n, c, i)
 
 
 def write_glb(path, models):
@@ -135,19 +144,22 @@ def build(bake=True):
     if bake:
         g = kit.obj('Ground', [(-60, -60, -.01), (320, -60, -.01), (320, 320, -.01), (-60, 320, -.01)], [(0, 1, 2, 3)], material('stone'), 'Stage'); kit.bake_shade(strength=.78, samples=int(ARG.get('samples', 48)), reach=2.4); bpy.data.objects.remove(g); soften(O, S); say('shade baked')
     lost = {n: borrow(o, O[n[:-4]], S[n], S[n[:-4]]) for n, o in O.items() if n.endswith('_FAR')}; say('far models coloured from the near ones; corners without an answer:', {k: v for k, v in lost.items() if v})
-    models, table = {}, {}
+    models, table = {}, {}; parts = {n: arrays(o) for n, o in O.items()}
+    if bake: [match(parts[n[:-4]], parts[n]) for n in parts if n.endswith('_FAR')]; say('far models matched to the near ones from three sides')
     for name, o in O.items():
-        a = arrays(o); s = S[name]; P = np.concatenate([q[0] for q in a.values()]); lo, hi = P.min(0), P.max(0); tris = sum(len(q[3])//3 for q in a.values())
+        a = parts[name]; s = S[name]; P = np.concatenate([q[0] for q in a.values()]); lo, hi = P.min(0), P.max(0); tris = sum(len(q[3])//3 for q in a.values())
         size = dict(width=round(float(hi[0]-lo[0]), 2), length=round(float(hi[2]-lo[2]), 2), height=round(float(hi[1]), 2), box=[[round(float(v), 2) for v in (lo[0], -hi[2], lo[1])], [round(float(v), 2) for v in (hi[0], -lo[2], hi[1])]])
         models[name] = (a, dict(model=name)); table[name] = dict(size, triangles=tris, materials=list(a), **({k: v for k, v in s.info.items()} if not name.endswith('_FAR') else {}))
-    b = write_glb(OUT.with_suffix('.glb'), models); J = dict(about='Lanna temple family for the old town. Metres, origin in the middle of the footprint on the ground; Blender axes here (front to -Y, Z up), in the GLB Y is up and the front looks to +Z. walls = width and length of the walls without eaves and stairs; door = its middle (x, y) on the wall; box = lowest and highest corner.',
-        bytes=b, triangles=sum(t['triangles'] for t in table.values()), models=table); OUT.with_suffix('.json').write_text(json.dumps(J, indent=1, ensure_ascii=False).replace('\n    ', ' ').replace('\n   }', ' }')+'\n')
-    say('GLB', OUT.with_suffix('.glb'), round(b/1e6, 3), 'MB,', J['triangles'], 'triangles')
+    b = write_glb(OUT.with_suffix('.glb'), models); about = ('Lanna temple family for the old town. Metres; origin in the middle of the footprint on the ground. Axes here are Blender axes: front to -Y, Z up; in the GLB Y is up and the front looks to +Z. '
+        'walls = width and length of the walls without eaves and stairs; door = its middle (x, y) on the wall; box = lowest and highest corner with eaves, tails and stairs. Each model is one node without scale; its meshes carry the materials BODY (vertex colours, matt) and GOLD (metal, needs a sky to reflect). Both are double-sided on purpose.')
+    row = ',\n'.join(f'  {json.dumps(n)}: {json.dumps(q, ensure_ascii=False)}' for n, q in table.items()); total = sum(q['triangles'] for q in table.values())
+    OUT.with_suffix('.json').write_text(f'{{\n "about": {json.dumps(about)},\n "bytes": {b}, "triangles": {total},\n "models": {{\n{row}\n }}\n}}\n'); json.loads(OUT.with_suffix('.json').read_text())
+    say('GLB', OUT.with_suffix('.glb'), round(b/1e6, 3), 'MB,', total, 'triangles')
     for n, t in table.items(): print(f"  {n:20s} {t['triangles']:6d}  {t['width']:6.2f} x {t['length']:6.2f} x {t['height']:6.2f}", flush=True)
 
 
 if ARG.get('build', '1') != '0': build(ARG.get('bake', '1') != '0')
 if ARG.get('shots'):
     import pictures
-    pictures.take(OUT, ARG['shots'].split(';' if ';' in ARG['shots'] else ','), say, ARG)
+    pictures.take(OUT, [q for q in ARG['shots'].split(';' if ';' in ARG['shots'] else ',') if q], say, ARG)
 say('done')

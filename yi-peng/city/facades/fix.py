@@ -175,6 +175,20 @@ def sill_drips(c, x0, x1, z, s=.45, y=-.002):
     for _ in range(3): drip(c, c.r.uniform(x0, x1), z, c.r.uniform(.12, .4), c.r.uniform(.05, .16), s*c.r.uniform(.25, .55), y=y)
 
 
+def bare(c, x, z, w, h):
+    """a place where the plaster fell off: ragged edge, bricks behind it"""
+    n = 26; f = [1+c.r.uniform(-.20, .16) for _ in range(n)]; t = np.arange(n)*2*math.pi/n; P = np.c_[x+w/2*np.cos(t)*f, z+h/2*np.sin(t)*f]; ring = lambda k: np.c_[x+(P[:, 0]-x)*k, z+(P[:, 1]-z)*k]
+    def inside(px, pz):
+        a = math.atan2((pz-z)/h, (px-x)/w) % (2*math.pi); i = a/(2*math.pi)*n; j = int(i); r = f[j % n]*(1-i+j)+f[(j+1) % n]*(i-j); return math.hypot((px-x)/w, (pz-z)/h) < r/2*.93
+    c.prism('concrete', '#8f8573', [tuple(q) for q in ring(1.03)], -.0008, .0, vary=0); c.prism('concrete', '#a59b8b', [tuple(q) for q in P], -.0016, .0, vary=0); bw, bh, j = .165, .055, .014; k0 = int((z-h)/(bh+j))
+    for k in range(k0, k0+int(2*h/(bh+j))+2):
+        zz = k*(bh+j); q = math.floor((x-w)/(bw+j))*(bw+j)+(bw+j)/2*(k % 2)
+        while q < x+w:
+            e = [u for u in np.linspace(q, q+bw, 12) if inside(u, zz+bh*.25) and inside(u, zz+bh*.75)]
+            if len(e) > 2: c.box('brick', mix('#a9674c', '#8d4f38', c.r.random()), e[0], e[-1], -.0045, .0, zz, zz+bh, b=.002, vary=.08)
+            q += bw+j
+
+
 # ---------------------------------------------------------------- machines on the wall
 def ac(c, x, z, y=-.36, w=.80, h=.55, d=.28, col='#e3e2dc', stand=True, pipe=None):
     """the outdoor unit of an air-conditioner, x = middle, z = lower edge"""
@@ -382,8 +396,8 @@ def counter(c, x0, x1, y0, y1, z=.10, h=.95, front=TEAK, top='#3a3330', m='wood'
 def picture(c, x0, x1, z0, z1, y, kind=0, rim='#5a3a22'):
     """a framed or bare picture without words: hills, a temple spire, flowers, waves of colour"""
     if rim: c.box('gloss', rim, x0-.018, x1+.018, y-.02, y, z0-.018, z1+.018, b=.004)
-    y -= .0225; w, h = x1-x0, z1-z0; sky_ = ['#9cc7d8', '#f0c69a', '#dfe9e6', '#b8d3b0', '#f2dfc0', '#d9c3da'][kind % 6]; c.face('gloss', sky_, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], vary=.04)
-    k = kind % 4; q = lambda pts, col, d: c.face('gloss', col, [(x0+u*w, y-d*.001, z0+v*h) for u, v in pts], vary=.06)
+    y -= .0225; w, h = x1-x0, z1-z0; sky_ = ['#9cc7d8', '#f0c69a', '#dfe9e6', '#b8d3b0', '#1f2c50', '#efe6d2'][kind % 6]; c.face('gloss', sky_, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], vary=.04)
+    k = kind % 6; q = lambda pts, col, d: c.face('gloss', col, [(x0+u*w, y-d*.001, z0+v*h) for u, v in pts], vary=.06)
     if k == 0:
         q([(0, 0), (1, 0), (1, .42), (.8, .58), (.62, .45), (.4, .7), (.18, .48), (0, .55)], '#4f7f8a', 1); q([(0, 0), (1, 0), (1, .3), (.7, .38), (.35, .26), (0, .36)], '#3f6b3f', 2); c.turn('gloss', '#f7e3a0', [(h*.09, 0), (.0001, .0005)], (x0+w*.72, y-.0015, z0+h*.78), n=16, axis='y')
     elif k == 1: q([(0, 0), (1, 0), (1, .28), (0, .22)], '#5b7f45', 1); q([(.32, .2), (.68, .2), (.62, .34), (.57, .36), (.55, .52), (.52, .56), (.5, .86), (.48, .56), (.45, .52), (.43, .36), (.38, .34)], '#d9a536', 2)
@@ -396,6 +410,12 @@ def picture(c, x0, x1, z0, z1, y, kind=0, rim='#5a3a22'):
                 for t in range(8): b = t*math.pi/4; e, f = R*(.52+.46*math.cos(b)), R*.30*math.sin(b); o.append((cx+math.cos(a)*e-math.sin(a)*f, y-.0014-.0002*i, cz+math.sin(a)*e+math.cos(a)*f))
                 if all(x0 < g[0] < x1 and z0 < g[2] < z1 for g in o): c.face('gloss', mix(hue[0], hue[1], (p % 2)*.5+c.r.random()*.3), o, vary=.04)
             c.turn('gloss', '#f2cf4a', [(R*.16, 0), (.0001, .0003)], (cx, y-.0032, cz), n=8, axis='y')
+    elif k == 4:                                                          # lantern night: a dark sky full of lights over the hill
+        q([(0, 0), (1, 0), (1, .18), (.7, .30), (.35, .22), (0, .33)], '#101a30', 1); q([(.44, .24), (.56, .24), (.53, .32), (.505, .50), (.5, .58), (.495, .50), (.47, .32)], '#d9a536', 2)
+        for i in range(26): u, v = c.r.uniform(.06, .94), c.r.uniform(.36, .95); s = (.018+.03*(1-v))*min(w, h)*1.6; X, Z = x0+u*w, z0+v*h; c.face('gloss', c.r.choice(['#ffb45a', '#ffd58a', '#ff9a4a']), [(X-s*.7, y-.003, Z-s), (X+s*.7, y-.003, Z-s), (X+s, y-.003, Z+s*.6), (X, y-.003, Z+s), (X-s, y-.003, Z+s*.6)], vary=.05)
+    elif k == 5:                                                          # leaves on cream paper
+        for i, (u, v, a) in enumerate(((.28, .10, 1.9), (.36, .30, 1.2), (.50, .08, 1.57), (.62, .28, 1.95), (.74, .10, 1.2), (.50, .45, 1.45))):
+            l, b = .46*h, .11*w; d = np.array((math.cos(a), math.sin(a))); n = np.array((-d[1], d[0])); o = np.array((x0+u*w, z0+v*h)); pts = [o]+[o+d*l*t+n*b*math.sin(math.pi*t) for t in (.2, .4, .6, .8)]+[o+d*l]+[o+d*l*t-n*b*math.sin(math.pi*t) for t in (.8, .6, .4, .2)]; pts = [(min(max(g[0], x0+.004), x1-.004), y-.001-.0002*i, min(max(g[1], z0+.004), z1-.004)) for g in pts]; c.face('gloss', ['#4f7f6a', '#c9743f', '#2f5f58', '#d9a648', '#7f9a5a', '#8a4a3a'][i], pts, vary=.04)
     else:
         for i, col in enumerate(['#2f7f8c', '#e0a33c', '#c9503c', '#f2ead6']): b = .8-.2*i; q([(0, 0), (1, 0), (1, b+.06), (.75, b-.05), (.5, b+.05), (.25, b-.04), (0, b+.05)], col, 1+i)
 

@@ -3,7 +3,8 @@
 shots:  row                 all models in one picture with a man-high post
         front:NAME side:NAME cat:NAME street:NAME top:NAME far:NAME back:NAME   one model (add @dusk or @day)
         flip:NAME           faces that look the wrong way come out magenta
-        cards               the pictures that are kept
+        cards               the temple yard: six pictures that are kept
+        all:KIND@MOOD       every model once, for the sheets
 """
 import json, math
 import bpy
@@ -53,8 +54,8 @@ def blue_day():
     r = N('ShaderNodeValToRGB'); e = r.color_ramp.elements; e[0].color = (*kit.lin('#cfe2ee'), 1); e[1].color = (*kit.lin('#2f6cb8'), 1); e[1].position = .75; r.color_ramp.elements.new(.18).color = (*kit.lin('#86b7e2'), 1); K(z, r.inputs[0])
     def M(op, a, b): q = N('ShaderNodeMath'); q.operation = op; [K(v, q.inputs[i]) if hasattr(v, 'links') else setattr(q.inputs[i], 'default_value', v) for i, v in enumerate((a, b))]; return q.outputs[0]
     d = M('ADD', M('MAXIMUM', z, 0.), .16); cx = N('ShaderNodeCombineXYZ'); K(M('DIVIDE', sp.outputs['X'], d), cx.inputs[0]); K(M('DIVIDE', sp.outputs['Y'], d), cx.inputs[1]); t = N('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = .62; t.inputs['Detail'].default_value = 7; K(cx.outputs[0], t.inputs['Vector'])
-    m = N('ShaderNodeMapRange'); m.interpolation_type = 'SMOOTHSTEP'; m.inputs[1].default_value = .52; m.inputs[2].default_value = .70; K(t.outputs[0], m.inputs[0]); mx = N('ShaderNodeMixRGB'); K(M('MULTIPLY', m.outputs[0], .85), mx.inputs[0]); K(r.outputs[0], mx.inputs[1]); mx.inputs[2].default_value = (.93, .95, .97, 1); bg = N('ShaderNodeBackground'); K(mx.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 1.05; o = N('ShaderNodeOutputWorld'); K(bg.outputs[0], o.inputs[0])
-    s = bpy.data.objects['Sun']; s.data.energy = 4.6; s.data.color = kit.lin('#fff1da'); a, el = math.radians(SUN[0]), math.radians(SUN[1]); s.rotation_euler = Vector((math.sin(a)*math.cos(el), math.cos(a)*math.cos(el), math.sin(el))).to_track_quat('Z', 'Y').to_euler()
+    m = N('ShaderNodeMapRange'); m.interpolation_type = 'SMOOTHSTEP'; m.inputs[1].default_value = .52; m.inputs[2].default_value = .70; K(t.outputs[0], m.inputs[0]); mx = N('ShaderNodeMixRGB'); K(M('MULTIPLY', m.outputs[0], .85), mx.inputs[0]); K(r.outputs[0], mx.inputs[1]); mx.inputs[2].default_value = (.93, .95, .97, 1); bg = N('ShaderNodeBackground'); K(mx.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 1.25; o = N('ShaderNodeOutputWorld'); K(bg.outputs[0], o.inputs[0])
+    s = bpy.data.objects['Sun']; s.data.energy = 6.2; s.data.color = kit.lin('#fff1da'); a, el = math.radians(SUN[0]), math.radians(SUN[1]); s.rotation_euler = Vector((math.sin(a)*math.cos(el), math.cos(a)*math.cos(el), math.sin(el))).to_track_quat('Z', 'Y').to_euler()
 
 
 SUN = [148, 36]                                                             # where the sun stands in the daylight pictures: compass direction and height; the halls look to the south
@@ -77,7 +78,7 @@ def one(kind, name, J, mood, tag=''):
     clear(); ground(); place(name); q = J[name]; w, l, h = q['width'], q['length'], q['height']; b = max(w, l); y0 = q['box'][0][1]
     if kind != 'top': post(w*.5+.6, y0-.4)
     f = f'{kind}-{name}{tag}'.lower(); see = lambda lens, k=1.12, a=1.6: max(w*1.25, h*k*a)*lens/36           # how far back the whole of it fits into the picture
-    d = see(35); far = {'front': ((0, y0-d, 1.6), (0, 0, h*.47), 35), 'side': ((max(w, l)*.62+w*.3+h*.25, y0-h*.75-l*.10, 1.6), (w*.03, -l*.06, h*.42), 27), 'cat': ((w*.36, y0-3.0-h*.12, .6), (0, y0+l*.10, h*.36), 20), 'street': ((-w*.55-l*.22-2, y0-6-h*.35, 1.6), (0, -l*.16, h*.42), 28),
+    d = see(35); far = {'front': ((0, y0-d, 1.6), (0, 0, h*.47), 35), 'side': ((max(w, l)*.62+w*.3+h*.25, y0-h*.75-l*.10, 1.6), (w*.03, -l*.06, h*.42), 27), 'cat': ((w*.36, y0-3.0-h*(.12 if h < 1.3*w else .42), .6), (0, y0+l*.10, h*(.36 if h < 1.3*w else .40)), 20), 'street': ((-w*.55-l*.22-2, y0-6-h*.35, 1.6), (0, -l*.16, h*.42), 28),
         'top': ((b*.75+9, y0-b*.45-12, 24+h), (0, 0, h*.35), 40), 'back': ((w*.8+l*.35+3, l*.5+h*.9+2, 1.6), (0, l*.06, h*.42), 27)}
     a, c, lens = far[kind]; shot(f, a, c, lens, mood)
 
@@ -111,5 +112,6 @@ def take(path, shots, say, arg):
             n, p, c, l = name.split(':'); clear(); ground(); place(n); shot(f'near-{n}{tag}'.lower(), tuple(map(float, p.split(','))), tuple(map(float, c.split(','))), float(l), mood)
         elif kind == 'flip': flipped(); one('side', name, J, mood, '-flip')
         elif kind == 'cards': import cards; cards.take(J, say)
+        elif kind == 'all': import cards; cards.every(J, name, mood, say)              # all:cat@dusk
         else: one(kind, name, J, mood, tag)
         say('picture', q, mood)

@@ -109,9 +109,9 @@ const sheet=(name,colour=true)=>new T.TextureLoader().loadAsync('./city/'+name+'
   t.flipY=false;t.anisotropy=lite?2:8;if(colour)t.colorSpace=T.SRGBColorSpace
   return t
 })
-const [world,city,coast,hill,grid,binary,look,town,seenRoofs,shops,walls,lamps,plaster,signs,plates,leafy,boards,holy,lanna,parts,tracks]=await Promise.all([
+const [world,city,coast,hill,grid,binary,look,town,seenRoofs,shops,walls,lamps,plaster,rooms,signs,plates,leafy,boards,holy,lanna,parts,tracks]=await Promise.all([
   json('./world.json'),json('./city/city.json'),json('./city/coast.json'),json('./city/hill.json'),
-  bytes('hill'),bytes('buildings'),json('./lib/look.json',true),json('./city/oldtown.json'),bytes('roofs'),json('./city/shops.json'),sheet('facades/colour'+(lite?'-half':'')),sheet('facades/light'+(lite?'-half':'')),sheet('facades/mask-half',false),json('./city/signs/signs.json'),sheet('signs/streets'),bytes('green'),sheet('signs/shops'),json('./city/temples.json'),json('./city/lanna/lanna.json'),new GLTFLoader().loadAsync('./city/facades/parts.glb').then(g=>g.scene,()=>null),json('./city/paths.json')
+  bytes('hill'),bytes('buildings'),json('./lib/look.json',true),json('./city/oldtown.json'),bytes('roofs'),json('./city/shops.json'),sheet('facades/colour'+(lite?'-half':'')),sheet('facades/light'+(lite?'-half':'')),sheet('facades/mask-half',false),lite?null:sheet('facades/depth-half',false),json('./city/signs/signs.json'),sheet('signs/streets'),bytes('green'),sheet('signs/shops'),json('./city/temples.json'),json('./city/lanna/lanna.json'),new GLTFLoader().loadAsync('./city/facades/parts.glb').then(g=>g.scene,()=>null),json('./city/paths.json')
 ])
 // The way to the airport's terminal is a street like the others. Its trees are planted with those of the city.
 city.roads.push(...site.roads)
@@ -139,7 +139,7 @@ await gate.step('streets')
 const trafficPromise=createTraffic(scene,{...geo,city,world,lite,stops,collision,light:light.u,signals:town.signals})
 const tiles=makeTerrain(scene,city,geo,surface),old=createOldTown(town,scene,{lite})
 await gate.step('trees')
-const buildings=createHouses(outlines,scene,{...geo,insideCut:taken,lite,roofs:readRoofs(seenRoofs,outlines.n),shops,skip:new Set(holy.skip),streets:geo.nearbyStreets,sheet:walls,light:lamps,mask:plaster})
+const buildings=createHouses(outlines,scene,{...geo,insideCut:taken,lite,roofs:readRoofs(seenRoofs,outlines.n),shops,skip:new Set(holy.skip),streets:geo.nearbyStreets,sheet:walls,light:lamps,mask:plaster,depth:rooms})
 const beyond=[MOUNTAIN_ROAD,SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,keep:true})),roads=[...city.roads,...beyond]
 // The temples come a moment later: nobody has to wait for them.
 let temples=null

@@ -17,7 +17,7 @@ PAINT = dict(
     tile_brown=('#a15533', 'tile', .72, .07), tile_orange=('#c0602f', 'tile', .68, .07), tile_dark=('#5b4034', 'tile', .8, .08), tile_red=('#a8482e', 'tile', .7, .07), tile_green=('#4d6f5a', 'tile', .62, .06), ridge=('#d8cfbd', 'plaster', .8, .04),
     red=('#8f1f1a', 'wood', .55, .05), red_dark=('#5c1914', 'wood', .6, .06), red_bright=('#b3281f', 'wood', .5, .05), maroon=('#43120f', 'wood', .7, .05),
     teak=('#5b3a26', 'wood', .7, .10), teak_dark=('#38241a', 'wood', .75, .10), teak_light=('#7d5434', 'wood', .7, .09), black=('#1d1613', 'wood', .6, .06), dark=('#120e0c', 'none', .95, 0.), pane=('#36424a', 'none', .4, .06),
-    glass_green=('#2f7d62', 'none', .3, .10), glass_blue=('#2b5c93', 'none', .3, .10), silver=('#c4c8c6', 'plaster', .45, .05), moss=('#66743c', 'leaf', .9, .15), leaf=('#4c7433', 'leaf', .85, .18), leaf_light=('#7f9c45', 'leaf', .85, .15),
+    glass_green=('#2f7d62', 'none', .3, .10), glass_blue=('#2b5c93', 'none', .3, .10), silver=('#c4c8c6', 'plaster', .45, .05), moss=('#5d6340', 'leaf', .9, .15), leaf=('#4c7433', 'leaf', .85, .18), leaf_light=('#7f9c45', 'leaf', .85, .15),
     gold=('#f0ae4a', 'gold', .35, .05), gold_deep=('#c67f2c', 'gold', .35, .06), gold_pale=('#f6d28a', 'gold', .35, .04), bronze=('#8c6a35', 'gold', .4, .06),
     gilt=('#c98f3a', 'gold', .35, .0), mix=('#8a7a66', 'plaster', .8, .0))              # only for far models: carved gilding seen as one surface, and a wall with everything on it
 GOLD = {k for k, v in PAINT.items() if v[1] == 'gold'}

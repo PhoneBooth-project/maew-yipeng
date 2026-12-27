@@ -49,7 +49,7 @@ for i, (x, y, z) in enumerate(FR): fr.put((x, y, .05 if x > 0 else 0), i*2.3, z)
 feast.blossoms(c, F, [(x, y, 3.0, .075 if x > 0 else 0) for x, y, z in FR]+[(14.0, -22.0, 4.5, 0), (20.0, 18.6, 3.5, 0), (4.0, YC-7.6, 2.0, .13)], 130)
 ft = Copies(garden.flame_tree(L), 'Flame tree')
 for i, (x, y, z) in enumerate(((36.4, -18.6, 1.0), (36.4, -33.8, 1.0), (13.5, -34.6, .95), (14.6, 34.0, 1.0), (33.8, 22.4, .98))): ft.put((x, y, .05), i*1.3+.4, z)
-yt = Copies(garden.flame_tree(L, 21, 0., ('#7f8a3a', '#8f9340', '#a59a42', '#6d7a34', '#b8a548'), H=7.6, W=4.4), 'Yellowing street tree')
+yt = Copies(garden.flame_tree(L, 21, 0., ('#52652f', '#596930', '#606c32', '#4b5e2b', '#676f34'), H=7.6, W=4.4), 'Yellowing street tree')
 for i, (x, y, z) in enumerate(((1.2, YC-11.6, .84), (1.3, YC+10.6, .86), (.8, -29.5, .95), (.8, 28.0, .95), (-25.5, 35.2, 1.05), (-55.0, 35.4, 1.15), (-27.5, -32.4, 1.0), (-57.5, -32.6, 1.15))): yt.put((x, y, .05 if x > -5 else 0), i*2.1, z)
 pl = Copies(garden.planter(L), 'Planter'); PL = [(11.4+2.55*i, -29.9+2.27*i) for i in range(9)]+[(9.0+0*i, 29.9+2.9*i) for i in range(2)]+[(19.2, 22.2), (22.1, 18.9), (25.6, 17.3), (28.8, 17.3), (32.0, 17.3), (35.2, 17.3)]
 for i, (x, y) in enumerate(PL): pl.put((x, y, 0), i*1.1)
@@ -138,7 +138,7 @@ def rules(out):
 
 
 if args[0] == 'export':
-    t = time.time(); kit.paint(); print('paint', round(time.time()-t, 1), flush=True); t = time.time(); before = colours(); kit.bake_shade(strength=.70, samples=64); warm_shade(before); print('bake', round(time.time()-t, 1), flush=True)
+    t = time.time(); kit.paint(); print('paint', round(time.time()-t, 1), flush=True); t = time.time(); before = colours(); kit.bake_shade(strength=.70, samples=64); warm_shade(before); warm_shade(before, ('M_hall_roof',), .5); print('bake', round(time.time()-t, 1), flush=True)
     for o in kit.coll('Scene').all_objects:
         if o.type == 'MESH': o.data['painted'] = True
     seen_from(KINGS); rules(kit.finish(bake=False))

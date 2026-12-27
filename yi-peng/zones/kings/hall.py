@@ -13,7 +13,7 @@ FLAG = (FX+2.5, YC+.03, 18.0); TITLE = (FX+1.44, YC, 11.88)                     
 # windows of the front, metres from the axis (photograph of 2009); the last one on each side is a pair
 SINGLE, PAIR, PIPES = (6.7, 9.5, 12.25, 14.95), 19.35, (8.1, 13.6, 21.75)
 C = dict(wall='#f4e3be', trim='#fbf1da', shade='#e2cea4', shutter='#d8c79a', shutter2='#e2d3ab', frame='#4a2a20', glass='#10161a', eave='#4e3029', eave2='#5d3a30', louvre='#b59f73', louvre2='#8b7450', roof='#b5633a', floor='#b9ab95')
-TILES = ('#b1603a', '#b9673d', '#ab5a36', '#b5643a', '#a65535', '#be6d43')
+TILES = ('#9c5432', '#a35a35', '#974f2f', '#a05832', '#934a2e', '#a8603a')
 
 
 def mats():
@@ -186,7 +186,7 @@ def centre(b, M):
     moulding(b, w, -hw-.02, hw+.02, Z['eave']-.62, CORNICE, M)
 
 
-def tiles(b, M, p, q, r, s, rows, cols, cols_top=None, sag=.0, lap=.035):
+def tiles(b, M, p, q, r, s, rows, cols, cols_top=None, sag=.0, lap=.022):
     """a slope of tiles between the eave p-q and the ridge s-r, laid in courses, each lapping over the next"""
     from mathutils import Vector as V
     p, q, r, s = (V(k) for k in (p, q, r, s)); n = (q-p).cross(s-p).normalized(); n = n if n.z > 0 else -n
@@ -195,7 +195,7 @@ def tiles(b, M, p, q, r, s, rows, cols, cols_top=None, sag=.0, lap=.035):
         for i in range(k):
             u0, u1 = i/k, (i+1)/k; f = [a.lerp(c, u0)+n*lap, a.lerp(c, u1)+n*lap, e.lerp(d, u1), e.lerp(d, u0)]
             b.face([tuple(x) for x in f], M['tile'], b.rng.choice(TILES), .06)
-        b.face([tuple(x) for x in (a, c, c+n*lap, a+n*lap)], M['tile'], '#6f3a24', .05)
+        b.face([tuple(x) for x in (a, c, c+n*lap, a+n*lap)], M['tile'], '#834629', .04)
 
 
 def ridge(b, M, p, q, r=.13, col='#a9552f', n=None):

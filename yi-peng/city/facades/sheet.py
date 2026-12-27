@@ -1,4 +1,5 @@
 """sheet.py: puts the raw cell pictures (scratch/raw) together: colour.webp, light.webp, mask.webp (the alpha of colour.webp on its own), their half-size twins and cells.json.
+Extra, for a wall that opens up when one walks past it: depth-half.webp, grey = (metres behind the wall + 0.5) / 2, so 64 is the wall itself, 255 is 1.5 m back.
 
     uv run --quiet --no-project --with numpy --with pillow python sheet.py               all files
     uv run ... python sheet.py look=noodle_shop,bakery out=scratch/look.png              only a look at some cells, day beside night
@@ -82,10 +83,18 @@ def main():
         y, x = (i//8)*PY, (i % 8)*PX; out.append(dict(name=n, floor=floor, depth=round(max(0., info.get(n, {}).get('deep', 0)), 2)))
         if not (RAW/f'{n}.day.npz').exists(): print('missing', n); continue
         c, m = P[n]; C[y:y+PY, x:x+PX, :3] = to8(c); C[y:y+PY, x:x+PX, 3] = to8(m); L[y:y+PY, x:x+PX] = to8(night(n))
+    D = np.full((PY*8, PX*8), .25, 'f4')
+    for i, (n, _) in enumerate(N):
+        f = RAW/f'{n}.day.npz'; d = np.load(f) if f.exists() else {}; y, x = (i//8)*PY, (i % 8)*PX
+        if 'depth' in d: D[y:y+PY, x:x+PX] = np.clip((d['depth'].astype('f4')+.5)/2, 0, 1)
+    d = to8(D.reshape(PY*4, 2, PX*4, 2).mean((1, 3))); Image.fromarray(d).save(HERE/'depth-half.webp', quality=88, method=6); print('depth-half', d.shape[::-1], (HERE/'depth-half.webp').stat().st_size//1000, 'kB')
     def save(a, name, q):
-        im = Image.fromarray(a); im.save(HERE/f'{name}.webp', quality=q, method=6, exact=True, **(dict(alpha_quality=80) if a.shape[2] == 4 else {})); h = half(a); Image.fromarray(h).save(HERE/f'{name}-half.webp', quality=q+4, method=6, exact=True, **(dict(alpha_quality=80) if a.shape[2] == 4 else {}))
+        im = Image.fromarray(a); im.save(HERE/f'{name}.webp', quality=q, method=6, exact=True, use_sharp_yuv=True, **(dict(alpha_quality=80) if a.shape[2] == 4 else {})); h = half(a); Image.fromarray(h).save(HERE/f'{name}-half.webp', quality=q+OPT_HALF.get(name, 4), method=6, exact=True, use_sharp_yuv=True, **(dict(alpha_quality=80) if a.shape[2] == 4 else {}))
         print(name, im.size, (HERE/f'{name}.webp').stat().st_size//1000, 'kB, half', h.shape[1::-1], (HERE/f'{name}-half.webp').stat().st_size//1000, 'kB')
     save(C, 'colour', int(OPT.get('q', 86))); save(L, 'light', int(OPT.get('ql', 78))); save(np.repeat(C[..., 3:], 3, -1), 'mask', 60); (HERE/'cells.json').write_text('[\n'+',\n'.join(' '+json.dumps(o) for o in out)+'\n]\n')
+
+
+OPT_HALF = dict(light=2)          # the half-size light sheet has the tightest limit
 
 
 def half(a):

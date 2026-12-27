@@ -13,7 +13,7 @@ BAY = 3.46                                                                      
 
 
 def mats():
-    return dict(pave=kit.mat('M_plaza_paving', '#8f8a86', rough=.34, detail='cloth'), stone=kit.mat('M_granite_stone', '#9a918a', rough=.42, detail='cloth'), marble=kit.mat('M_marble', '#dcd8cf', rough=.35, detail='metal'), lawn=kit.mat('M_lawn_grass', 'grass', rough=.95),
+    return dict(pave=kit.mat('M_plaza_paving', '#8f8a86', rough=.34, detail='metal'), stone=kit.mat('M_granite_stone', '#9a918a', rough=.42, detail='metal'), marble=kit.mat('M_marble', '#dcd8cf', rough=.35, detail='metal'), lawn=kit.mat('M_lawn_grass', 'grass', rough=.95),
                 road=kit.mat('M_asphalt', '#6b6866', rough=.9), wall=kit.mat('M_hall_plaster', C['wall']), solid=kit.mat('LEAF_shade', '#4a7534', rough=.8))
 
 
@@ -21,7 +21,7 @@ def mats():
 CX, CY = 7.2, YC                                                                # the middle of the rings
 DARK, LIGHT = '#353234', '#cfc6b6'
 SLAB = 1.32
-STONES = ('#8e8986', '#97918d', '#85807e', '#9d9690', '#938a83', '#8a8380')
+STONES = ('#908b87', '#96908b', '#8a8581', '#99938d', '#928b85', '#8d8783')
 WALK = ('#9c8d80', '#a59688', '#928377', '#a08f7f')
 
 
@@ -49,14 +49,14 @@ def ground(M, T):
         for j in range(ny):
             a, c, d, e = -6.9+i*s, y0+j*s, min(-6.9+(i+1)*s, x1), min(y0+(j+1)*s, y1); m = ((a+d)/2, (c+e)/2)
             if any(inside(m, l) and gap(m, l) > s*.8 for l in L) or (m[0] < 6.0 and abs(m[1]-YC) < 8.6): continue
-            edge = m[0] > 44.6 or m[1] > 42.2 or m[1] < -41.4; b.face([(a+J, c+J, 0), (d-J, c+J, 0), (d-J, e-J, 0), (a+J, e-J, 0)], P, b.rng.choice(WALK if edge else STONES), .055)
+            edge = m[0] > 44.6 or m[1] > 42.2 or m[1] < -41.4; b.face([(a+J, c+J, 0), (d-J, c+J, 0), (d-J, e-J, 0), (a+J, e-J, 0)], P, b.rng.choice(WALK if edge else STONES), .03)
     # behind the wall: grass, cut into pieces so that shade can lie on it
     g = 4.4; nx, ny = math.ceil((-6.9-x0)/g), math.ceil((y1-y0)/g)
     for i in range(nx):
         for j in range(ny):
             a, c, d, e = x0+i*g, y0+j*g, min(x0+(i+1)*g, -6.9), min(y0+(j+1)*g, y1)
             if a > -74 and d < -23 and c > -21 and e < 20: continue             # under the house
-            f([(a, c), (d, c), (d, e), (a, e)], G, '#58793a', 0, 0)
+            f([(a, c), (d, c), (d, e), (a, e)], G, '#556935', 0, 0)
     for y, z in (((y0, -40.3), 0), ((41.0, y1), 0)):                             # the pavements along the two side streets
         n = 34
         for i in range(n): a, d = x0+(-6.9-x0)*i/n, x0+(-6.9-x0)*(i+1)/n; f([(a, y[0]), (d, y[0]), (d, y[1]), (a, y[1])], P, b.rng.choice(WALK), .010, .05)
@@ -70,7 +70,7 @@ def lawns(b, M, L):
         for i in range(math.ceil((max(xs)-min(xs))/g)):
             for j in range(math.ceil((max(ys)-min(ys))/g)):
                 a, c = min(xs)+i*g, min(ys)+j*g; q = cut_to([(a, c), (a+g, c), (a+g, c+g), (a, c+g)], l)
-                for r in q: b.face([(x, y, .075) for x, y in r], M['lawn'], '#58793a', 0)
+                for r in q: b.face([(x, y, .075) for x, y in r], M['lawn'], '#556935', 0)
         n = len(l); area = sum(p[0]*q[1]-q[0]*p[1] for p, q in zip(l, l[1:]+l[:1])); r = l if area > 0 else l[::-1]
         for i in range(n):                                                       # the edge, a stone band along the outline
             p, q = r[i], r[(i+1) % n]; d = math.dist(p, q); u = ((q[0]-p[0])/d, (q[1]-p[1])/d); m = max(1, round(d/1.9)); w = (u[1], -u[0])

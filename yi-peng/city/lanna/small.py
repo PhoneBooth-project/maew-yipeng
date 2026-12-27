@@ -15,10 +15,10 @@ def ho_trai(far=False):
     if far:
         cover_far(s, r, 'tile_brown', 'red', horn=1.45, tail=.7, split=(2, 1)); s.rise(plan, [(.45, 0), (.40, .5), (.02, .75), (.02, 3.4), (.35, 3.9), (.35, Z)], 'white', floor='red_dark'); u = rect(4.1, 5.6, 1.0); s.rise(u, [(0, Z), (0, 6.6)], 'mix', tone=.9)
         for _ in s.both(): s.quad((1.7, -3.4, Z), (2.05, -3.4, Z), (2.05, -3.4, 6.6), (1.7, -3.4, 6.6), 'gold'); [s.quad((2.32, q-.42, 1.45), (2.32, q+.42, 1.45), (2.32, q+.42, 3.05), (2.32, q-.42, 3.05), 'mix') for q in (-1.85, .1, 2.05)]
-        T = r.edge(2.1, -2.1, f, 4, -.15); s.add([(-2.1, -3.45, 6.35), (2.1, -3.45, 6.35)]+[(x, -3.45, z) for x, z in T], [tuple(range(7))], 'gilt', .85); s.quad((-.62, -3.75, .55), (.62, -3.75, .55), (.62, -3.75, 3.4), (-.62, -3.75, 3.4), 'mix'); return s
+        T = r.edge(2.1, -2.1, f, 4, -.15, 6.35+.005); s.add([(-2.1, -3.45, 6.35), (2.1, -3.45, 6.35)]+[(x, -3.45, z) for x, z in T], [tuple(range(2+len(T)))], 'gilt', .85); s.quad((-.62, -3.75, .55), (.62, -3.75, .55), (.62, -3.75, 3.4), (-.62, -3.75, 3.4), 'mix'); return s
     cover(s, r, (8, 5), 'tile_brown', dict(fins=12, comb=.10, two=True, paint='red', trim='red', fin='red_bright', horn=1.5, seg=(5, 4), tail=.72, tail_paint='red'), dict(fins=7, comb=.10, fin='red_bright', horn=1.4, seg=(3, 2), paint='red', trim='red', crest=False, sides=3, tail=.68, under=False), dict(fins=0, horn=1.2, seg=(3, 2), paint='red', trim='red', crest=False, sides=3, tail=.62, under=False),
-          wall_x=[2.0, 2.05, 2.0], patch=2.2, crown=.6, spikes=1, gap=1.7)
-    soffit(s, r, f, f.y0, -3.45, bars=(.5, .95))
+          wall_x=[2.0, 2.05, 2.0], patch=2.2, crown=.6, spikes=1, gap=1.7, core=(-1.9, 3.9))
+    soffit(s, r, f, f.y0, -3.45, bars=(.5, .95)); ceiling(s, r, f, -3.45, -1.95, n=1)
     # lower floor: white stucco with heavy mouldings, blind panels of foliage, small windows
     s.rise(plan, [(.45, 0), (.45, .18), (.36, .24), (.16, .50), (.16, .60), (.22, .66), (.22, .74), (.05, .92), (0, 1.0)], 'white'); s.rise(plan, [(0, 3.25), (.06, 3.32), (.06, 3.42), (.14, 3.5), (.30, 3.78), (.36, 3.84), (.36, 4.05), (.26, 4.1), (.26, Z)], 'white', floor='teak')
     with s.put(at=(0, y0, 0)):
@@ -43,7 +43,8 @@ def ho_trai(far=False):
         s.block(.88, 1.78, -3.36, -3.26, Z+.72, Z+.82, 'red', skip='lr'); s.block(.88, 1.78, -3.34, -3.28, Z, Z+.66, 'red_dark', skip='lrud'); p.flower(s, 1.33, Z+.36, -3.36, .18, 'gold', None, 6); p.pelmet(s, .86, 1.8, 6.14, .42, -3.36, n=8, top=.06)
     s.quad((-.42, -1.98, Z), (.42, -1.98, Z), (.42, -1.98, 6.15), (-.42, -1.98, 6.15), 'dark'); p.frame(s, -.42, .42, Z, 6.15, -1.97, .1, 'gold', .06, 'lrt'); p.pelmet(s, -.64, .64, 6.3, .5, -3.36, n=8); s.block(-1.58, 1.58, -3.42, -3.2, 6.24, 6.42, 'gold', skip='b')
     q = field(s, r, f, -3.32, -1.55, 1.55, 6.42, 'red_dark', 'gold', .09); p.foliage(s, q, -2, 2, 6.46, 9, -3.38, .27, limit=5); p.stairs(s, 1.3, .8, .55, 3, y0-.42, 'step_grey', 'white', cw=.2)
-    with s.put(at=(0, 4.0, 0), turn=180): T = r.edge(2.05, -2.05, r.steps[2], 8, -.12); s.add([(-2.05, 0, Z), (2.05, 0, Z)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], 'red'); s.block(-2.05, 2.05, -.06, 0, 5.8, 5.92, 'red_dark', skip='blr'); [p.flower(s, x, 5.2, -.03, .4, 'gold', 'glass_green', 6) for x in (-1.1, 0, 1.1)]
+    ceiling(s, r, r.steps[2], 4.0, 4.73, n=1)
+    with s.put(at=(0, 4.0, 0), turn=180): T = r.edge(2.05, -2.05, r.steps[2], 8, -.12, Z+.005); s.add([(-2.05, 0, Z), (2.05, 0, Z)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], 'red'); s.block(-2.05, 2.05, -.06, 0, 5.8, 5.92, 'red_dark', skip='blr'); [p.flower(s, x, 5.2, -.03, .4, 'gold', 'glass_green', 6) for x in (-1.1, 0, 1.1)]
     return s
 
 
@@ -57,13 +58,13 @@ def sala(far=False):
             for _ in s.both(): s.quad((3.01, y, .37), (3.29, y, .37), (3.29, y, 2.7), (3.01, y, 2.7), 'red'); s.quad((3.15, y-.14, .37), (3.15, y+.14, .37), (3.15, y+.14, 2.7), (3.15, y-.14, 2.7), 'red')
         for _ in s.both(): s.quad((3.2, -4.75, 1.0), (3.2, 4.75, 1.0), (3.2, 4.75, 1.13), (3.2, -4.75, 1.13), 'red'); s.quad((3.2, -4.75, .55), (3.2, 4.75, .55), (3.2, 4.75, .65), (3.2, -4.75, .65), 'red'); s.quad((3.2, -4.9, 2.55), (3.2, 4.9, 2.55), (3.2, 4.9, 2.85), (3.2, -4.9, 2.85), 'teak_dark')
         for t in (0, 180):
-            with s.put(turn=t): T = r.edge(2.9, -2.9, r.steps[0], 8, .02); s.add([(-2.95, -5.0, 2.62), (-1.95, -5.0, 2.79), (1.95, -5.0, 2.79), (2.95, -5.0, 2.62)]+[(x, -5.0, z) for x, z in T], [tuple(range(13))], 'gilt', .7); s.quad((-3.1, -4.8, 2.43), (3.1, -4.8, 2.43), (3.1, -4.8, 2.62), (-3.1, -4.8, 2.62), 'teak_dark')
+            with s.put(turn=t): T = r.edge(2.9, -2.9, r.steps[0], 8, .02, 2.62+.005); s.add([(-2.95, -5.0, 2.62), (-1.95, -5.0, 2.79), (1.95, -5.0, 2.79), (2.95, -5.0, 2.62)]+[(x, -5.0, z) for x, z in T], [tuple(range(4+len(T)))], 'gilt', .7); s.quad((-3.1, -4.8, 2.43), (3.1, -4.8, 2.43), (3.1, -4.8, 2.62), (-3.1, -4.8, 2.62), 'teak_dark')
         return s
     look = dict(fins=8, comb=.09, horn=.85, seg=(3, 3), tail=.55, paint='gold', trim='gold_deep', up=.09, down=.17, thick=.09, under=False); cover(s, r, (6, 5), 'tile_brown', look, dict(look, fins=0, sides=3, seg=(2, 2), crest=False), dict(look, fins=0, sides=3, crest=False), patch=2.6, gap=0, wall_x=[None]*3, crown=None, fascia='red_dark', face='red')
     s.rise(rect(7.0, 10.2), [(.30, 0), (.30, .10), (.12, .16), (.12, .26), (.2, .3), (.2, .38)], 'white', floor='step')
-    for S in r.steps: ceiling(s, r, S, S.y0+.1, S.y1-.1, 'red_dark', tone=1.)   # the open roof is seen from below
+    for S in r.steps: ceiling(s, r, S, S.y0+.1, S.y1-.1, 'teak_light', 1, 1., 1.0, (.42,) if S.y1-S.y0 > 5 else ())   # the open roof is seen from below
     for _ in s.both():
-        for y in Y: p.column(s, 3.15, y, .38, 2.42, .15, 'red', 'gold_deep', 'gold', seg=5, k=.8); s.beam((0, y, 2.52), (3.1, y, 2.52), .16, .18, 'teak_dark', skip='ab')
+        for y in Y: p.column(s, 3.15, y, .38, 2.42, .13, 'red', 'gold_deep', 'gold', square=True, k=.8); s.beam((0, y, 2.52), (3.1, y, 2.52), .16, .18, 'teak_dark', skip='ab')
         s.block(3.06, 3.24, -4.85, 4.85, 2.40, 2.55, 'teak_dark', skip='fbu')
         with s.put(at=(3.15, -4.75, 0), turn=90): s.block(0, 9.5, -.05, .05, 1.02, 1.12, 'red', skip='lr'); s.block(0, 9.5, -.04, .04, .56, .64, 'red', skip='lr'); [s.block(q-.03, q+.03, -.03, .03, .64, 1.02, 'gold_deep', skip='udr') for q in [.68+i*1.36 for i in range(7)]]
     for t in (0, 180):
@@ -83,9 +84,9 @@ def kuti_l(far=False):
             s.quad((2.1, -8.6, 0), (2.4, -8.6, 0), (2.4, -8.6, 4.7), (2.1, -8.6, 4.7), 'white')
         s.quad((-2.4, -8.6, 2.7), (2.4, -8.6, 2.7), (2.4, -8.6, 3.7), (-2.4, -8.6, 3.7), 'teak'); s.add([(-2.4, -8.6, 4.65), (2.4, -8.6, 4.65), (0, -8.6, 6.2)], [(0, 1, 2)], 'gilt'); s.quad((-1.0, -7.56, .3), (1.0, -7.56, .3), (1.0, -7.56, 2.5), (-1.0, -7.56, 2.5), 'teak_dark'); [s.quad((e*3.3-.7, -7.56, .9), (e*3.3+.7, -7.56, .9), (e*3.3+.7, -7.56, 2.2), (e*3.3-.7, -7.56, 2.2), 'teak_dark') for e in (-1, 1)]
         for t, q in ((0, Y0), (180, Y1)):
-            with s.put(at=(0, q if t else q, 0), turn=t): T = r.edge(W, -W, r.steps[0], 4, -.1); s.add([(-W, 0, 5.0), (W, 0, 5.0)]+[(x, 0, z) for x, z in T], [tuple(range(7))], 'teak')
+            with s.put(at=(0, q if t else q, 0), turn=t): T = r.edge(W, -W, r.steps[0], 4, -.1, 5.0+.005); s.add([(-W, 0, 5.0), (W, 0, 5.0)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], 'teak')
         return s
-    cover(s, r, (5, 5), 'tile_brown', dict(fins=0, horn=0, tail=.35, seg=(2, 2), paint='white', trim='white', crest=False, sides=3, down=.2, under=False), patch=4.4, gap=0, wall_x=[W-.1], fascia='teak_dark', soffit='teak')
+    cover(s, r, (5, 5), 'tile_brown', dict(fins=0, horn=0, tail=.35, seg=(2, 2), paint='white', trim='white', crest=False, sides=3, down=.2, under=False), patch=4.4, gap=0, wall_x=[W-.1], fascia='teak_dark', soffit='teak', core=(-7.3, 7.3))
     cover(s, g, (6,), 'tile_brown', dict(fins=6, horn=.85, tail=.5, seg=(4,), paint='gold', trim='gold_deep', crest=False, down=.2), dict(fins=0, horn=0, tail=.01, seg=(1,), sides=3, crest=False), patch=2.6, gap=0, wall_x=[None], fascia='red_dark')
     ceiling(s, r, r.steps[0], -8.55, -7.3, 'teak'); ceiling(s, r, r.steps[0], 7.3, 8.55, 'teak'); ceiling(s, g, g.steps[0], -8.95, -7.4, 'red_dark')
     s.rise(rect(2*W, 15), [(.12, 0), (.12, .22), (0, .28)], 'stone')
@@ -97,12 +98,13 @@ def kuti_l(far=False):
                 c = (i+.5)*3
                 for z, y in ((.95, 0), (3.55, .15)):
                     pane(s, c-.6, c+.6, z, z+1.2, y)
+                    if y == 0: s.add([(c-1.25, 0, z+1.46), (c-1.25, -.42, z+1.30), (c+1.25, -.42, z+1.30), (c+1.25, 0, z+1.46), (c-1.25, -.42, z+1.24), (c+1.25, -.42, z+1.24)], [(0, 1, 2, 3), (1, 4, 5, 2)], 'tile_brown')      # small tiled canopy
                     for e in (-1, 1): s.quad((c+e*.93-.27, y-.09, z-.02), (c+e*.93+.27, y-.09, z-.02), (c+e*.93+.27, y-.09, z+1.22), (c+e*.93-.27, y-.09, z+1.22), 'teak')
                     None
     for t, y in ((0, Y0), (180, Y1)):
         with s.put(at=(0, y, 0), turn=t):
             dr = [(-.9, .9, .28, 2.4, 'teak_dark', .15)] if t == 0 else []; s.wall(2*W, .28, F, 'white', dr, x0=-W, rows=[.6, F-.5]); s.block(-W, W, -.1, .1, F-.10, F+.10, 'teak_dark', skip='blr')
-            with s.put(at=(0, .15, 0)): T = r.edge(W-.15, -W+.15, r.steps[0], 6, -.1); s.wall(2*W-.3, F, 4.88, 'teak_light', x0=-W+.15, cols=[-1.6, 1.6]); pane(s, -.8, .8, F+.05, 4.75, 0) if t == 0 else None; s.add([(-W+.15, 0, 4.88), (W-.15, 0, 4.88)]+[(x, 0, max(4.88, z)) for x, z in T], [tuple(range(9))], 'teak')
+            with s.put(at=(0, .15, 0)): T = r.edge(W-.15, -W+.15, r.steps[0], 6, -.1, 4.88+.005); s.wall(2*W-.3, F, 4.88, 'teak_light', x0=-W+.15, cols=[-1.6, 1.6]); pane(s, -.8, .8, F+.05, 4.75, 0) if t == 0 else None; s.add([(-W+.15, 0, 4.88), (W-.15, 0, 4.88)]+[(x, 0, max(4.88, z)) for x, z in T], [tuple(range(2+len(T)))], 'teak')
             for e in (-1, 1): pane(s, e*3.3-.6, e*3.3+.6, .95, 2.15, 0); pane(s, e*3.3-.6, e*3.3+.6, 3.55, 4.75, .15)
             for i in range(5): s.quad((-4.0+i*2-.05, .1, 4.88), (-4.0+i*2+.05, .1, 4.88), (-4.0+i*2+.05, .1, r.under(abs(-4+i*2)+.05, r.steps[0])), (-4.0+i*2-.05, .1, r.under(abs(-4+i*2)+.05, r.steps[0])), 'teak_dark')
             if t == 0: p.frame(s, -.9, .9, .28, 2.4, 0, .1, 'teak', .07, 'lrt')
@@ -130,9 +132,9 @@ def kuti_s(far=False):
             s.quad((2.13, -4.15, .3), (2.37, -4.15, .3), (2.37, -4.15, 2.6), (2.13, -4.15, 2.6), 'teak'); s.quad((2.25, -4.27, .3), (2.25, -4.03, .3), (2.25, -4.03, 2.6), (2.25, -4.27, 2.6), 'teak'); s.quad((2.25, -4.1, .94), (2.25, -2.4, .94), (2.25, -2.4, 1.04), (2.25, -4.1, 1.04), 'teak'); [s.quad((2.25, q-.04, .3), (2.25, q+.04, .3), (2.25, q+.04, .95), (2.25, q-.04, .95), 'teak_light') for q in (-3.8, -3.4, -3.0, -2.6)]; s.quad((2.25, -4.1, 2.42), (2.25, -2.4, 2.42), (2.25, -2.4, 2.66), (2.25, -4.1, 2.66), 'teak_dark')
         s.quad((-.6, -2.45, .3), (.6, -2.45, .3), (.6, -2.45, 2.2), (-.6, -2.45, 2.2), 'teak_dark')
         for t, y, S in ((0, -4.2, r.steps[0]), (180, 4.2, r.steps[1])):
-            with s.put(at=(0, y, 0), turn=t): T = r.edge(2.4, -2.4, S, 4, -.1); s.add([(-2.4, 0, 2.55), (2.4, 0, 2.55)]+[(x, 0, z) for x, z in T], [tuple(range(7))], 'teak')
+            with s.put(at=(0, y, 0), turn=t): T = r.edge(2.4, -2.4, S, 4, -.1, 2.55+.005); s.add([(-2.4, 0, 2.55), (2.4, 0, 2.55)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], 'teak')
         return s
-    cover(s, r, (7, 6), 'tile_brown', dict(fins=6, horn=.6, tail=.42, seg=(3, 3), paint='teak', trim='teak_dark', fin='teak', crest=False, up=.09, down=.17, tail_paint='gold_deep'), dict(fins=0, horn=.5, tail=.36, seg=(3, 2), paint='teak', trim='teak_dark', crest=False, sides=3, up=.09, down=.17), patch=2.0, gap=0, wall_x=[None, W], fascia='teak_dark', soffit='teak', face='teak_dark', cap='tile_dark')
+    cover(s, r, (7, 6), 'tile_brown', dict(fins=6, horn=.6, tail=.42, seg=(3, 3), paint='teak', trim='teak_dark', fin='teak', crest=False, up=.09, down=.17, tail_paint='gold_deep'), dict(fins=0, horn=.5, tail=.36, seg=(3, 2), paint='teak', trim='teak_dark', crest=False, sides=3, up=.09, down=.17), patch=2.0, gap=0, wall_x=[None, W], fascia='teak_dark', soffit='teak', face='teak_dark', cap='tile_dark', core=(-2.3, 4.1))
     s.rise(rect(2*W, 6.6, .9), [(.14, 0), (.14, .2), (0, .3)], 'stone'); s.rise(rect(4.9, 1.9, -3.35), [(.0, 0), (0, .3)], 'stone', floor='step')
     for _ in s.both():
         with s.put(at=(W, -2.4, 0), turn=90):
@@ -141,12 +143,12 @@ def kuti_s(far=False):
                 p.frame(s, c-.5, c+.5, .98, 2.02, 0, .07, 'teak_dark', .05); s.quad((c-.03, .05, .98), (c+.03, .05, .98), (c+.03, .05, 2.02), (c-.03, .05, 2.02), 'teak')
                 for e in (-1, 1): s.block(c+e*.80-.23, c+e*.80+.23, -.07, 0, .95, 2.05, 'teak', skip='bdu')
         p.column(s, 2.25, -4.15, .3, 2.30, .11, 'teak', 'teak_dark', 'teak_dark', seg=6, k=.6); s.block(2.17, 2.33, -4.2, -2.4, 2.26, 2.40, 'teak_dark', skip='b')
-        with s.put(at=(2.25, -4.1, 0), turn=90): s.block(0, 1.6, -.04, .04, .95, 1.03, 'teak', skip='lr'); [s.block(q-.03, q+.03, -.02, .02, .3, .95, 'teak_light', skip='ud') for q in (.25, .55, .85, 1.15, 1.45)]
+        with s.put(at=(2.25, -4.1, 0), turn=90): s.block(0, 1.6, -.04, .04, .95, 1.03, 'teak', skip='lr'); [s.block(q-.03, q+.03, -.02, .02, .3, .95, 'teak_light', skip='ud') for q in (.25, .65, 1.05, 1.45)]
     with s.put(at=(0, -2.4, 0)):
-        T = r.edge(W, -W, r.steps[1], 6, -.1); s.wall(2*W, .3, 2.4, 'cream', [(-.55, .55, .3, 2.3, 'teak_dark', .12), (1.4, 2.2, 1.1, 2.0, 'pane', .1), (-2.2, -1.4, 1.1, 2.0, 'pane', .1)], x0=-W, rows=[.65]); s.add([(-W, 0, 2.4), (W, 0, 2.4)]+[(x, 0, z) for x, z in T], [tuple(range(9))], 'teak'); p.frame(s, -.55, .55, .3, 2.3, 0, .1, 'teak', .07, 'lrt'); [p.frame(s, a, a+.8, 1.1, 2.0, 0, .07, 'teak_dark', .05, edge=False) for a in (1.4, -2.2)]
+        T = r.edge(W, -W, r.steps[1], 6, -.1, 2.4+.005); s.wall(2*W, .3, 2.4, 'cream', [(-.55, .55, .3, 2.3, 'teak_dark', .12), (1.4, 2.2, 1.1, 2.0, 'pane', .1), (-2.2, -1.4, 1.1, 2.0, 'pane', .1)], x0=-W, rows=[.65]); s.add([(-W, 0, 2.4), (W, 0, 2.4)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], 'teak'); p.frame(s, -.55, .55, .3, 2.3, 0, .1, 'teak', .07, 'lrt'); [p.frame(s, a, a+.8, 1.1, 2.0, 0, .07, 'teak_dark', .05, edge=False) for a in (1.4, -2.2)]
     q = field(s, r, r.steps[0], -4.2, -2.35, 2.35, 2.40, 'teak_light', 'teak_dark', .08, -.1); p.flower(s, 0, 3.18, -4.26, .30, 'gold', 'glass_green', 8); s.block(-2.4, 2.4, -4.28, -4.12, 2.28, 2.46, 'teak_dark', skip='blr'); [s.block(x-.03, x+.03, -4.25, -4.2, 2.46, r.under(abs(x), r.steps[0])-.1, 'teak_dark', skip='bdu') for x in (-1.5, -.9, .9, 1.5)]
-    with s.put(at=(0, 4.2, 0), turn=180): T = r.edge(W, -W, r.steps[1], 6, -.1); s.wall(2*W, .3, 2.4, 'cream', x0=-W, rows=[.65]); s.add([(-W, 0, 2.4), (W, 0, 2.4)]+[(x, 0, z) for x, z in T], [tuple(range(9))], 'teak'); s.block(-W, W, -.08, 0, 2.3, 2.44, 'teak_dark', skip='blr')
-    ceiling(s, r, r.steps[0], -4.75, -2.4, 'teak'); ceiling(s, r, r.steps[1], 4.2, 4.75, 'teak'); ceiling(s, r, r.steps[1], -2.85, -2.4, 'teak')
+    with s.put(at=(0, 4.2, 0), turn=180): T = r.edge(W, -W, r.steps[1], 6, -.1, 2.4+.005); s.wall(2*W, .3, 2.4, 'cream', x0=-W, rows=[.65]); s.add([(-W, 0, 2.4), (W, 0, 2.4)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], 'teak'); s.block(-W, W, -.08, 0, 2.3, 2.44, 'teak_dark', skip='blr')
+    ceiling(s, r, r.steps[0], -4.75, -2.4, 'teak'); ceiling(s, r, r.steps[1], 4.2, 4.75, 'teak'); ceiling(s, r, r.steps[1], -2.85, -2.4, 'teak', n=1)
     p.stairs(s, 1.5, .4, .3, 2, -4.3, 'step_grey', cheeks=False); return s
 
 
@@ -224,7 +226,7 @@ def gate_khong(far=False):
             s.rise([(C, -1.0), (2.75, -1.0), (2.75, -.8), (3.15, -.8), (3.15, .8), (2.75, .8), (2.75, 1.0), (C, 1.0)], [(0, 0), (0, .9), (0, 3.62)], 'white', floor='white')
             for t in (0, 180):                                           # plinth and cornice go round the outside only, the way through stays 3.4 m wide
                 with s.put(turn=t, size=(1 if t == 0 else -1, 1, 1)):
-                    for y0, z0, z1, d in ((-1.0, 0, .28, .22), (-1.0, .28, .52, .12), (-1.0, .52, .6, .17), (-1.0, 3.2, 3.32, .08), (-1.0, 3.32, 3.5, .18), (-1.0, 3.5, 3.62, .12)): s.block(C+.0, 2.75+d, y0-d, -.8, z0, z1, 'white', skip='bdl' if z0 else 'bl'); s.block(2.75, 3.15+d, -.8-d, 0, z0, z1, 'white', skip='bdl' if z0 else 'bl')
+                    for y0, z0, z1, d in ((-1.0, 0, .28, .22), (-1.0, .28, .52, .12), (-1.0, .52, .6, .17), (-1.0, 3.2, 3.32, .08), (-1.0, 3.32, 3.5, .18), (-1.0, 3.5, 3.62, .12)): s.block(C+.0, 2.75+d, y0-d, -.8, z0, z1, 'white', skip='bd'); s.block(2.75, 3.15+d, -.8-d, 0, z0, z1, 'white', skip='bdl' if z0 else 'bl')
                     p.tendrils(s, 1.83, 2.62, .93, 3.07, -1.03); p.frame(s, 1.85, 2.6, .95, 3.05, -1.0, .06, 'stucco', .05)
         z = 3.62 if not far else 3.7; s.block(C, 2.42, -1.0, 1.0, z, 4.75, 'white', skip='dl')
         if not far:                                                      # small spires over the outer piers
@@ -251,14 +253,14 @@ def gate_khong(far=False):
     for t in (0, 180):
         with s.put(at=(0, 0, 0), turn=t):
             m = 5 if far else 14; o, q = [], []
-            for i in range(m+1): u = 2*i/m-1; y = -1.18 if far else -1.16; o.append((2.55*u, y, 3.35+2.15*(1-abs(u)**1.5)**.85)); q.append((1.78*u, y, 3.28+.98*(1-abs(u)**2.2)))
+            for i in range(m+1): u = 2*i/m-1; y = -1.18 if far else -1.16; o.append((2.55*u, y, 3.35+2.15*(1-abs(u)**1.5)**.85)); q.append((1.78*u, y, 3.34+.92*(1-abs(u)**2.2)))
             s.band(q, o, 'cream'); s.band(o, [(x, -.98, z) for x, y, z in o], 'cream')
             if not far:
                 s.band([(x, -.98, z) for x, y, z in q], q, 'cream'); v, f = [], []
                 for i in range(m): a, b = o[i], o[i+1]; k = len(v); c = lerp(a, b, .5); g = 1 if c[0] > 0 else -1; v += [(a[0], -1.12, a[2]), (b[0], -1.12, b[2]), (c[0]+g*.12, -1.12, c[2]+.42)]; f.append((k, k+1, k+2))
                 s.add(v, f, 'cream'); i2 = [lerp(a, b, .12) for a, b in zip(q, o)]; s.band([(x, -1.19, z-.05) for x, y, z in i2], [(x, -1.19, z+.05) for x, y, z in i2], 'gold')
                 for i in range(7):
-                    u = (i+.5)/7*2-1; a, b = lerp(q[0], q[-1], .5), 0; xx = 2.14*u; zo = 3.35+2.15*(1-abs(xx/2.55)**1.5)**.85; zi = 3.28+.98*(1-min(1, abs(xx/1.78))**2.2); p.scroll(s, xx, (zo+zi)/2+(.06 if abs(u) > .8 else 0), -1.19, .30, 1 if u > 0 else -1, -1.9 if u > 0 else -1.24, 'white', 1, 6)
+                    u = (i+.5)/7*2-1; a, b = lerp(q[0], q[-1], .5), 0; xx = 2.14*u; zo = 3.35+2.15*(1-abs(xx/2.55)**1.5)**.85; zi = 3.34+.92*(1-min(1, abs(xx/1.78))**2.2); p.scroll(s, xx, (zo+zi)/2+(.06 if abs(u) > .8 else 0), -1.19, .31, (1 if u > 0 else -1)*(1 if i % 2 else -1), -1.57+(.5 if u > 0 else -.5), 'white', 3, 6)
                 for e in (-1, 1): s.tube([(e*2.3, -1.1, 3.45), (e*2.62, -1.14, 3.38), (e*2.92, -1.16, 3.55), (e*2.98, -1.16, 3.88), (e*2.86, -1.16, 4.12), (e*3.02, -1.16, 4.45)], [.17, .19, .17, .14, .10, 0], 'cream', sides=6, side=(0, 1, 0), soft=True, phase=0)
     return s
 

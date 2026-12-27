@@ -2,11 +2,12 @@
 
     slot="blender -b"
     $slot --factory-startup --python build.py -- sheet                     all 64 cells, day and night (raw pictures into scratch/raw)
+    $slot --factory-startup --python build.py -- sheet rows=0,1            two rows; four such runs (0,1 2,3 4,5 6,7) leave the slot free in between, 1 to 2.5 minutes each
     $slot --factory-startup --python build.py -- sheet only=bakery,barber  a few of them again
     $slot --factory-startup --python build.py -- sheet rough               quick look
+    $slot --factory-startup --python build.py -- dry                       only build, no pictures: finds faults in 5 seconds
     $slot --factory-startup --python build.py -- parts                     parts.glb
-
-The game loads what split.py makes of the sheets: the mask of the plaster in a file of its own.
+then sheet.py (puts the sheet together) and check.py (the rules).
 """
 import json, os, sys, time
 from pathlib import Path
@@ -53,7 +54,7 @@ def sheet():
                 x = round((k*PITCH+SIDE)*128)*ss; q = a[:, x:x+PX*ss]
                 def ch(*e): v = np.stack([q[:, :, next(i for i, c in enumerate(names) if c.endswith(t))] for t in e], -1).astype('f4'); return v.reshape(PY, ss, PX, ss, -1).mean((1, 3)).astype('f2')
                 if night: np.savez(RAW/f'{n}.night.npz', rgb=ch('Combined.R', 'Combined.G', 'Combined.B'))
-                else: np.savez(RAW/f'{n}.day.npz', rgb=ch('Combined.R', 'Combined.G', 'Combined.B'), alb=ch('DiffCol.R', 'DiffCol.G', 'DiffCol.B'), mask=ch('mask.X')[..., 0], ao=ch('AO.R')[..., 0])
+                else: np.savez(RAW/f'{n}.day.npz', rgb=ch('Combined.R', 'Combined.G', 'Combined.B'), alb=ch('DiffCol.R', 'DiffCol.G', 'DiffCol.B'), mask=ch('mask.X')[..., 0], ao=ch('AO.R')[..., 0], depth=ch('depth.X')[..., 0])
         print('FACADES', 'night' if night else 'day', len(todo), 'cells', round(time.time()-t1, 1), 's', flush=True)
     f.replace(RAW/'row-last.exr'); d = RAW/'info.json'; old = json.loads(d.read_text()) if d.exists() else {}; old.update(info); d.write_text(json.dumps(old, indent=1)); print('FACADES done', round(time.time()-t0, 1), 's', flush=True)
 

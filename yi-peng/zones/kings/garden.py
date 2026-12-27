@@ -9,7 +9,7 @@ YC = -.6
 
 
 def leafmats():
-    return dict(bark=kit.mat('M_tree_bark', '#7a6a58', rough=.9, detail='wood'), leaf=kit.mat('LEAF_spray', '#4f7c35', rough=.62), solid=kit.mat('LEAF_shade', '#4a7534', rough=.8), stone=kit.mat('M_granite_stone', '#9a918a', rough=.42, detail='cloth'),
+    return dict(bark=kit.mat('M_tree_bark', '#7a6a58', rough=.9, detail='wood'), leaf=kit.mat('LEAF_spray', '#4f7c35', rough=.62), solid=kit.mat('LEAF_shade', '#4a7534', rough=.8), stone=kit.mat('M_granite_stone', '#9a918a', rough=.42, detail='metal'),
                 iron=kit.mat('M_square_iron', '#2b2a2c', rough=.5, metal=.5, detail='metal'), milk=kit.mat('GLOW_square_lamp', '#ffe2ad', glow=6.))
 
 
@@ -22,14 +22,14 @@ def spray(b, M, p, a, pitch, L, W, col, droop=.25, kind=0):
     if kind == 2:                                                                # a feathered leaf: three slim blades from one stalk
         V = []
         for g, k in ((0, 1.), (-.50, .82), (.50, .82)): a1, b1 = cos(g), sin(g); V += [u(-W*.36*b1, W*.36*a1, 0), u(W*.36*b1, -W*.36*a1, 0), u(f*k*a1, f*k*b1, r*k-droop*L*k)]
-        b.mesh(V, [(0, 1, 2), (3, 4, 5), (6, 7, 8)], M['leaf'], col, .16, each=True)
+        b.mesh(V, [(0, 1, 2), (3, 4, 5), (6, 7, 8)], M['leaf'], col, .12, each=True)
     elif kind: v = [u(0, 0, 0), u(f*.45, W, r*.45-.02), u(f, 0, r-droop*L*.4), u(f*.45, -W, r*.45-.02), u(f*.48, 0, r*.5+.05*L)]; b.mesh(v, [(0, 4, 1), (1, 4, 2), (2, 4, 3), (3, 4, 0)], M['leaf'], col, .16)
     else: v = [u(0, 0, 0), u(f*.55, W, r*.55), u(f, 0, r-droop*L), u(f*.55, -W, r*.55)]; b.mesh(v, [(0, 2, 1), (0, 3, 2)], M['leaf'], col, .16)
 
 
 def frangipani(M, seed=3):
     """many grey stems, forked again and again, a wheel of long leaves on every tip, white flowers"""
-    R = random.Random(seed); b = Batch(seed); greens = ('#3f6f33', '#4c7e3a', '#5b8c42', '#37632f', '#6b9a4c')
+    R = random.Random(seed); b = Batch(seed); greens = ('#3a5b2d', '#426530', '#4b6d34', '#355429', '#527338')
     def grow(p, a, tilt, L, r, n):
         q = add(p, (cos(a)*sin(tilt), sin(a)*sin(tilt), cos(tilt)), L); b.rod(p, q, r, M['bark'], ('#9a8c7c', '#8b7d6d')[n % 2], (3, 4, 5, 6)[n], tip=r*.72, caps=False)
         if n == 0:
@@ -44,7 +44,7 @@ def frangipani(M, seed=3):
     return b
 
 
-def flame_tree(M, seed=8, bloom=.16, tones=('#456f2e', '#547f35', '#62903c', '#3b622a', '#7ba048'), flowers=('#d8432a', '#e0572c', '#c93422'), H=8.6, W=5.4):
+def flame_tree(M, seed=8, bloom=.16, tones=('#3c5b29', '#44642d', '#4b6c30', '#385527', '#547335'), flowers=('#d8432a', '#e0572c', '#c93422'), H=8.6, W=5.4):
     """a street tree with a flat wide crown: strong low forks, feathery boughs in layers, some of them in flower"""
     R = random.Random(seed); b = Batch(seed); top = []
     b.rod((0, 0, 0), (.05, .03, .35), .34, M['bark'], '#6d5d4d', 8, tip=.25, caps=False); b.rod((.05, .03, .35), (.14, .10, 2.3), .25, M['bark'], '#73624f', 7, tip=.21, caps=False)
@@ -65,10 +65,10 @@ def bush(M, seed=2):
     """a clipped ball on a stem, as along the wall of the hall"""
     R = random.Random(seed); b = Batch(seed); b.rod((0, 0, 0), (.03, .01, .8), .045, M['solid'], '#6d5d4d', 4, caps=False); n = 8; S = [(.10, .62), (.44, .74), (.58, 1.02), (.55, 1.32), (.38, 1.62), (.16, 1.83), (.02, 1.92)]
     P = [(r*(1+R.uniform(-.10, .10))*cos(tau*i/n+.2*j), r*(1+R.uniform(-.10, .10))*sin(tau*i/n+.2*j), z+R.uniform(-.04, .04)) for j, (r, z) in enumerate(S) for i in range(n)]
-    b.mesh(P, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(len(S)-1) for i in range(n)]+[tuple(range(n))[::-1]], M['solid'], '#4d7c36', .16, True, True); return b
+    b.mesh(P, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(len(S)-1) for i in range(n)]+[tuple(range(n))[::-1]], M['solid'], '#42632d', .12, True, True); return b
 
 
-def hedge(b, M, pts, w=.8, h=.75, col='#47742f'):
+def hedge(b, M, pts, w=.8, h=.75, col='#3f5f2b'):
     """a clipped hedge along a line, a little uneven"""
     R = b.rng
     for p, q in zip(pts, pts[1:]):
@@ -84,7 +84,7 @@ def planter(M, seed=5):
     R = random.Random(seed); b = Batch(seed); S = M['stone']
     b.box((0, 0, .36), (.86, .86, .72), S, '#8e8780', .02, skip='bt'); b.box((0, 0, .735), (.92, .92, .05), S, '#9d968e', .02, skip='b'); b.box((0, 0, .765), (.74, .74, .012), S, '#4b3c30', .02, skip='bnswe')
     for i in range(17):
-        a = R.random()*tau; r = R.uniform(.02, .26); p = (r*cos(a), r*sin(a), .74); h = R.uniform(.85, 1.45); k = R.uniform(.10, .42); w = .035; c, s = cos(a), sin(a); m = (p[0]+c*k*.35, p[1]+s*k*.35, p[2]+h*.62); t = (p[0]+c*k, p[1]+s*k, p[2]+h); b.mesh([(p[0]-s*w, p[1]+c*w, p[2]), (p[0]+s*w, p[1]-c*w, p[2]), (m[0]+s*w*.8, m[1]-c*w*.8, m[2]), t, (m[0]-s*w*.8, m[1]+c*w*.8, m[2])], [(0, 1, 2, 4), (4, 2, 3)], M['leaf'], R.choice(('#6f9438', '#86a848', '#5b8232', '#9db45a')), .12)
+        a = R.random()*tau; r = R.uniform(.02, .26); p = (r*cos(a), r*sin(a), .74); h = R.uniform(.85, 1.45); k = R.uniform(.10, .42); w = .035; c, s = cos(a), sin(a); m = (p[0]+c*k*.35, p[1]+s*k*.35, p[2]+h*.62); t = (p[0]+c*k, p[1]+s*k, p[2]+h); b.mesh([(p[0]-s*w, p[1]+c*w, p[2]), (p[0]+s*w, p[1]-c*w, p[2]), (m[0]+s*w*.8, m[1]-c*w*.8, m[2]), t, (m[0]-s*w*.8, m[1]+c*w*.8, m[2])], [(0, 1, 2, 4), (4, 2, 3)], M['leaf'], R.choice(('#506a30', '#597335', '#46612d', '#61763c')), .12)
     return b
 
 

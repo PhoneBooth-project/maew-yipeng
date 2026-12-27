@@ -31,3 +31,9 @@ Data © OpenStreetMap contributors, ODbL 1.0; see `../NOTICE.md`.
 `own` (only there do their things stand; everywhere else in `cut` the houses, trees and temples of the map come in), `floor` (what the
 model paves itself), and `busy` with `busy_width` (the middle of a street full of stalls: no posts, no trees). The two models were cut
 down to what the map cannot know with `zones/today.py`; the whole ones are in commit 89c6b69.
+
+## The walls
+
+`city/facades/build.py` renders 64 pictures of walls and shops, by day and after dark, with a mask of the plaster and a picture of the depth; `split.py` makes the files for
+the browser. `game/house-plan.js` decides which picture a unit of a wall shows, `game/houses.js` draws it. On a computer the shader follows the line of sight into the depth
+picture, so that a shop is a room and not a painted wall; phones (`?lite=1`) show the flat pictures at half the size.

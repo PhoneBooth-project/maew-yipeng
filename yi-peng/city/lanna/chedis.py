@@ -42,7 +42,7 @@ def bell(s, r, z, h, paint, seg=20, band=None):
 
 def cushion(s, r, z, h, paint, seg, lip=.14):
     """มาลัยเถา: one round moulding of the three under the bell"""
-    s.lathe([(r*.94, z), (r*.94, z+h*.16), None, (r+lip*.5, z+h*.20), (r+lip, z+h*.34), (r+lip, z+h*.46), (r+lip*.4, z+h*.58), None, (r*.95, z+h*.64), (r*.95, z+h*.86), (r+lip*.3, z+h)], paint, seg=seg, cap=False)
+    s.lathe([(r*.94, z), (r*.94, z+h*.16), None, (r+lip*.5, z+h*.20), (r+lip, z+h*.34), (r+lip, z+h*.46), (r+lip*.4, z+h*.58), None, (r*.95, z+h*.64), (r+lip*.3, z+h), None, (r*.78, z+h+.01)], paint, seg=seg, cap=False)
 
 
 def spire_far(s, z, r, k, paint='gold', seg=6): s.lathe([(r*.95, z), (r*.95, z+.66*k), (r*1.0, z+1.0*k), (r*.36, z+3.7*k), (r*.22, z+4.6*k), (r*.30, z+4.9*k), (0, z+6.4*k)], paint, seg=seg, cap=False)
@@ -87,11 +87,11 @@ def chedi_gold(far=False):
     s.rise(rect(6.5, 6.5), [(.25, 0), (.25, .16), (.12, .24), (.04, .40), (.04, .52), (.14, .66), (.2, .7), (.2, .85)], 'red', floor='red_dark'); s.rise(rect(5.0, 5.0), [(0, .85), (0, 1.0), (-.12, 1.08), (-.12, 1.22), (-.02, 1.3), (-.02, 1.38)], 'gold_deep', floor='gold')
     s.rise(redent(2.05, [.28, .28]), [(.22, 1.38), (.22, 1.52), (.05, 1.74), (0, 1.8), (0, 2.45), (.07, 2.52), (.07, 2.68), (0, 2.75), (0, 3.3), (.22, 3.58), (.22, 3.74)], 'gold', floor='gold', mix=.05)
     z, r = 3.74, 1.98
-    for i in range(7): h = .60-.03*i; s.lathe([(r, z), (r+.07, z+h*.16), (r+.07, z+h*.30), (r-.05, z+h*.44), None, (r-.10, z+h*.48), (r-.13, z+h*.9), (r-.05, z+h)], 'gold', seg=13, cap=False); z += h; r -= .155
+    for i in range(7): h = .60-.03*i; s.lathe([(r, z), (r+.07, z+h*.16), (r+.07, z+h*.30), (r-.05, z+h*.44), None, (r-.11, z+h*.48), (r-.06, z+h), None, (r-.22, z+h+.01)], 'gold', seg=13, cap=False); z += h; r -= .155
     lotus(s, r+.08, z+.02, .22, 12, 'gold_deep', False, .10); bell(s, .80, z, 1.35, 'gold', 14, 'gold_deep'); spire(s, z+1.33, r=.44, k=(16-(z+1.33))/6.4, n=9, seg=11)
     for k in range(4):
         with s.put(turn=90*k):
-            umbrella_pole(s, 2.95, -2.95, .85, 3.2); q = [(-.34, 1.8), (.34, 1.8), (.34, 2.3), (0, 2.72), (-.34, 2.3)]; s.plate(q, -2.16, -2.05, 'red'); p.crownless(s, q, -2.17, 'gold_pale', .08)
+            umbrella_pole(s, 2.95, -2.95, .85, 3.2); [s.block(e*1.02-.10, e*1.02+.10, -2.085, -2.05, 1.8, 2.45, 'gold_deep', skip='budlr') for e in (-1, 1)]; [s.block(e*x-.10, e*x+.10, -2.085, -2.05, 2.75, 3.3, 'gold_deep', skip='budlr') for e in (-1, 1) for x in (.5, 1.2)]; q = [(-.34, 1.8), (.34, 1.8), (.34, 2.3), (0, 2.72), (-.34, 2.3)]; s.plate(q, -2.16, -2.05, 'red'); p.crownless(s, q, -2.17, 'gold_pale', .08)
             for i in range(4):                                           # low gilded fence of lotus buds on the edge of the terrace
                 x = -2.1+i*1.4; s.lathe([(.06, 0), (.11, .30), (0, .56)], 'gold', at=(x, -3.1, .85), seg=4, soft=False)
             s.block(-2.7, 2.7, -3.13, -3.07, 1.0, 1.06, 'gold_deep', skip='lr')
@@ -220,7 +220,7 @@ def chedi_ruin(far=False):
                 f.append((k, k+1, k+2, k+3)); K.append('lime' if lime[key] > .86 and not wet and t in (1, 2, 3) else 'algae' if wet else rng.choice(('brick', 'brick', 'brick', 'brick_old', 'brick_light'))); g = rng.gauss(1, .09); G.append((g, g, g*rng.uniform(.96, 1.04))); C.append((1.05, 1.05, .72, .72))
             if f: s.add(v, f, K, G, shade=C)
             if jut and (t < len(T)-1):                                   # the ledge where a course juts out over the next one
-                b = h+wide(min(z1, y+H*.5), q, prof, z0, z1) if j < m-1 else T[t+1][2]+T[t+1][3][0][1]; s.loft([ring(y, o, q, 1., y+.004), ring(y, b-.06, q if j < m-1 else T[t+1][4], 1., y+.03)], ['algae', 'moss', 'brick_dark'][rng.randrange(3)], tone=[rng.gauss(1, .12) for _ in range(n)])
+                b = h+wide(min(z1, y+H*.5), q, prof, z0, z1) if j < m-1 else T[t+1][2]+T[t+1][3][0][1]; s.loft([ring(y, o, q, 1., y+.004), ring(y, b-.06, q if j < m-1 else T[t+1][4], 1., y+.03)], ['algae', 'algae', 'moss', 'brick_dark'][rng.randrange(4)], tone=[rng.gauss(1, .12) for _ in range(n)])
     s.add([(1.62*math.cos(a), 1.62*math.sin(a), top(a)-.16) for a in A]+[(.1, .0, 6.75)], [(i, (i+1) % n, n) for i in range(n)], [rng.choice(('moss', 'algae', 'brick_dark')) for _ in range(n)], [rng.gauss(1, .1) for _ in range(n)])
     with s.put(at=(0, 0, 2.55)): niche(s, .85, 1.15, -2.76, .24, 'lime', leaves=0)
     edges = [(3.62, 1.0, 0), (3.25, 1.8, 0), (2.8, 4.8, .3), (2.3, 5.6, .8), (1.9, 6.2, 1.)]

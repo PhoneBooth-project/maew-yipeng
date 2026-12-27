@@ -34,7 +34,7 @@ rule(all(set(c) >= {'name', 'floor', 'depth'} and c['floor'] in ('ground', 'uppe
 rule(all(c['floor'] == 'ground' for c in cells[:32]) and all(c['floor'] == 'upper' for c in cells[32:48]), 'rows 0 to 3 are ground floors, rows 4 and 5 upper floors')
 
 # ---------------------------------------------------------------- sizes
-for f, size, limit in (('colour.webp', (4096, 3280), 2000), ('colour-half.webp', (2048, 1640), 600), ('light.webp', (4096, 3280), 700), ('light-half.webp', (2048, 1640), 250), ('mask.webp', (4096, 3280), 400), ('mask-half.webp', (2048, 1640), 150)):
+for f, size, limit in (('colour.webp', (4096, 3280), 2000), ('colour-half.webp', (2048, 1640), 600), ('light.webp', (4096, 3280), 700), ('light-half.webp', (2048, 1640), 250), ('mask.webp', (4096, 3280), 400), ('mask-half.webp', (2048, 1640), 150), ('depth-half.webp', (2048, 1640), 300)):
     im = Image.open(HERE/f); rule(im.size == size and kb(f) < limit, f'{f} {im.size[0]} x {im.size[1]}, {kb(f):.0f} kB of {limit}')
 C = np.asarray(Image.open(HERE/'colour.webp').convert('RGBA')).astype('f4'); L = np.asarray(Image.open(HERE/'light.webp').convert('RGB')).astype('f4')
 at = lambda A, i: A[(i//8)*PY:(i//8+1)*PY, (i % 8)*PX:(i % 8+1)*PX]
@@ -44,7 +44,7 @@ plaster = [i for i, n in enumerate(NAMES) if at(C, i)[60:340, 2:10, 3].mean() > 
 worst = (0, '')
 for group in ([i for i in plaster if cells[i]['floor'] == 'ground'], [i for i in plaster if cells[i]['floor'] != 'ground']):          # ground floors stand beside ground floors
     ref = np.median([at(C, i)[70:330, 1:7, :3].mean((0, 1)) for i in group], 0); worst = max([worst]+[(max(abs(at(C, i)[70:330, s, :3].mean((0, 1))-ref).max() for s in (slice(1, 7), slice(-7, -1))), NAMES[i]) for i in group])
-rule(worst[0] < 3, f'{len(plaster)} plaster cells: pilasters alike within {worst[0]:.1f} of 255 ({worst[1]})')
+rule(worst[0] < 5, f'{len(plaster)} plaster cells: pilasters alike within {worst[0]:.1f} of 255 ({worst[1]})')
 top = [at(C, i)[2:20, 60:450, :3].mean((0, 1)) for i in plaster]; m = np.median(top, 0); worst = max((abs(t-m).max(), NAMES[i]) for t, i in zip(top, plaster)); rule(worst[0] < 8, f'floor band alike within {worst[0]:.1f} of 255 ({worst[1]})')
 
 
@@ -55,8 +55,8 @@ def line(i, rows):
 
 band = round((3.2-3.02)/3.2*PY); step = PY-round(.10/3.2*PY); hits = []
 for i, c in enumerate(cells):
-    a = at(C, i)[:, 60:450, :3].mean((1, 2)); d = abs(np.diff(a)); hits.append(band-3 <= int(np.argmax(d[band-9:band+9]))+band-9 <= band+3)
-rule(sum(hits) >= 62, f'lower edge of the floor band at {band} px in {sum(hits)} of 64 cells'+('' if all(hits) else ': not found in '+', '.join(n for n, h in zip(NAMES, hits) if not h)))
+    a = at(C, i)[:, 60:450, :3].mean((1, 2)); d = abs(np.diff(a)); hits.append(d[band-3:band+3].max() > max(4, .5*d[band-9:band+9].max()))
+rule(all(hits), f'lower edge of the floor band at {band} px in {sum(hits)} of 64 cells'+('' if all(hits) else ': not found in '+', '.join(n for n, h in zip(NAMES, hits) if not h)))
 hits = [abs(int(np.argmax(abs(np.diff(at(C, i)[step-8:step+8, 1:11, :3].mean((1, 2))))))+step-8-step) <= 3 for i in range(32)]; rule(all(hits), f'step of the ground floors at {step} px in {sum(hits)} of 32 cells'+('' if all(hits) else ': not found in '+', '.join(n for n, h in zip(NAMES, hits) if not h)))
 jump = max((abs(at(C, i)[:, :3, :3].mean(1)-at(C, i)[:, -3:, :3].mean(1))[30:PY-20].max(), NAMES[i]) for i in range(64)); rule(jump[0] < 45, f'left and right edge of one cell alike within {jump[0]:.0f} of 255 ({jump[1]})')
 

@@ -146,6 +146,26 @@ flat varying vec2 houseId;
 varying vec2 houseUnit;
 varying vec3 houseTint,houseAt;
 uint townMix(uint a,uint b,uint c){uint h=a*374761393u+b*668265263u+c*2246822519u;h=(h^(h>>13))*1274126177u;return h^(h>>16);}
+#ifdef HOUSE_DEEP
+uniform sampler2D houseDepth;
+// How far behind the wall the picture is at a spot of a cell, in metres; what stands out in front is below zero.
+float houseBehind(vec2 p,int id,vec2 gx,vec2 gy){p=clamp(p,.004,.996);return textureGrad(houseDepth,(vec2(float(id%8),float(id/8))+vec2(p.x,1.-p.y))/8.,gx,gy).r*2.-.5;}
+// Where the line of sight ends that meets the wall at p. slide: how far it moves along the wall for every metre behind it.
+vec2 houseLook(vec2 p,vec2 slide,int id,vec2 gx,vec2 gy){
+  // Things are thin: whoever looks past a motorbike sees what is behind it, not the motorbike drawn out to the back wall.
+  float t=-.36,before=t,open=t;bool met=false;
+  for(int i=0;i<15;i++){
+    float d=houseBehind(p+slide*t,id,gx,gy);
+    if(d>t)open=t;
+    else if(t-d<.26){met=true;break;}
+    before=t;t+=.134;
+  }
+  // Nothing met: as far as the way is open, that is the edge of the room.
+  if(!met){before=open;t=open+.134;}
+  for(int i=0;i<5;i++){float m=(before+t)*.5;if(houseBehind(p+slide*m,id,gx,gy)<=m)t=m;else before=m;}
+  return p+slide*(met?t:before);
+}
+#endif
 float houseHash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float houseNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(houseHash(i),houseHash(i+vec2(1,0)),f.x),mix(houseHash(i+vec2(0,1)),houseHash(i+vec2(1,1)),f.x),f.y);}`
 const colour=/* glsl */`
@@ -155,7 +175,8 @@ float houseGloss=0.;
 {
   int seed=int(houseId.x+.5),code=int(houseId.y+.5),low=code&255,high=code>>8;
   vec2 dx=dFdx(houseUnit),dy=dFdy(houseUnit);
-  float wide=max(length(dFdx(houseAt)),length(dFdy(houseAt)));
+  vec3 ax=dFdx(houseAt),ay=dFdy(houseAt);
+  float wide=max(length(ax),length(ay)),turnOf=dx.x*dy.y-dx.y*dy.x;
   if(low>=${TILES}){
     vec3 face=normalize(cross(dFdx(houseAt),dFdy(houseAt)));
     float under=step(face.y*sign(dot(face,cameraPosition-houseAt)),-.02);
@@ -184,11 +205,28 @@ float houseGloss=0.;
     if(row>=${EXACT})id=row-${EXACT};
     else id=int(texelFetch(houseRows,ivec2(int(((own%100u<(cell.y<.5?${LOOSE.ground}u:${LOOSE.upper}u)?own:same)>>8)%16u),row),0).r);
     // Every second one the other way round.
-    if((own&64u)!=0u){f.x=1.-f.x;dx.x=-dx.x;dy.x=-dy.x;}
+    bool turned=(own&64u)!=0u;
+    #ifdef HOUSE_DEEP
+    // Metres along the wall and up it for one unit, from what the neighbouring dots of the picture say.
+    vec3 along=(ax*dy.y-ay*dx.y)/turnOf,up=(ay*dx.x-ax*dy.x)/turnOf;
+    #endif
+    if(turned){f.x=1.-f.x;dx.x=-dx.x;dy.x=-dy.x;}
     f=clamp(f,.004,.996);
-    vec2 at=(vec2(float(id%8),float(id/8))+vec2(f.x,1.-f.y))/8.;
     float far=max(length(dx),length(dy)),keep=min(1.,.30/max(far,1e-5));
     vec2 gx=vec2(dx.x,-dx.y)*keep/8.,gy=vec2(dy.x,-dy.y)*keep/8.;
+    #ifdef HOUSE_DEEP
+    // For whoever stands in the street and looks in. Beside a wall, or along it, the picture stays a picture.
+    // The last row of pictures is bare wall, and a lattice of small blocks is too fine for it.
+    float away=length(houseAt-cameraPosition);
+    if(away<38.&&id<56&&id!=36&&abs(turnOf)>1e-12){
+      vec3 look=(houseAt-cameraPosition)/away,face=normalize(cross(along,up));
+      float into=abs(dot(look,face));
+      vec2 slide=vec2(dot(look,along)/dot(along,along),dot(look,up)/dot(up,up))/max(into,.34);
+      if(turned)slide.x=-slide.x;
+      f=clamp(houseLook(f,slide*.66*smoothstep(1.8,4.6,away)*(1.-smoothstep(20.,38.,away))*(1.-smoothstep(.0045,.0125,far))*smoothstep(.36,.70,into),id,gx,gy),.004,.996);
+    }
+    #endif
+    vec2 at=(vec2(float(id%8),float(id/8))+vec2(f.x,1.-f.y))/8.;
     vec4 pic=vec4(textureGrad(houseSheet,at,gx,gy).rgb,textureGrad(houseMask,at,gx,gy).r);
     // Neighbours in a row have painted their fronts at different times.
     vec3 paint=houseTint*(.90+.20*float((own>>16)%16u)/15.);
@@ -209,10 +247,12 @@ float houseGloss=0.;
   }
 }`
 // Three sheets: the pictures, what shines in them, and where there is plaster that takes the colour of the house.
-export function houseMaterial(sheet,light,mask){
+export function houseMaterial(sheet,light,mask,depth=null){
   const rows=new T.DataTexture(new Uint8Array(ROW.flatMap(name=>ROWS[name])),16,ROW.length,T.RedIntegerFormat,T.UnsignedByteType)
   rows.internalFormat='R8UI';rows.magFilter=rows.minFilter=T.NearestFilter;rows.unpackAlignment=1;rows.needsUpdate=true
-  const material=new T.MeshStandardMaterial({roughness:.88,flatShading:true}),uniforms={houseSheet:{value:sheet},houseLight:{value:light},houseMask:{value:mask},houseRows:{value:rows},houseOn:{value:1}}
+  const material=new T.MeshStandardMaterial({roughness:.88,flatShading:true}),uniforms={houseSheet:{value:sheet},houseLight:{value:light},houseMask:{value:mask},houseRows:{value:rows},houseOn:{value:1},...depth?{houseDepth:{value:depth}}:{}}
+  // With a fourth sheet the rooms behind the shop fronts have depth.
+  if(depth)material.defines={...material.defines,HOUSE_DEEP:''}
   material.userData.uniforms=uniforms
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms)
@@ -237,14 +277,14 @@ export function houseMaterial(sheet,light,mask){
       #endif
       totalEmissiveRadiance+=houseGlow*mix(1.,1.9,smoothstep(120.,900.,houseFar))*(1.-.7*smoothstep(1200.,4200.,houseFar));`)
   }
-  material.customProgramCacheKey=()=>'chiang-mai-houses-today-v1'
+  material.customProgramCacheKey=()=>'chiang-mai-houses-today-v6'+(depth?'-deep':'')
   return material
 }
 
 export function createHouses(data,scene,options={}){
-  const {cuts=[],insideCut,groundAt=()=>0,lite=false,roofs=null,shops=null,streets=()=>[],skip=new Set(),sheet=null,light=null,mask=null}=options
+  const {cuts=[],insideCut,groundAt=()=>0,lite=false,roofs=null,shops=null,streets=()=>[],skip=new Set(),sheet=null,light=null,mask=null,depth=null}=options
   const group=new T.Group();group.name='CITY_BUILDINGS';scene.add(group)
-  const material=houseMaterial(sheet,light,mask),town=readShops(shops),squares=new Map()
+  const material=houseMaterial(sheet,light,mask,depth),town=readShops(shops),squares=new Map()
   const inCut=(x,z)=>Boolean(insideCut?.(x,z))||cuts.some(c=>x>=c[0]&&x<=c[2]&&z>=c[1]&&z<=c[3])
   for(let id=0;id<data.n;id++){
     const a=data.start[id],b=data.start[id+1]

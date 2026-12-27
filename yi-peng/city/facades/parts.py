@@ -194,8 +194,17 @@ def LANTERN_LANNA():
 
 
 # ---------------------------------------------------------------- on the roof
+def drum(p, col, prof, tone):
+    """a turned shape whose facets are light and dark in turn: polished steel mirrors sky and roofs, a matt shader does not"""
+    n = len(tone); a = np.arange(n+1)*2*math.pi/n
+    for i, t in enumerate(tone):
+        k = tuple(min(1, v*t) for v in lin(col)); P = [[(r*math.cos(b), r*math.sin(b), z) for r, z in prof] for b in a[i:i+2]]
+        for j in range(len(prof)-1):
+            q = [P[0][j], P[1][j], P[1][j+1], P[0][j+1]]; q = q[:3] if prof[j+1][0] < .001 else q; p.add('matte', k, q, np.arange(len(q)), np.array([len(q)]), vary=0)
+
+
 def WATER_TANK_STEEL():
-    p = Part('WATER_TANK_STEEL', 'floor'); c = '#c3c9ca'; prof = [(.46, .42), (.50, .46), (.50, .78), (.475, .81), (.50, .84), (.50, 1.16), (.475, 1.19), (.50, 1.22), (.50, 1.52), (.16, 1.70), (.16, 1.75), (.0001, 1.75)]; n = 9; p.turn('matte', c, prof, (0, 0, 0), n=n, smooth=False, vary=0)
+    p = Part('WATER_TANK_STEEL', 'floor'); c = '#c3c9ca'; prof = [(.46, .42), (.50, .46), (.50, .78), (.475, .81), (.50, .84), (.50, 1.16), (.475, 1.19), (.50, 1.22), (.50, 1.52), (.16, 1.70), (.16, 1.75), (.0001, 1.75)]; n = 9; drum(p, c, prof, (1.10, .92, .74, .90, 1.16, 1.0, .78, .88, 1.04))
     [p.slab('#7f8686', x-.03, x+.03, y-.03, y+.03, 0, .42, skip='ud') for x in (-.34, .34) for y in (-.34, .34)]; [p.slab('#7f8686', -.40, .40, y-.025, y+.025, .37, .42, skip='lr') for y in (-.34, .34)]; p.bar('#5f8fb0', (.52, 0, .50), (.52, 0, 0), .02); return p
 
 

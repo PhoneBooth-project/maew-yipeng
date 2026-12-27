@@ -69,15 +69,25 @@ export function createNear(houses,scene,{parts,signs,plates,groundAt=()=>0,raise
     if(!grid.has(key))grid.set(key,[])
     grid.get(key).push(row)
   }
-  const plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.78}),glow=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),shown=new T.MeshStandardMaterial({map:plates,emissiveMap:plates,emissive:0xffffff,emissiveIntensity:0,roughness:.6})
+  // The fourth number of a colour says how much of the tint a corner takes: cloth and plaster do, steel and wood keep theirs.
+  const plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
+  plain.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+    #if defined(USE_COLOR_ALPHA)&&defined(USE_INSTANCING_COLOR)
+      vColor=vec4(color.rgb*mix(vec3(1.),instanceColor.rgb,color.a),1.);
+    #endif`)}
+  plain.customProgramCacheKey=()=>'house-parts-v2'
+  const glow=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),shown=new T.MeshStandardMaterial({vertexColors:true,map:plates,emissiveMap:plates,emissive:0xffffff,emissiveIntensity:0,roughness:.6})
   shown.onBeforeCompile=s=>{
     // The boards of the sheet: 8 in a row, 0.05 of its height each; below them the small ones, 16 in a row, 0.15 each.
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float board;\nattribute float small;')
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float board;\nattribute float small;\nvarying float boardFace;')
       .replace('#include <uv_vertex>',`#include <uv_vertex>
       vec2 boardAt=small<.5?(vec2(mod(board,8.),floor(board/8.))+.008+uv*vec2(.984,.95)+vec2(0.,.02))*vec2(.125,.05):vec2(0.,.4)+(vec2(mod(board,16.),floor(board/16.))+vec2(.016,.010)+uv*vec2(.930,.979))*vec2(.0625,.15);
-      vMapUv=boardAt;vEmissiveMapUv=boardAt;`)
+      vMapUv=boardAt;vEmissiveMapUv=boardAt;boardFace=step(0.,uv.x);`)
+    // Frame, bracket and lamp arms have no place on the sheet: they keep the colour of their corners and give no light.
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float boardFace;').replace('#include <map_fragment>','vec4 boardPaint=diffuseColor;\n#include <map_fragment>\nif(boardFace<.5)diffuseColor=boardPaint;')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=step(.5,boardFace);')
   }
-  shown.customProgramCacheKey=()=>'shop-boards-v1'
+  shown.customProgramCacheKey=()=>'shop-boards-v2'
   const meshes={}
   parts?.traverse(o=>{
     if(!o.isMesh)return

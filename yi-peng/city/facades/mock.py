@@ -61,13 +61,13 @@ class Town:
 def light(hour):
     s = bpy.context.scene; w = bpy.data.worlds.new('Sky'+hour); s.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); N, K = t.nodes.new, t.links.new; sp = N('ShaderNodeSeparateXYZ'); K(N('ShaderNodeTexCoord').outputs['Generated'], sp.inputs[0]); r = N('ShaderNodeValToRGB'); K(sp.outputs[2], r.inputs[0]); e = r.color_ramp; lo, hi, st = dict(day=('#d5e4ee', '#5f93c9', 1.05), dusk=('#8a6f86', '#26305a', .34))[hour]
     e.elements[0].color = (*lin(lo), 1); e.elements[1].color = (*lin(hi), 1); e.elements[1].position = .55; b = N('ShaderNodeBackground'); K(r.outputs[0], b.inputs[0]); b.inputs[1].default_value = st; K(b.outputs[0], N('ShaderNodeOutputWorld').inputs[0]); d = bpy.data.lights.new('Sun', 'SUN'); d.energy, d.color, d.angle = (3.6, (1., .93, .82), .01) if hour == 'day' else (.12, (.62, .70, 1.), .05); o = bpy.data.objects.new('Sun', d); s.collection.objects.link(o); o.rotation_euler = (math.radians(46), 0, math.radians(38))
-    s.render.engine = 'CYCLES'; p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(q, 'use', q.type == 'METAL') for q in p.devices]; s.cycles.device = 'GPU'; s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 4; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Punchy'; s.view_settings.exposure = .95 if hour == 'day' else .55; s.render.image_settings.file_format = 'PNG'
+    s.render.engine = 'CYCLES'; p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'METAL'; p.get_devices(); [setattr(q, 'use', q.type == 'METAL') for q in p.devices]; s.cycles.device = 'GPU'; s.cycles.use_denoising = True; s.cycles.denoiser = 'OPENIMAGEDENOISE'; s.cycles.max_bounces = 4; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Punchy'; s.view_settings.exposure = .95 if hour == 'day' else .55; s.render.image_settings.file_format = 'WEBP'; s.render.image_settings.quality = 88
 
 
 def shot(name, loc, aim, lens=28, size=(1280, 720), samples=40):
     s = bpy.context.scene; c = bpy.data.objects.get('Cam') or bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam'))
     if c.name not in s.collection.objects: s.collection.objects.link(c)
-    c.location = loc; c.rotation_euler = (Vector(aim)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = lens; c.data.clip_end = 900; s.camera = c; s.render.resolution_x, s.render.resolution_y = size; s.cycles.samples = samples; s.render.filepath = str(OUT/f'{name}.png'); t = time.time(); bpy.ops.render.render(write_still=True); print('MOCK', name, round(time.time()-t, 1), 's', flush=True)
+    c.location = loc; c.rotation_euler = (Vector(aim)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = lens; c.data.clip_end = 900; s.camera = c; s.render.resolution_x, s.render.resolution_y = size; s.cycles.samples = samples; s.render.filepath = str(OUT/f'{name}.webp'); t = time.time(); bpy.ops.render.render(write_still=True); print('MOCK', name, round(time.time()-t, 1), 's', flush=True)
 
 
 def pavement(t, x0, x1):
@@ -117,7 +117,7 @@ def street(hour, seed=3):
 
 
 def show_parts():
-    """all parts along one wall, seven pictures of three neighbours, put together by scratch or by eye"""
+    """all parts along one wall, seven pictures of three neighbours"""
     clear(); t = Town(.6); t.parts(); L = ['AWNING_STRIPE', 'AWNING_PLAIN', 'AWNING_ROLL', 'CANOPY', 'CANOPY_TILES', 'BALCONY_STEEL', 'BALCONY_CONCRETE', 'BALCONY_TEAK', 'AC_UNIT', 'SIGN_FLAT', 'SIGN_BLADE', 'LANTERN_LANNA', 'PLANT_BIG', 'PLANT_ROW', 'BENCH_TABLE', 'WATER_TANK_STEEL', 'WATER_TANK_BLUE', 'DISH', 'ROOF_HUT']; t.box('Floor', '#a19a8f', -40, 160, -60, 30, -.2, -.0); t.box('W', '#d9d3c6', -3, 78, 0, .2, 0, 3.6)
     for i, n in enumerate(L): stand = n.startswith(('PLANT', 'BENCH', 'WATER', 'DISH', 'ROOF')); t.put(n, i*4.6, -1.0 if n.startswith(('WATER', 'DISH')) else 0. if not n.startswith('ROOF') else -1.6, 0 if stand else 2.7 if 'AWN' in n or 'CAN' in n else 1.5 if 'BALC' in n else 1.7 if n != 'LANTERN_LANNA' else 2.5, '#b9473c' if 'AWN' in n else '#efe2c4' if n.startswith(('CAN', 'BALC', 'ROOF')) else '#e3b03a' if 'SIGN' in n else '#ffffff')
     light('day')

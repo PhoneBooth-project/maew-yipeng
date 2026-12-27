@@ -215,6 +215,9 @@ def stairs(s, w, run, rise, n, y, paint='step', cheek='white', cheeks=True, cw=.
         z1 = rise*(n-i)/n; z0 = rise*(n-i-1)/n; q = y-run*(i)/n; p = y-run*(i+1)/n
         if i < n: k = len(v); v += [(a, q, z0), (b, q, z0), (b, q, z1), (a, q, z1), (a, p, z0), (b, p, z0)]; f.append((k, k+1, k+2, k+3)); G.append((.75, .75, 1., 1.))
         if i < n-1: f.append((k+4, k+5, k+1, k)); G.append((1.06, 1.06, .8, .8))
+    if not cheeks:
+        for i in range(n):
+            for x, e in ((a, -1), (b, 1)): z = rise*(n-i-1)/n; q, p = y-run*(i+1)/n, y; k = len(v); v += [(x, q, z), (x, p, z), (x, p, z+rise/n), (x, q, z+rise/n)] if e > 0 else [(x, p, z), (x, q, z), (x, q, z+rise/n), (x, p, z+rise/n)]; f.append((k, k+1, k+2, k+3)); G.append((.8, .8, 1., 1.))
     s.add(v, f, paint, shade=G); lie = lambda p: max(.22, .28+rise*(1-(y-p)/(run*1.02))*(1+.12*math.sin(math.pi*min(1, max(0, (y-p)/(run*1.02))))))          # height of the cheek at p
     if cheeks:
         for e in (-1, 1):

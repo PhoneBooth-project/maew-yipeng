@@ -16,8 +16,12 @@ def ends(r):
     return out
 
 
-def cover(s, r, rows, tile, front, inner=None, rear=None, patch=1.5, border=None, border_w=.7, old=.12, fascia='red', soffit='red_dark', rafter='teak_dark', face='red_dark', wall_x=None, gap=.9, skip=(), spikes=0, crown=None, cap='ridge', setback=.42):
-    """the whole roof of a hall"""
+def cover(s, r, rows, tile, front, inner=None, rear=None, patch=1.5, border=None, border_w=.7, old=.12, fascia='red', soffit='red_dark', rafter='teak_dark', face='red_dark', wall_x=None, gap=.9, skip=(), spikes=0, crown=None, cap='ridge', setback=.42, core=None):
+    """the whole roof of a hall. core = (y0, y1): a dark sheet stands there in the middle under the ridge, so that nobody looks in under a row of tiles on one side and out on the other"""
+    if core:
+        for S in r.steps:
+            a, b = max(S.y0+.45, core[0]), min(S.y1-.45, core[1])
+            if b > a: s.quad((0, a, r.eave), (0, b, r.eave), (0, b, r.ridge(S)-.05), (0, a, r.ridge(S)-.05), 'black')
     R.tiles(s, r, rows, tile, patch, border, border_w, old); R.eaves(s, r, wall_x or [None]*len(r.steps), fascia, soffit, rafter, gap, skip); R.ridge(s, r, cap, spikes=spikes, crown=crown)
     for i, end, low in ends(r):
         S = r.steps[i]; look = front if (end == 'front' and low is None) else (rear if end == 'rear' and rear else inner or front)
@@ -29,11 +33,13 @@ def cover(s, r, rows, tile, front, inner=None, rear=None, patch=1.5, border=None
 def cover_far(s, r, tile, board='gold_pale', cap='ridge', fascia='red_dark', tail=.95, horn=1.9, up=.13, down=.24, tone=.86, neck=True, split=(2, 1, 1), rear=True, comb=.05, first=None, border=None, border_w=.7, shut=(0, 1, 2)):
     """the same outline in as few triangles as it takes. first = paint of the foremost boards, border = tiles of another colour round every field,
     shut = layers where the gap between a step and the lower one before it is closed"""
+    high = max(S.sz for S in r.steps)
     def patch(k, t0, t1, y0, y1, S, paint):
         a, b = r.at(k, t0, S, .02), r.at(k, t1, S, .02)
         if k == 0 and t0 == 0: a = (0., a[1]+.17)
+        elif t0 == 0 and not (k == 1 or S.sz == high): a = (a[0], min((r.at(k-1, j/24, S, .02) for j in range(25)), key=lambda q: abs(q[0]-a[0]))[1])          # no neck here: the layer starts at the one above it
         s.add([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], [(0, 1, 2, 3)], paint, tone, shade=(.93, 1., 1., .93))
-    high = max(S.sz for S in r.steps); cuts = [split if S.sz == high or i == 0 else (1,)*len(split) for i, S in enumerate(r.steps)]
+    cuts = [split if S.sz == high or i == 0 else (1,)*len(split) for i, S in enumerate(r.steps)]
     for S, cut in zip(r.steps, cuts):
         for _ in s.both():
             x, z = r.at(len(r.tiers)-1, 1, S); s.add([(x, S.y0, z-r.thick), (x, S.y1, z-r.thick), (x, S.y1, z+.02), (x, S.y0, z+.02)], [(0, 1, 2, 3)], fascia, .7)
@@ -63,7 +69,7 @@ def cover_far(s, r, tile, board='gold_pale', cap='ridge', fascia='red_dark', tai
 
 def field(s, r, S, y, xa, xb, zb, paint, trim='gold', w=.12, lift=-.2, n=None, d=.05):
     """closed part of the gable under the roof between xa and xb above zb, with a gilded edge. Returns inside(x, z, radius) for the ornament"""
-    n = n or (8 if xa < 0 < xb else 6); top = r.edge(xb, xa, S, n, lift); P = [(xa, zb), (xb, zb)]+top;          # an even number keeps the point of the gable
+    n = n or (8 if xa < 0 < xb else 6); top = r.edge(xb, xa, S, n, lift, zb+.005); P = [(xa, zb), (xb, zb)]+top;          # an even number keeps the point of the gable
     s.add([(x, y, z) for x, z in P], [tuple(range(len(P)))], paint)
     if trim:
         cx, cz = sum(q[0] for q in P)/len(P), sum(q[1] for q in P)/len(P); Q = []
@@ -97,13 +103,15 @@ def soffit(s, r, S, y0, y1, paint='red', purlin='red_dark', stars='gold', bars=(
                 s.add(v, f, stars)
 
 
-def ceiling(s, r, S, y0, y1, paint='red_dark', n=2, tone=.8):
-    """the underside of a whole step, hollow like the roof above it"""
+def ceiling(s, r, S, y0, y1, paint='red_dark', n=2, tone=.8, planks=0, purlins=()):
+    """the underside of a whole step, hollow like the roof above it. planks = width of boards that differ in tone, purlins = where long beams lie under them (0 top, 1 eave)"""
     for _ in s.both():
         for k in range(len(r.tiers)):
-            Q = [r.at(k, j/n, S, -r.thick) for j in range(n+1)]
+            x0, z0, x1, z1, hollow = r.tiers[k]; Q = [r.at(k, j/n, S, -r.thick-(hollow*math.hypot(x1-x0, z1-z0) if n == 1 else 0)) for j in range(n+1)]         # one straight board has to lie below the hollow
             if k == 0: Q[0] = (0., Q[0][1])
-            s.band([(x, y1, z) for x, z in Q], [(x, y0, z) for x, z in Q], paint, tone=tone)
+            m = max(1, round((y1-y0)/planks)) if planks else 1
+            for i in range(m): a, b = y0+(y1-y0)*i/m, y0+(y1-y0)*(i+1)/m; s.band([(x, b, z) for x, z in Q], [(x, a, z) for x, z in Q], paint, tone=tone*(1. if m == 1 else 1.22 if i % 2 else .72))
+            for t in purlins: x, z = r.at(k, t, S, -r.thick-.05); s.block(x-.06, x+.06, y0, y1, z-.08, z+.05, 'teak', skip='bfu')
 
 
 def returns(s, plan, z0, zt, paint):
@@ -115,12 +123,12 @@ def returns(s, plan, z0, zt, paint):
 
 def upper(s, r, S, half, z, paint, y=0., n=8):
     """what a cross wall has above its straight part: it follows the roof"""
-    T = r.edge(half, -half, S, n, -.1); s.add([(-half, y, z), (half, y, z)]+[(x, y, max(z, q)) for x, q in T], [tuple(range(n+3))], paint)
+    T = r.edge(half, -half, S, n, -.1, z+.005); s.add([(-half, y, z), (half, y, z)]+[(x, y, q) for x, q in T], [tuple(range(2+len(T)))], paint)
 
 
 def rear_gable(s, r, S, y, half, z0, zt, wall, up, trim='gold', rows=()):
     """closed back of a hall: plain wall, a beam, a coloured gable with a few gilded bars. Drawn in a frame that looks to the rear."""
-    s.wall(2*half, z0, zt, wall, x0=-half, rows=[z0+.4, *rows, zt-.5]); top = r.edge(half, -half, S, 12, -.1); s.add([(-half, y, zt), (half, y, zt)]+[(x, y, z) for x, z in top], [tuple(range(2+len(top)))], up)
+    s.wall(2*half, z0, zt, wall, x0=-half, rows=[z0+.4, *rows, zt-.5]); top = r.edge(half, -half, S, 12, -.1, zt+.005); s.add([(-half, y, zt), (half, y, zt)]+[(x, y, z) for x, z in top], [tuple(range(2+len(top)))], up)
     if trim: s.block(-half, half, y-.12, y, zt-.12, zt+.12, trim, skip='blr')
 
 
@@ -147,14 +155,14 @@ def viharn_l(far=False):
     if far:
         cover_far(s, r, 'tile_brown', horn=2.1, first='cream', shut=(0,)); hall_far(s, r, plan, H, -8.3, 5.3, 'white', 'gold', cols=[(2.0, 7.1), (4.35, 4.6)], cy=-11.6, win=(1.0, 2.0, 1.75, [(-4.5, 8.9, 5.0, 4)]), stair=(3.2, 1.55)); return s
     cover(s, r, (12, 7, 6), 'tile_brown', dict(fins=23, two=True, paint='cream', trim='gold', horn=2.15, seg=(6, 4, 4)), dict(fins=18, horn=2.0, seg=(4, 3, 3), paint='gold_pale', crest=False, sides=3, under=False), dict(fins=0, horn=1.7, seg=(3, 2, 2), crest=False, sides=3, under=False),
-          wall_x=[4.5, 4.55, 5.0, 4.6], crown=1.0, spikes=3, patch=2.1, gap=1.8)
+          wall_x=[4.5, 4.55, 5.0, 4.6], crown=1.0, spikes=3, patch=2.1, gap=1.8, core=(-8.2, 12.8))
     soffit(s, r, f, f.y0, -11.6, bars=(.5, 1)); ceiling(s, r, f, -11.6, -8.3)
     s.rise(plan, [(.42, 0), (.42, .17), (.12, .40), (.12, .50), (.19, .55), (.19, .65), (.12, .70), (.12, .80), (.34, 1.02), (.34, H)], 'white', floor='step')
     # front: two tall columns, two short ones, the gilded fields between them
     for _ in s.both():
         p.column(s, 2.0, -11.6, H, 7.15, .27, 'gold', 'gold_deep', 'gold', foot=.18, bands=((.30, 'red'),)); p.column(s, 4.35, -11.6, H, 4.65, .25, 'gold', 'gold_deep', 'gold', foot=.18)
         p.rail(s, 2.36, 4.02, -11.7, H, .78, 'white', n=4)
-        with s.put(at=(4.38, -11.3, 0), turn=90): p.rail(s, 0, 2.9, 0, H, .78, 'white', n=6)
+        with s.put(at=(4.38, -11.3, 0), turn=90): p.rail(s, 0, 2.9, 0, H, .78, 'white', n=5)
         q = field(s, r, f, -11.6, 2.24, 4.62, 4.85, 'red'); p.foliage(s, q, 2.24, 4.62, 4.93, 7.9, -11.66, .40, mirror=False, limit=12, glass=('glass_green', 'glass_blue')); s.block(2.2, 4.66, -11.76, -11.5, 4.62, 4.87, 'gold', skip='blr'); p.pelmet(s, 2.24, 4.12, 4.62, .72, -11.68, n=10)
     q = field(s, r, f, -11.62, -2.2, 2.2, 7.42, 'red'); p.foliage(s, lambda x, z, u: q(x, z, u) and math.hypot(x, z-8.62) > .50+u*.9, -2.2, 2.2, 7.5, 11, -11.68, .44, limit=12, glass=('glass_green', 'glass_blue')); p.flower(s, 0, 8.62, -11.72, .56, 'gold', 'glass_green', 10)
     s.block(-2.3, 2.3, -11.84, -11.45, 7.1, 7.42, 'gold', skip='b'); p.pelmet(s, -1.76, 1.76, 7.1, 1.35, -11.68, n=16, lobes=3)
@@ -166,6 +174,7 @@ def viharn_l(far=False):
     win = dict(z=2.0, w=1.0, h=1.75, head=.85); br = (1.35, 1.55, 'gold')
     sides(s, 5.0, -4.5, 8.9, H, 5.35, 'white', 4, win, br=br, r=r, S=m); sides(s, 4.6, -8.3, -4.5, H, 5.2, 'white', 1, win, br=br, r=r, S=r.steps[1]); sides(s, 4.6, 8.9, 12.9, H, 5.2, 'white', 1, win, br=br, r=r, S=r.steps[3])
     returns(s, plan, H, 5.2, 'white')
+    ceiling(s, r, r.steps[3], 12.9, 13.48)
     with s.put(at=(0, 12.9, 0), turn=180): rear_gable(s, r, r.steps[3], 0, 4.6, H, 5.2, 'white', 'red')
     lie = p.stairs(s, 3.2, 1.55, H, 6, -12.34)
     for _ in s.both():
@@ -183,7 +192,7 @@ def hall_far(s, r, plan, H, wy, zt, wall, trim, cols=(), cy=0, win=None, stair=N
     if front: s.quad((-hw, wy, H), (hw, wy, H), (hw, wy, zt), (-hw, wy, zt), 'mix', tone=.62 if cols else .9)
     returns(s, plan, H, zt, wall)
     if back:
-        with s.put(at=(0, max(ys), 0), turn=180): s.add([(-hb, 0, H), (hb, 0, H), (hb, 0, zt), (-hb, 0, zt)], [(0, 1, 2, 3)], wall, .9); T = r.edge(hb, -hb, b, 4, 0.); s.add([(-hb, 0, zt), (hb, 0, zt)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], gable)
+        with s.put(at=(0, max(ys), 0), turn=180): s.add([(-hb, 0, H), (hb, 0, H), (hb, 0, zt), (-hb, 0, zt)], [(0, 1, 2, 3)], wall, .9); T = r.edge(hb, -hb, b, 2, 0., zt+.005); s.add([(-hb, 0, zt), (hb, 0, zt)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], gable)
     if win:
         w, z, h, runs = win
         for y0, y1, x, n in runs:
@@ -192,10 +201,10 @@ def hall_far(s, r, plan, H, wy, zt, wall, trim, cols=(), cy=0, win=None, stair=N
     for x, z in cols:
         for _ in s.both(): s.quad((x-.28, cy, H), (x+.28, cy, H), (x+.28, cy, z), (x-.28, cy, z), post or trim)
     if cols:
-        x0, z0 = cols[0]; T = r.edge(x0, -x0, f, 4, 0.); s.add([(-x0, cy-.02, z0), (x0, cy-.02, z0)]+[(x, cy-.02, z) for x, z in T], [tuple(range(2+len(T)))], 'gilt', .8)
+        x0, z0 = cols[0]; T = r.edge(x0, -x0, f, 2, 0., z0+.005); s.add([(-x0, cy-.02, z0), (x0, cy-.02, z0)]+[(x, cy-.02, z) for x, z in T], [tuple(range(2+len(T)))], 'gilt', .8)
         for _ in s.both():
-            if len(cols) > 1: x1, z1 = cols[1]; T = r.edge(x1, x0, f, 3, 0.); s.add([(x0, cy, z1), (x1, cy, z1)]+[(x, cy, z) for x, z in T], [tuple(range(2+len(T)))], 'gilt', .8)
-    else: T = r.edge(hw, -hw, f, 6, 0.); s.add([(-hw, wy, zt), (hw, wy, zt)]+[(x, wy, z) for x, z in T], [tuple(range(2+len(T)))], 'mix' if wall == 'teak' else 'gilt', .8)
+            if len(cols) > 1: x1, z1 = cols[1]; T = [(x1, r.under(x1, f, 0.)), (x0, r.under(x0, f, 0.))]; s.add([(x0, cy, z1), (x1, cy, z1)]+[(x, cy, z) for x, z in T], [tuple(range(2+len(T)))], 'gilt', .8)
+    else: T = r.edge(hw, -hw, f, 6, 0., zt+.005); s.add([(-hw, wy, zt), (hw, wy, zt)]+[(x, wy, z) for x, z in T], [tuple(range(2+len(T)))], 'mix' if wall == 'teak' else 'gilt', .8)
     if stair: w, run = stair; y = min(ys)-.3; s.add([(-w/2, y-run, 0), (w/2, y-run, 0), (w/2, y, H), (-w/2, y, H)], [(0, 1, 2, 3)], 'step')
 
 
@@ -207,12 +216,12 @@ def viharn_m(far=False):
     if far:
         cover_far(s, r, 'tile_orange', 'gold', horn=1.85, split=(1, 1), first='tile_green', border='tile_green', border_w=.65); hall_far(s, r, plan, H, -5.6, 4.7, 'white', 'gold', cols=[(1.6, 5.4), (3.2, 4.0)], cy=-8.0, post='red', win=(.9, 1.6, 1.55, [(-3.1, 6.2, 3.8, 3)]), stair=(2.6, 1.2)); return s
     cover(s, r, (10, 7), 'tile_orange', dict(fins=20, two=True, paint='tile_green', trim='gold', horn=1.95, seg=(5, 4)), dict(fins=14, horn=1.8, seg=(4, 3), paint='gold', crest=False, sides=3, under=False), dict(fins=0, horn=1.5, seg=(3, 2), paint='gold', crest=False, sides=3, under=False), patch=2.4, gap=2.0,
-          border='tile_green', border_w=.65, wall_x=[3.3, 3.8, 3.45], crown=.8, spikes=1, fascia='white', soffit='red_dark', face='white', cap='white')
+          border='tile_green', border_w=.65, wall_x=[3.3, 3.8, 3.45], crown=.8, spikes=1, fascia='white', soffit='red_dark', face='white', cap='white', core=(-5.5, 9.0))
     soffit(s, r, f, f.y0, -8.0, bars=(.5, .95)); ceiling(s, r, f, -8.0, -5.6)
     s.rise(plan, [(.36, 0), (.36, .15), (.12, .32), (.12, .42), (.18, .46), (.18, .55), (.12, .60), (.30, .80), (.30, H)], 'white', floor='step')
     for _ in s.both():
         p.column(s, 1.6, -8.0, H, 5.45, .22, 'red', 'gold', 'gold', seg=7, foot=.15, bands=((.45, 'gold'),)); p.column(s, 3.2, -8.0, H, 4.05, .2, 'red', 'gold', 'gold', seg=7, foot=.15); p.rail(s, 1.9, 2.95, -8.05, H, .68, 'white', n=3)
-        with s.put(at=(3.22, -7.7, 0), turn=90): p.rail(s, 0, 2.0, 0, H, .68, 'white', n=4)
+        with s.put(at=(3.22, -7.7, 0), turn=90): p.rail(s, 0, 2.0, 0, H, .68, 'white', n=3)
         q = field(s, r, f, -8.0, 1.78, 3.4, 4.25, 'glass_blue'); p.foliage(s, q, 1.78, 3.4, 4.3, 6, -8.06, .32, mirror=False, limit=7); s.block(1.75, 3.42, -8.14, -7.9, 4.03, 4.27, 'gold', skip='blr'); p.pelmet(s, 1.8, 3.0, 4.03, .55, -8.07, n=8)
     q = field(s, r, f, -8.02, -1.78, 1.78, 5.72, 'glass_blue'); p.foliage(s, lambda x, z, u: q(x, z, u) and (abs(x) > .40+u*.7 or z > 7.6), -1.8, 1.8, 5.78, 9, -8.08, .38, limit=6)
     with s.put(at=(0, -8.02, 5.78)): p.crown(s, .85, 1.5, 0, .1, 'gold', 'red', True, 7, True)
@@ -233,6 +242,7 @@ def viharn_m(far=False):
                 else: s.wall(2.85, H, 4.85, 'white', [(.975, 1.875, 1.6, 3.15, 'red', .14)], rows=[1.3, 4.1], reveal='gold'); p.window(s, 1.425, 1.6, .9, 1.55, head=.75)
                 s.block(2.55, 2.85, -.12, 0, H, 4.85, 'white', skip='bdu')
     returns(s, plan, H, 4.6, 'white')
+    ceiling(s, r, r.steps[2], 9.1, 9.68, n=1)
     with s.put(at=(0, 9.1, 0), turn=180): rear_gable(s, r, r.steps[2], 0, 3.45, H, 4.6, 'white', 'white')
     lie = p.stairs(s, 2.6, 1.2, H, 5, -8.65)
     for _ in s.both():
@@ -250,8 +260,8 @@ def ubosot(far=False):
         for x, y in ((3.5, -6.1), (3.5, 6.2)):
             for _ in s.both(): s.quad((x-.27, y, 0), (x+.27, y, 0), (x+.2, y, 1.1), (x-.2, y, 1.1), 'white')
         return s
-    cover(s, r, (10, 6), 'tile_red', dict(fins=18, two=True, paint='gold_pale', trim='gold', horn=1.65, seg=(5, 4), tail=.85, comb=.11), dict(fins=14, horn=1.5, seg=(4, 3), paint='gold', crest=False, sides=3, tail=.8, comb=.11, under=False), dict(fins=0, horn=1.3, seg=(3, 2), paint='gold', crest=False, sides=3, tail=.75, under=False),
-          wall_x=[2.3, 2.6, 2.3], crown=.7, spikes=4, patch=1.9, gap=1.3)
+    cover(s, r, (10, 6), 'tile_red', dict(fins=18, two=True, paint='gold_pale', trim='gold', horn=1.65, seg=(5, 4), tail=.85, comb=.11), dict(fins=11, horn=1.5, seg=(4, 3), paint='gold', crest=False, sides=3, tail=.8, comb=.11, under=False), dict(fins=0, horn=1.3, seg=(3, 2), paint='gold', crest=False, sides=3, tail=.75, under=False),
+          wall_x=[2.3, 2.6, 2.3], crown=.7, spikes=4, patch=1.9, gap=1.3, core=(-5.2, 6.0))
     soffit(s, r, f, f.y0, -5.3, bars=(.05, .5, .95))
     s.rise(plan, [(.40, 0), (.40, .14), (.14, .32), (.14, .40), (.20, .45), (.20, .53), (.14, .58), (.30, .76), (.32, H)], 'white', floor='white')
     with s.put(at=(0, -5.3, 0)):
@@ -264,6 +274,7 @@ def ubosot(far=False):
     win = dict(z=1.6, w=.72, h=1.45, head=.75, wfr=.09); br = (.95, 1.15, 'gold')
     sides(s, 2.6, -1.7, 4.7, H, 4.4, 'white', 3, win, br=br, r=r, S=m, pil='gold', pd=.08, pw=.2); sides(s, 2.3, -5.3, -1.7, H, 4.2, 'white', 2, win, br=br, r=r, S=f, pil='gold', pd=.08, pw=.2); sides(s, 2.3, 4.7, 6.1, H, 4.2, 'white', 1, None, br=br, r=r, S=r.steps[2], pil='gold', pd=.08, pw=.2)
     returns(s, plan, H, 4.2, 'white')
+    ceiling(s, r, r.steps[2], 6.1, 6.73)
     with s.put(at=(0, 6.1, 0), turn=180): rear_gable(s, r, r.steps[2], 0, 2.3, H, 4.2, 'white', 'white')
     lie = p.stairs(s, 1.7, 1.1, H, 5, -5.62)
     for _ in s.both():
@@ -281,7 +292,7 @@ def teak_hall(far=False):
         cover_far(s, r, 'tile_dark', 'gold', horn=1.75, tail=1.3, split=(2, 1), up=.16, down=.30, comb=0); hall_far(s, r, plan, H, -7.5, 4.3, 'teak', 'teak_dark', plinth='white', gable='teak_dark', stair=(1.9, 1.0)); s.quad((-1.25, -7.75, H), (1.25, -7.75, H), (1.25, -7.75, 5.4), (-1.25, -7.75, 5.4), 'gilt'); return s
     gilt = dict(fins=0, paint='gold', trim='gold_deep', style='curl', fat=1.05)
     cover(s, r, (12, 8), 'tile_dark', dict(gilt, horn=1.8, seg=(6, 5), tail=1.2, up=.16, down=.34, band=('black', 14)), dict(gilt, horn=1.65, seg=(5, 4), tail=1.0, sides=3, crest=False, down=.28, under=False), dict(gilt, horn=1.4, seg=(3, 2), tail=.9, sides=3, crest=False, under=False),
-          wall_x=[3.2, 3.55, 3.95, 3.5], fascia='teak_dark', soffit='teak_dark', rafter='teak_dark', face='teak_dark', cap='tile_dark', crown=1.0, spikes=1, old=.2, patch=2.4, gap=1.6)
+          wall_x=[3.2, 3.55, 3.95, 3.5], fascia='teak_dark', soffit='teak_dark', rafter='teak_dark', face='teak_dark', cap='tile_dark', crown=1.0, spikes=1, old=.2, patch=2.4, gap=1.6, core=(-7.4, 7.9))
     soffit(s, r, f, f.y0, -7.5, 'teak_dark', 'black', None, bars=(.05, .5, .95))
     s.rise(plan, [(.40, 0), (.40, .16), (.16, .30), (.16, .42), (.30, .56), (.32, H)], 'white', floor='teak_light')
     def boards(x, y0, y1, zt, bays, S):
@@ -313,7 +324,7 @@ def teak_hall(far=False):
             for e in (-1, 1): s.block(e*a-.07, e*a+.07, -7.60, -7.5, z-.8, z, 'teak', skip='bdu')
     for x, z, u in ((1.78, 4.35, .28), (1.55, 5.33, .30), (0, 5.33+.92, .30), (.60, 6.24, .22), (0, 7.05, .22)):
         for e in ((-1, 1) if x else (1,)): s.block(e*x-u*1.15, e*x+u*1.15, -7.55, -7.5, z-u, z+u, 'red_dark', skip='bd'); p.flower(s, e*x, z, -7.58, u*.95, 'gold', 'glass_green', 8)
-    returns(s, plan, H, 4.1, 'teak')
+    returns(s, plan, H, 4.1, 'teak'); ceiling(s, r, r.steps[3], 8.0, 8.73, 'teak_dark')
     with s.put(at=(0, 8.0, 0), turn=180):
         rear_gable(s, r, r.steps[3], 0, 3.5, H, 4.1, 'teak', 'teak_dark', None)
         for x in (-3.37, -1.2, 1.2, 3.37): s.block(x-.13, x+.13, -.12, 0, H, 4.1, 'teak_dark', skip='bdu')
