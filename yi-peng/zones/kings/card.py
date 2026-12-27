@@ -48,7 +48,8 @@ def extras():
     for y in (-1.3, 1.3): lamp((2.45, YC+y, 1.75), 16, '#ff9a45', .2)            # candles
     for y in (-7.4, 7.4):                                                        # the two real floodlights, low behind the granite cubes, aimed at the three figures
         d = bpy.data.lights.new('flood', 'SPOT'); d.energy, d.color, d.spot_size, d.spot_blend, d.shadow_soft_size = 5200, kit.lin('#ffdcae'), math.radians(25), .5, .12; o = bpy.data.objects.new('flood', d); kit.coll('Beauty').objects.link(o); o.location = (7.2, YC+y, .75); o.rotation_euler = (Vector((0, YC, 4.95))-o.location).to_track_quat('-Z', 'Y').to_euler(); o.visible_glossy = False
-    kit.paint(); p = next(n for n in bpy.data.materials['M_plaza_paving'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); p.inputs['Roughness'].default_value = .24      # polished by many feet
+    me = bpy.data.objects['Floor of the square'].data; z = np.empty(len(me.vertices)*3, 'f4'); me.vertices.foreach_get('co', z); z = z.reshape(-1, 3); k = (z[:, 2] > .003) & (z[:, 2] < .0155); z[k, 2] *= .07; me.vertices.foreach_set('co', z.ravel()); me.update()      # the dark bands lie flat: no shadow lines close to the lens
+    kit.paint(); p = next(n for n in bpy.data.materials['M_plaza_paving'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); p.inputs['Roughness'].default_value = .40; p.inputs['Specular IOR Level'].default_value = .30      # worn granite, not a mirror
 
 
 def cat_model():

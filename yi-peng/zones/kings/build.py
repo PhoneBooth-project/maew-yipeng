@@ -58,7 +58,7 @@ for x, y, a in LP: lp.put((x, y, .05 if x < 5 else 0), a)
 
 # ---------------------------------------------------------------- Yi Peng: strings of lanterns that lead to the kings and leave them the sky
 ROWS = [s*r for r in (4.4, 7.3, 10.2) for s in (-1, 1)]; cords, posts, nl = feast.lanterns(F, ROWS, 16.4, 42.8, 1.72); STALLS = [(23.8, 14.4, 0, 0), (27.7, 14.4, 0, 1), (25.0, -13.6, 3.86, 1), (21.6, -16.6, 3.86, 0)]
-for x, y, a, k in STALLS: feast.stall(cords, c, F, Q, (x, y, 0), a, k)
+for i, (x, y, a, k) in enumerate(STALLS): feast.stall(cords, c, F, Q, (x, y, 0), a, k); o = next(q for q in kit.coll('Scene').objects if q.name.startswith('Khom of gold')); kit.copy(o, (x+.1*cos(a)-.25*sin(a), y+.1*sin(a)+.25*cos(a), 2.50), a+i, .9)      # one lantern lights each stall
 cords.emit('Poles, cords and stalls')
 c.emit('Satin, garlands and flowers')
 
@@ -86,8 +86,8 @@ kit.mark('SPAWN', (27.5, YC, .02), -pi/2); kit.mark('RIDE_1', (44.9, 15.5, .02),
 
 def light(name, p, reach, power, hue, size=.5):
     kit.mark('LAMP_'+name, p, color=hue, reach=reach); d = bpy.data.lights.new(name, 'POINT'); d.energy, d.color, d.shadow_soft_size = power, kit.lin(hue), size; o = bpy.data.objects.new('Lamp '+name, d); o['power'] = power; kit.coll('Beauty').objects.link(o); o.location = p; o.visible_glossy = False
-for s, n in ((-1, 'south'), (1, 'north')): light('kings_'+n, (4.5, YC+s*2.7, 5.6), 7.6, 620, '#ffdcaa'); light('hall_'+n, (-9.6, YC+s*10.5, 3.4), 25, 2300, '#ffc987'); light('wing_'+n, (-9.8, YC+s*21.0, 3.2), 24, 1900, '#ffc987')
-light('porch', (-11.2, YC, 3.2), 12, 700, '#ffd7a0'); light('way', (20, YC, 4.6), 15, 260, '#ffcf94')
+for s, n in ((-1, 'south'), (1, 'north')): light('kings_'+n, (4.5, YC+s*2.7, 5.6), 7.6, 620, '#ffdcaa'); light('hall_'+n, (-9.8, YC+s*10.5, 8.2), 25, 3300, '#dcae76'); light('wing_'+n, (-9.8, YC+s*21.0, 8.0), 24, 2700, '#dcae76')
+light('porch', (-10.4, YC, 5.6), 12, 900, '#dcb888'); light('way', (20, YC, 4.6), 15, 260, '#ffcf94')
 
 tri = {}
 for o in kit.coll('Scene').all_objects:

@@ -19,7 +19,7 @@ def mats():
 
 # ---------------------------------------------------------------- floor
 CX, CY = 7.2, YC                                                                # the middle of the rings
-DARK, LIGHT = '#403d3e', '#cfc6b6'
+DARK, LIGHT = '#353234', '#cfc6b6'
 SLAB = 1.32
 STONES = ('#8e8986', '#97918d', '#85807e', '#9d9690', '#938a83', '#8a8380')
 WALK = ('#9c8d80', '#a59688', '#928377', '#a08f7f')
@@ -41,9 +41,9 @@ def gap(p, poly):
 
 def ground(M, T):
     """the whole floor of the rectangle at z = 0: pavement, square, lawns, drive"""
-    b = Batch(3); x0, y0, x1, y1 = kit.SITE['cut']; P, G = M['pave'], M['lawn']; L = T['lawns']; J = .012
+    b = Batch(3); x0, y0, x1, y1 = kit.SITE['cut']; P, G = M['pave'], M['lawn']; L = T['lawns']; J = .008
     f = lambda q, m, c, z=0., v=.05: b.face([(x, y, z) for x, y in q], m, c, v)
-    f([(-6.9, y0), (x1, y0), (x1, y1), (-6.9, y1)], P, '#4e4a48', -.012, 0)      # dark ground that shows in the joints
+    f([(-6.9, y0), (x1, y0), (x1, y1), (-6.9, y1)], P, '#67625e', -.006, 0)      # dark ground that shows in the joints
     s = SLAB; nx, ny = math.ceil((x1+6.9)/s), math.ceil((y1-y0)/s)
     for i in range(nx):
         for j in range(ny):
@@ -56,7 +56,7 @@ def ground(M, T):
         for j in range(ny):
             a, c, d, e = x0+i*g, y0+j*g, min(x0+(i+1)*g, -6.9), min(y0+(j+1)*g, y1)
             if a > -74 and d < -23 and c > -21 and e < 20: continue             # under the house
-            f([(a, c), (d, c), (d, e), (a, e)], G, b.rng.choice(('#58793a', '#5f803e', '#527236')), 0, .06)
+            f([(a, c), (d, c), (d, e), (a, e)], G, '#58793a', 0, 0)
     for y, z in (((y0, -40.3), 0), ((41.0, y1), 0)):                             # the pavements along the two side streets
         n = 34
         for i in range(n): a, d = x0+(-6.9-x0)*i/n, x0+(-6.9-x0)*(i+1)/n; f([(a, y[0]), (d, y[0]), (d, y[1]), (a, y[1])], P, b.rng.choice(WALK), .010, .05)
@@ -70,7 +70,7 @@ def lawns(b, M, L):
         for i in range(math.ceil((max(xs)-min(xs))/g)):
             for j in range(math.ceil((max(ys)-min(ys))/g)):
                 a, c = min(xs)+i*g, min(ys)+j*g; q = cut_to([(a, c), (a+g, c), (a+g, c+g), (a, c+g)], l)
-                for r in q: b.face([(x, y, .075) for x, y in r], M['lawn'], b.rng.choice(('#58793a', '#5f803e', '#527236', '#668645')), .06)
+                for r in q: b.face([(x, y, .075) for x, y in r], M['lawn'], '#58793a', 0)
         n = len(l); area = sum(p[0]*q[1]-q[0]*p[1] for p, q in zip(l, l[1:]+l[:1])); r = l if area > 0 else l[::-1]
         for i in range(n):                                                       # the edge, a stone band along the outline
             p, q = r[i], r[(i+1) % n]; d = math.dist(p, q); u = ((q[0]-p[0])/d, (q[1]-p[1])/d); m = max(1, round(d/1.9)); w = (u[1], -u[0])
@@ -291,7 +291,7 @@ def walls(M):
     for s in (-1, 1):                                                            # the open gates
         for y, r in ((YC+s*8*k-(k/2-.24), pi-.25), (YC+s*8*k+(k/2-.24), pi+.25)): g.put((EAST(y)-.05, y, .02), r, .94)
     S, N = (lambda x: (x, SOUTH(x))), (lambda x: (x, NORTH(x)))
-    line(S(-12.2), S(-90.6), a, b); [g.put((x, SOUTH(x), .02), r, 1.0) for x, r in ((-12.0, 0.), (-7.7, pi))]; line(S(-7.5), S(-6.9), a, b, (1, 0)) if False else a.put((-7.5, SOUTH(-7.5), 0)); col.append((S(-12.2), S(-5.1)))
+    line(S(-12.2), S(-90.6), a, b); [g.put((x, SOUTH(x), .02), r, 1.0) for x, r in ((-12.0, 0.), (-7.7, pi))]; a.put((-7.5, SOUTH(-7.5), 0)); col.append((S(-12.2), S(-5.1)))
     line(N(-6.7), N(-31.4), a, b, (0, 1)); line(N(-35.8), N(-80.1), a, b); line(N(-84.5), N(-90.6), a, b); col += [(N(-31.4), N(-35.8)), (N(-80.1), N(-84.5))]
     for x in (-33.6, -82.3): g.put((x-2.0, NORTH(x), .02), 0., (1.22, 1, 1)); g.put((x+2.0, NORTH(x), .02), pi, (1.22, 1, 1))
     return col

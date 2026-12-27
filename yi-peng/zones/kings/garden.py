@@ -52,13 +52,12 @@ def flame_tree(M, seed=8, bloom=.16, tones=('#456f2e', '#547f35', '#62903c', '#3
         a = tau*i/5+R.uniform(-.3, .3); p = (.14, .10, R.uniform(1.9, 2.3)); q = (p[0]+cos(a)*W*.26, p[1]+sin(a)*W*.26, H*R.uniform(.50, .58)); b.rod(p, q, .15, M['bark'], '#73624f', 5, tip=.10, caps=False)
         for j in range(3):
             c = a+(j-1)*R.uniform(.6, .9); m = (q[0]+cos(c)*W*.30, q[1]+sin(c)*W*.30, H*R.uniform(.70, .82)); b.rod(q, m, .095, M['bark'], '#6a5946', 4, tip=.05, caps=False)
-            for k in range(2): d = c+(k-.5)*R.uniform(.7, 1.1); e = (m[0]+cos(d)*W*R.uniform(.20, .36), m[1]+sin(d)*W*R.uniform(.20, .36), H*R.uniform(.80, .97)); b.rod(m, e, .045, M['bark'], '#6a5946', 3, tip=.015, caps=False); top += [e] if k else [add(m, (0, 0, .15)), e]
-    for p in top:
-        o = R.random()*tau; t = max(0, min(1, (p[2]-H*.62)/(H*.36))); fl = R.random() < bloom*(.5+t)
-        for ring, (n, L, z) in enumerate(((5, 1.22, .0), (3, .84, .20))):        # two wheels of long feathery leaves, the upper one smaller and lighter
-            for k in range(n):
-                a = o+tau*(k+.5*ring)/n+R.uniform(-.22, .22); q = (p[0]+cos(a)*.10, p[1]+sin(a)*.10, p[2]+z+R.uniform(-.06, .10)); red = fl and ring
-                spray(b, M, q, a, R.uniform(-.10, .30)+.35*ring, L*R.uniform(.82, 1.22)*(.60 if red else 1), .27*(.8 if red else 1), R.choice(flowers) if red else tones[min(4, int(t*2.4+R.random()*2.2))], .26, 2)
+            for k in range(2): d = c+(k-.5)*R.uniform(.7, 1.1); e = (m[0]+cos(d)*W*R.uniform(.20, .36), m[1]+sin(d)*W*R.uniform(.20, .36), H*R.uniform(.80, .97)); b.rod(m, e, .045, M['bark'], '#6a5946', 3, tip=.015, caps=False); top += [(m, e)] if k else [(q, m), (m, e)]
+    for p, q in top:                                                             # each twig carries its leaves left and right in turn, like a feather, the last one points ahead
+        d = (q[0]-p[0], q[1]-p[1], q[2]-p[2]); h = math.atan2(d[1], d[0]); t = max(0, min(1, (q[2]-H*.62)/(H*.36))); fl = R.random() < bloom*(.5+t); n = 8
+        for i in range(n):
+            u = .34+.78*i/(n-1); at = add(p, d, u); a = h+(0 if i == n-1 else (1 if i % 2 else -1)*(1.28-.55*u)+R.uniform(-.18, .18)); red = fl and i > 4; L = (1.22-.30*u)*R.uniform(.85, 1.15)*(.55 if red else 1)
+            spray(b, M, (at[0], at[1], at[2]+R.uniform(-.03, .10)), a, R.uniform(-.06, .28), L, .30*(.8 if red else 1), R.choice(flowers) if red else tones[min(4, int(t*2.4+R.random()*2.2))], .24, 2)
     return b
 
 
