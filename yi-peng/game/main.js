@@ -8,7 +8,7 @@ import {CollisionWorld} from './collision.js'
 import {createKitten,BODIES,DASH} from './kitten.js'
 import {furCoat} from '../kitten/fur.js'
 import {clamp,contains,elevation,geography,smooth} from './geography.js'
-import {atWheel,lightScene,pipeline,reflection} from './light.js'
+import {atWheel,lightScene,nextHour,pipeline,reflection} from './light.js'
 import {marketMirror} from './market-mirror.js'
 import {createPuddleBounds} from './puddle-bounds.js'
 import {makeSurface} from './surfaces.js'
@@ -92,6 +92,7 @@ const places=await readPlaces(world), place=id=>places.find(p=>p.id===id)
 await gate.step('places')
 const geo=geography(city,coast,elevation(hill,new Int16Array(grid)),places.filter(p=>p.root).map(p=>p.rect))
 const light=lightScene(scene,look),mirror=reflection(renderer,scene,light,lite),surface=makeSurface(light,geo)
+light.day.ground=geo.groundAt
 const outlines=readBuildings(binary)
 const collision=new CollisionWorld({...geo,heightAt:geo.groundAt}).addBuildingOutlines(outlines)
 faceValley(places)
@@ -126,7 +127,7 @@ kitten.loaded.then(model=>{
   }
 })
 const shadow=new T.Mesh(new T.PlaneGeometry(1.38,1.78).rotateX(-Math.PI/2),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
+  transparent:true,depthWrite:false,uniforms:{day:light.u.day},
   vertexShader:`
   #include <common>
   #include <logdepthbuf_pars_vertex>
@@ -141,7 +142,12 @@ const shadow=new T.Mesh(new T.PlaneGeometry(1.38,1.78).rotateX(-Math.PI/2),new T
   varying vec2 v;
   void main(){
     #include <logdepthbuf_fragment>
+    #ifdef DAY
+      // The sun draws the shadow now. This is only the dark under the paws.
+      gl_FragColor=vec4(.02,.018,.022,.46*(1.-smoothstep(0.,.30,length(v))));
+    #else
     gl_FragColor=vec4(.009,.004,.016,.83*(1.-smoothstep(0.,.48,length(v))));
+    #endif
   }`
 }))
 scene.add(shadow)
@@ -435,7 +441,7 @@ function key(name){
   else if(name==='drone'){
     if(mode==='walk'||mode==='roof'||mode==='truck')fly()
   }else if(name==='time'){
-    setHour((Math.floor(hour)+1)%3)
+    setHour(nextHour(hour))
     say(Object.values(words.time)[hour],1.5)
   }else if(name==='use')use()
   else if(name==='photo' && mode!=='finale'){
@@ -801,7 +807,8 @@ function drawWorld(now){
   skin.update(camera,now)
   kerbs.update(camera,light.u.night.value)
   if(elapsed>=waterCheck){
-    nearWater=geo.proximity(camera.position,85)
+    // By day the plaza is dry, and water that is far away needs no mirror.
+    nearWater=geo.proximity(camera.position,light.u.day.value>0?48:85)
     waterCheck=elapsed+.25
   }
   const wetStreet=nearWater===-1.4 && camera.position.y<14 &&
@@ -810,7 +817,9 @@ function drawWorld(now){
   const wetLane=market.root&&camera.position.y<14&&contains(market.rect,camera.position.x,camera.position.z)
   updateDream(scene,light,place('sea'),camera,hour,quality.lite)
   const pond=place('chediluang').root&&camera.position.y<28&&Math.hypot(camera.position.x-163.5,camera.position.z-74.6)<68
-  mirror(camera,pond?.10:wetLane?.025:wetStreet?0:nearWater,wetLane?puddles:null)
+  // By day the streets are dry. Only river, moat, pond and sea are a mirror.
+  const dry=light.u.day.value>0
+  mirror(camera,pond?.10:dry?wetLane?null:nearWater:wetLane?.025:wetStreet?0:nearWater,wetLane&&!dry?puddles:null)
   post.render(scene,camera)
 }
 

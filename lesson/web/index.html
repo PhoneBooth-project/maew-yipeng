@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#e3ccc8">
+<title>ยายสอนปั้น · แหมวจากก้อนกลม</title><meta name="description" content="ปั้นแหมวตัวแรกในเบราว์เซอร์ ใช้ปุ่มเดียวกับ Blender จริง ห้าขั้น แล้วใส่ขนให้มัน">
+<meta property="og:title" content="ปั้นแหมวตัวแรก · ยายสอนปั้น"><meta property="og:description" content="ปั้นแหมวจากดินก้อนกลมในเบราว์เซอร์ ห้าขั้น ใช้ปุ่มเดียวกับ Blender จริง"><meta property="og:type" content="website"><meta property="og:url" content="https://phonebooth-project.github.io/maew-yipeng/lesson/"><meta property="og:image" content="https://phonebooth-project.github.io/maew-yipeng/media/lesson-share.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/sai.webp"><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="stage" aria-label="โต๊ะปั้นสามมิติ"></canvas>
+<header><b>ยายสอนปั้น</b><span>แ&#8288;ห&#8288;ม&#8288;ว&#8288;จากก้อนกลม</span><ol id="paws" aria-label="ความคืบหน้า"></ol></header>
+<aside id="card" hidden><div class="granny"><img src="assets/sai.webp" width="64" height="64" alt="ยายสาย"><p id="say" aria-live="polite"></p></div>
+<h2 id="title"></h2><p id="how"></p>
+<div id="fit" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="ตรงเงา"><i></i><b>ตรงเงา 0%</b></div>
+<div class="row"><button id="show" type="button">ยายทำให้ดู</button><button id="again" type="button">เริ่มขั้นนี้ใหม่</button></div><p id="learn"></p></aside>
+<output id="head" hidden></output>
+<nav id="tools" aria-label="เครื่องมือ" hidden><button data-do="G" type="button"><kbd>G</kbd>ย้าย</button><button data-do="R" type="button"><kbd>R</kbd>หมุน</button><button data-do="S" type="button"><kbd>S</kbd>ขนาด</button><i></i><button data-axis="X" type="button">X</button><button data-axis="Y" type="button">Y</button><button data-axis="Z" type="button">Z</button><i></i><button data-do="D" type="button"><kbd>Shift D</kbd>ก๊อป</button><button data-do="undo" type="button"><kbd>Ctrl Z</kbd>ย้อน</button></nav>
+<nav id="views" aria-label="มุมมอง" hidden><button data-view="front" type="button"><kbd>1</kbd>หน้า</button><button data-view="side" type="button"><kbd>3</kbd>ข้าง</button><button data-view="top" type="button"><kbd>7</kbd>บน</button><button data-view="home" type="button"><kbd>0</kbd>เฉียง</button></nav>
+<div id="hand" hidden></div>
+<main id="start"><h1>ปั้นแ&#8288;ห&#8288;ม&#8288;วตัวแรก</h1><p data-touch="ห้าขั้น ใช้คำสั่งเดียวกับ Blender ปั้นเสร็จแล้วยายใส่ขนให้">ห้าขั้น ใช้ปุ่มเดียวกับ Blender จริง ปั้นเสร็จแล้วยายใส่ขนให้</p><button class="go" id="go" type="button" disabled>กำลังเตรียมดิน</button><div class="who"><img src="assets/sai.webp" width="52" height="52" alt=""><p>ยายสายสอนเองทุกขั้น ยายเป็นตัวละครเอไอนะจ๊ะ</p></div></main>
+<section id="end" hidden><h2>แ&#8288;ห&#8288;ม&#8288;วตัวแรกของหลาน</h2><p data-touch="ที่ลากนิ้วเมื่อกี้ ใน Blender คือปุ่มพวกนี้">ปุ่มพวกนี้ใช้ใน Blender ได้หมด ตัวเดียวกันเลย</p>
+<dl><div><dt><kbd>G</kbd></dt><dd>ย้าย</dd></div><div><dt><kbd>R</kbd></dt><dd>หมุน</dd></div><div><dt><kbd>S</kbd></dt><dd>ย่อขยาย</dd></div><div><dt><kbd>X</kbd><kbd>Y</kbd><kbd>Z</kbd></dt><dd>ทำแค่แนวนั้น</dd></div><div><dt><kbd>Shift</kbd><kbd>D</kbd></dt><dd>ก๊อป</dd></div></dl>
+<p class="tip">ถ้ากดใน Blender แล้วนิ่ง ดูก่อนว่าแป้นพิมพ์เป็นภาษาอังกฤษหรือยัง หลายคนติดตรงนี้</p>
+<div class="row"><button class="go" id="keep" type="button">เก็บรูปไว้อวด</button><button id="more" type="button">ปั้นอีกตัว</button></div><div class="walk"><a href="../play/">พาแ&#8288;ห&#8288;ม&#8288;วไปเดินเล่นเชียงใหม่</a></div></section>
+<script type="module" src="lesson.js"></script></body></html>

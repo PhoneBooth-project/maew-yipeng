@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {smooth} from './geography.js'
 import folds from '../dream/folds.json'
+import {dayGLSL} from './day.js'
 
 // folds.json holds the 426 seeded crest samples (millionths of distance)
 // and crown radii (hundred-thousandths) from folds() in zones/sea/build.py.
@@ -72,6 +73,15 @@ function mountain(layer,light){
       uniform float dream,dawn,night,layer,clockTime;
       varying vec4 relief;
       varying vec3 ray;
+      #ifdef DAY
+        uniform vec3 ambientSky;
+        ${dayGLSL}
+        float dot2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+        float patch2(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+          return mix(mix(dot2(i),dot2(i+vec2(1,0)),f.x),mix(dot2(i+vec2(0,1)),dot2(i+1.),f.x),f.y);
+        }
+      #endif
       void main(){
         #include <logdepthbuf_fragment>
         float u=relief.x,z=relief.y,h=relief.z;
@@ -93,6 +103,20 @@ function mountain(layer,light){
         blue+=mix(vec3(.34,.195,.112),vec3(.43,.16,.17),dawn)*(halo*.31+rim*.46);
         vec3 moon=blue*vec3(.11,.18,.38)+vec3(.001,.002,.009);
         moon+=vec3(.018,.034,.081)*ridge*(.17+pow(face,5.));
+        #ifdef DAY
+          // Wooded limestone in the sun, each row of hills a little bluer than the one before.
+          vec2 on=vec2(u*92.,h*5.+z*120.);
+          float bunch=patch2(on)*.6+patch2(on*3.1+7.)*.4;
+          vec3 woods=mix(vec3(.034,.066,.030),vec3(.115,.142,.060),smoothstep(.25,.75,bunch));
+          // Bare grey rock where it is steep, low above the water.
+          woods=mix(woods,vec3(.30,.29,.26),smoothstep(.62,.80,patch2(on*vec2(1.7,.6)+31.))*(1.-smoothstep(.02,.07,z))*.7);
+          woods*=(ambientSky*.9+dayLight*(.42+.34*clamp(.5+4.*z+.6*h,0.,1.)+.22*(bunch-.5)))*(1.-.22*relief.w);
+          float d=600.+layer*1750.;
+          vec3 left=exp(-d*vec3(9.e-5,1.15e-4,1.6e-4)*(1.-1.6*z));
+          vec3 hills=woods*left+dayAir(face)*(1.-left);
+          gl_FragColor=vec4(mix(mix(blue,moon,night),hills,day),dream);
+          return;
+        #endif
         gl_FragColor=vec4(mix(blue,moon,night),dream);
       }`
   })
@@ -238,10 +262,17 @@ function fishingBoats(light){
     fragmentShader:`
       #include <logdepthbuf_pars_fragment>
       uniform float dream,night;
+      #ifdef DAY
+        uniform float day;
+      #endif
       varying float glow;
       void main(){
         #include <logdepthbuf_fragment>
         vec3 timber=vec3(.032,.031,.035)*(1.-night*.84);
+        #ifdef DAY
+          gl_FragColor=vec4(mix(mix(timber,vec3(6.,2.4,.57),glow),mix(vec3(.16,.20,.24),vec3(.62,.60,.52),glow),day),dream);
+          return;
+        #endif
         gl_FragColor=vec4(mix(timber,vec3(6.,2.4,.57),glow),dream);
       }`
   }))

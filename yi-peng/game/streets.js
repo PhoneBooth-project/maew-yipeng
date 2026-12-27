@@ -209,6 +209,7 @@ export function streetLife(scene,geo,collision,lite){
   let lastX=Infinity,lastZ=Infinity
   function update(camera,night=0){
     pools.visible=night>0
+    poleLights.material.color.setScalar(scene.userData?.day?.amount>.5?.34:1)
     pools.material.uniforms.power.value=.24*night
     const {x,z,y}=camera.position
     group.visible=y-geo.groundAt(x,z)<29

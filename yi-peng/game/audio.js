@@ -661,7 +661,8 @@ class Score {
       const size = clamp(state.swell ?? (.19 + .81 * random()));
       hit(bar ? Math.floor(3 * random()) : 0, "wave", null, .077 + .113 * size, 2, .97 + .29 * random());
     }
-    if (random() < (night ? .88 : .56) && !sea) {
+    // Crickets sing when the sun is low or gone.
+    if (random() < (night ? .88 : .56) && !sea && state.hour !== 3) {
       hit(Math.floor(random() * 7), "cricket", null, (night ? .017 : .011) * level(), side, .92 + random() * .23);
     }
   }

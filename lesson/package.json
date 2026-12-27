@@ -1,0 +1,12 @@
+{
+  "name": "clay-kitten",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash build.sh",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

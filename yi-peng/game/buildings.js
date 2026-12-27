@@ -116,7 +116,12 @@ function shopMaterial() {
       varying vec3 shopUV;`).replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
       if(shopUV.z>4.5){
         float hot=exp(-7.*pow(abs(shopUV.y-.34),2.));
+        #ifdef DAY
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.33,.11),day);
+        totalEmissiveRadiance+=vec3(2.8,1.03,.18)*(.42+.76*hot)*(1.-day);
+        #else
         totalEmissiveRadiance+=vec3(2.8,1.03,.18)*(.42+.76*hot);
+        #endif
       }else if(shopUV.z>3.5){
         vec2 uv=shopUV.xy;
         float rim=smoothstep(.0,.12,min(uv.x,1.-uv.x))*smoothstep(.0,.14,uv.y);
@@ -128,7 +133,12 @@ function shopMaterial() {
         float frame=step(.96,fract(uv.x*4.));
         float shade=(1.-.72*shelf-.44*jars)*(1.-frame*.88);
         float warm=1.-smoothstep(.07,.5,length((uv-vec2(.45,.74))*vec2(.9,.72)));
+        #ifdef DAY
+        // The shop is open and lies in the shade.
+        totalEmissiveRadiance+=mix(vec3(1.68,.66,.15)*(.5+warm*.96),vec3(.17,.13,.10),day)*shade*rim;
+        #else
         totalEmissiveRadiance+=vec3(1.68,.66,.15)*(.5+warm*.96)*shade*rim;
+        #endif
         diffuseColor.rgb*=.35*shade;
       }`);
   };
@@ -252,6 +262,9 @@ float buildingWindow = step(0.18, buildingCell.x) * step(buildingCell.x, 0.82) *
 float buildingBrightness = floor(buildingHash(buildingCellId + vec2(vFacade.z * 1.71, vFacade.z * 0.37)) * 5.0) / 4.0;
 float buildingRideLit=buildingRide*step(.24,buildingHash(buildingCellId+vec2(vFacade.z*2.31,17.)));
 buildingBrightness=max(buildingBrightness,.72*buildingRideLit);
+#ifdef DAY
+buildingBrightness*=1.-day;
+#endif
 buildingWindow *= 1. - step(1.5,buildingSurface)*(1.-step(2.86,vFacade.y));
 float buildingCurtain = buildingWindow * (step(buildingCell.x, 0.34) + step(0.66, buildingCell.x));
 vec3 buildingGlass = mix(vec3(0.035,0.055,0.075), vec3(0.86,0.34,0.075), buildingBrightness);
@@ -274,13 +287,24 @@ float buildingTileSeam = 1.0-smoothstep(0.025,0.07,min(fract(vFacade.x/0.58),1.0
 float buildingTileCourse = 1.0-smoothstep(0.025,0.065,min(fract(vFacade.y/0.31),1.0-fract(vFacade.y/0.31)));
 diffuseColor.rgb *= 1.0-buildingNear*buildingRoof*clamp(buildingTileSeam*0.2+buildingTileCourse*0.32,0.0,0.42);
 float buildingRidge = 1.0-smoothstep(0.11,0.29,buildingFacadeHeight-vFacade.y);
-diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*1.28+vec3(0.035,0.012,0.004),buildingNear*buildingRoof*buildingRidge*0.75);`)
+diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb*1.28+vec3(0.035,0.012,0.004),buildingNear*buildingRoof*buildingRidge*0.75);
+#ifdef DAY
+// In plain light one sees that no two roofs are alike: old brown tiles, new red ones, and grey zinc, some of it bright.
+float buildingOwn=buildingHash(vec2(floor(vFacade.z)*1.37,5.3)),buildingAge=buildingHash(vec2(floor(vFacade.z)*.71,11.9));
+vec3 buildingTop=diffuseColor.rgb*mix(.52,.86,buildingAge);
+buildingTop=mix(buildingTop,vec3(.20,.21,.21)*mix(.8,2.,buildingAge),step(.66,buildingOwn)*.92);
+buildingTop=mix(buildingTop,vec3(.30,.085,.045)*mix(.8,1.25,buildingAge),step(buildingOwn,.16)*.8);
+diffuseColor.rgb=mix(diffuseColor.rgb,buildingTop,day*buildingRoof);
+#endif`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
 // In every row of six rooms at most one adjacent pair is lit. Choose
 // a different pair per floor and wing, with the occasional unoccupied group.
 vec2 wing=vec2(floor(suite.x/6.)+vFacade.z,suite.y);
 float pair=floor(buildingHash(wing)*3.8);
 float on=hotelWindow*(1.-step(.5,abs(pair-floor(mod(suite.x,6.)*.5))));
+#ifdef DAY
+on*=1.-day;
+#endif
 float mood=buildingHash(wing+vec2(9.,15.));
 vec3 roomLight=mood<.25?vec3(.36,.49,.65):mood<.50?vec3(.89,.81,.63):
                mood<.75?vec3(.89,.45,.20):vec3(1.13,.72,.36);
@@ -292,9 +316,19 @@ vec2 buildingFarCell = fract(vec2(buildingAxis / 3.15, (vBuildingPosition.y - 0.
 float buildingFarRect = step(0.2, buildingFarCell.x) * step(buildingFarCell.x, 0.79) * step(0.22, buildingFarCell.y) * step(buildingFarCell.y, 0.68);
 vec2 buildingFarId = floor(vec2(buildingAxis / 3.15, (vBuildingPosition.y - 0.3) / 2.85));
 float buildingFarLit = step(0.34, buildingHash(buildingFarId + floor(vBuildingPosition.xz * 0.013)));
+#ifdef DAY
+// By day a window is a dark room with the sky in its pane.
+float buildingPane=(1.-tower)*buildingWall*buildingFarRect*smoothstep(82.,112.,buildingDistance)*(1.-.55*smoothstep(500.,2200.,buildingDistance));
+buildingFarLit*=1.-day;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.050,.058,.062),day*buildingPane*.80);
+vec3 buildingLook=normalize(airRay),buildingFace=normalize(cross(dFdx(airRay),dFdy(airRay)));
+buildingFace*=dot(buildingFace,buildingLook)>0.?-1.:1.;
+float buildingGloss=max(buildingPane*.75,max(hotelWindow,buildingNear*buildingFacadeWall*buildingWindow*(1.-clamp(buildingCurtain,0.,1.)*.5)));
+totalEmissiveRadiance+=day*buildingGloss*dayMirror(reflect(buildingLook,buildingFace))*(.10+.55*pow(1.-clamp(-dot(buildingLook,buildingFace),0.,1.),4.));
+#endif
 totalEmissiveRadiance += vec3(1.0, 0.37, 0.075) * (1.-tower) * buildingWall * buildingFarRect * buildingFarLit * 1.12 * smoothstep(82.0,112.0,buildingDistance) * (1.0-0.82*smoothstep(710.0,2400.0,buildingDistance));`)
       .replace("#include <fog_fragment>", `#include <fog_fragment>
-#ifdef USE_FOG
+#if defined(USE_FOG) && !defined(DAY)
   vec3 hotelAir=mix(vec3(.29,.25,.35),vec3(.022,.04,.13),NIGHT_PART);
   gl_FragColor.rgb=mix(gl_FragColor.rgb,hotelAir,tower*.38*smoothstep(80.,670.,buildingDistance));
 #endif`);
@@ -358,6 +392,8 @@ export function createBuildings(data, scene, options = {}) {
       return pending.length + detailQueue.length;
     },
     update(camera, time = 0) {
+      // Gilded eaves shine by themselves in the evening only.
+      templeGlowMat.emissiveIntensity = (lite ? 1.25 : 2.2) * (1 - (scene.userData?.day?.amount ?? 0));
       if (camera) { cameraX = camera.position.x; cameraZ = camera.position.z; }
       const lowView = (camera?.position.y || 0) < groundAt(cameraX, cameraZ) + 22;
       for (const tile of tiles) {

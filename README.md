@@ -2,9 +2,9 @@
 
 A small Siamese kitten and two grannies in Chiang Mai on the night of the lanterns. A game for the browser, its landing page, its music and its film.
 
-**Play: https://phonebooth-project.github.io/maew-yipeng/play/** · landing page: https://phonebooth-project.github.io/maew-yipeng/
+**Play: https://phonebooth-project.github.io/maew-yipeng/play/** · landing page: https://phonebooth-project.github.io/maew-yipeng/ · make the kitten yourself: https://phonebooth-project.github.io/maew-yipeng/lesson/
 
-Walk as the kitten or as a granny, jump on a red truck, fly a lantern drone over the whole city, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
+Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, send up a drone, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
 
 | Folder | What |
 |---|---|
@@ -12,7 +12,8 @@ Walk as the kitten or as a granny, jump on a red truck, fly a lantern drone over
 | `yi-peng/zones/`, `people/`, `kitten/`, `lib/` | the places and figures the game loads, and the Python that builds them in Blender 4.5 |
 | `yi-peng/city/` | map data and traffic engine, see `NOTICE.md` there |
 | `yi-peng/net/` | playing together: a small WebSocket server. The public page has none, so there you walk with the grannies only |
-| `docs/` | the web site: landing page, `play/` (the game as plain files), the kitten to turn around, film |
+| `lesson/` | a small lesson: make the kitten out of lumps of clay, in five steps, with the keys of Blender. `bun test`, `bash build.sh` |
+| `docs/` | the web site: landing page, `play/` (the game as plain files), `lesson/`, the kitten to turn around, film |
 | `music/` | a Lanna ensemble in Rust: sueng, salo, pi chum, khlui, drums, gong. No samples, no dependencies |
 | `film/` | the cutter of the trailer; its frames are not here |
 

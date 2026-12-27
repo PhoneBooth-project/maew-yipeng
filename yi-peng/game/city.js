@@ -263,10 +263,18 @@ function makeTrees(city,group,options) {
         diffuseColor.rgb*=gl_FrontFacing?vec3(1.14,1.08,.86):vec3(.46,.62,.45);
       }`).replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
       #if NUM_DIR_LIGHTS > 0
+        #ifdef DAY
+        // The sun shines through a leaf from behind, warmer and greener than what it throws back.
+        if(diffuseColor.g>diffuseColor.r*1.3){
+          float through=max(0.,-dot(normal,directionalLights[0].direction));
+          totalEmissiveRadiance+=diffuseColor.rgb*vec3(.95,1.05,.5)*directionalLights[0].color*(.012+.075*through)*daySunAt(airRay+cameraPosition,daySun);
+        }
+        #else
         if(diffuseColor.g>diffuseColor.r*1.3){
           float sideLight=abs(dot(normal,directionalLights[0].direction));
           totalEmissiveRadiance+=diffuseColor.rgb*directionalLights[0].color*(.062+.12*sideLight);
         }
+        #endif
       #endif`);
     };
     near.name="CITY_KIT_RAIN_TREES";
@@ -397,11 +405,14 @@ export function createCitySkin(city, scene, options = {}) {
         piece.visible = (center.x - camera.position.x) ** 2 + (center.z - camera.position.z) ** 2 < reach * reach && camera.position.y < 400;
       }
       previousTime = time || previousTime;
-      const pulse = 0.88 + Math.sin(previousTime * 0.0014) * 0.12;
+      const pulse = 0.88 + Math.sin(previousTime * 0.0014) * 0.12, day = scene.userData?.day?.amount > .5;
       lamps.bulb.material.color.setRGB(3.4 * pulse, 1.64 * pulse, 0.46 * pulse);
+      // By day a lamp is a ball of milky glass on a post, with no light under it and none in the distance.
+      if (day) lamps.bulb.material.color.setRGB(0.6, 0.6, 0.57);
+      lamps.pool.visible = lamps.spark.visible = !day;
       farLights.material.opacity = 0.62 + Math.sin(previousTime * 0.00045) * 0.12;
       const high = camera?.position.y > 120;
-      farLights.visible = high || Math.hypot(camera?.position.x || 0, camera?.position.z || 0) > 1400;
+      farLights.visible = !day && (high || Math.hypot(camera?.position.x || 0, camera?.position.z || 0) > 1400);
     },
     dispose() { group.traverse((o) => { o.geometry?.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose()); else o.material?.dispose(); }); group.removeFromParent(); },
   };

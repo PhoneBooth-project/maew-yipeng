@@ -249,7 +249,7 @@ export function panels(words,places,city,kitten,actions,book){
     }
     slider(words.photo.zoom,16,88,54,actions.zoom)
     slider(words.photo.tilt,-.78,.78,0,actions.roll)
-    slider(labels.time,0,2,actions.hour(),actions.time)
+    slider(labels.time,0,3,actions.hour(),actions.time)
     button(bar,words.photo.save,actions.save)
     button(bar,words.photo.back,()=>actions.key('photo'))
     bar.onclick=e=>e.stopPropagation()

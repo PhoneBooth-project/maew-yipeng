@@ -31,7 +31,7 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Frames per second | I |
 | Map, help and credits, album | M, H, B |
 | Turn a postcard, close a panel | Left or right arrow, Esc |
-| Sound, dusk / night / dawn | N, T. Sound begins at the first press or touch anywhere; browsers allow none before |
+| Sound, dusk / night / dawn / day | N, T. Sound begins at the first press or touch anywhere; browsers allow none before |
 | Enter or leave photo mode | P |
 | Move the photo camera | WASD, Q down, E up, drag to aim, scroll to zoom |
 | Hide photo controls, save a clean PNG | Space, Enter |
@@ -45,7 +45,7 @@ Run `bun test` and `bun run build` from this directory. For a reproducible view,
 ```js
 game.tick(35)
 game.walk(800.79, 0, 61.38, -Math.PI / 2)
-game.setHour(0) // 0 dusk, 1 night, 2 dawn
+game.setHour(0) // 0 dusk, 1 night, 2 dawn, 3 day
 game.setView([798.8, .70, 60.45], [800.79, .46, 61.38])
 game.tick(35)
 ```

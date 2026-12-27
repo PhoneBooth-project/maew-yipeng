@@ -74,7 +74,7 @@ pondWorldPosition=instanceMatrix*pondWorldPosition;
 vPondLeafWorld=(modelMatrix*pondWorldPosition).xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vPondLeafWorld;\nuniform vec3 pondLamp0,pondLamp1,pondLamp2;\nfloat pondFalloff(vec3 lamp){ return 1.0-smoothstep(1.5,13.5,length(vPondLeafWorld.xz-lamp.xz)); }")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat pondLantern=max(pondFalloff(pondLamp0),max(pondFalloff(pondLamp1),pondFalloff(pondLamp2)));\nfloat pondUnder=1.0-smoothstep(3.0,12.5,vPondLeafWorld.y-(pondLamp0.y+pondLamp1.y+pondLamp2.y)/3.0);\nfloat reflected=.36+.64*abs(normal.y);\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(3.8,1.48,.43)*pondLantern*pondUnder*reflected;");
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat pondLantern=max(pondFalloff(pondLamp0),max(pondFalloff(pondLamp1),pondFalloff(pondLamp2)));\nfloat pondUnder=1.0-smoothstep(3.0,12.5,vPondLeafWorld.y-(pondLamp0.y+pondLamp1.y+pondLamp2.y)/3.0);\nfloat reflected=.36+.64*abs(normal.y);\n#ifdef DAY\npondLantern*=1.0-day;\ntotalEmissiveRadiance+=day*diffuseColor.rgb*vec3(.95,1.05,.5)*directionalLights[0].color*.05*max(0.,-dot(normal,directionalLights[0].direction));\n#endif\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(3.8,1.48,.43)*pondLantern*pondUnder*reflected;");
   };
   material.customProgramCacheKey = () => `phan-tao-leaf-cards-${key}-v1`;
   material.userData.pondTime = time;
@@ -251,6 +251,12 @@ export function gildChedi(place,light){
         lit+=metal*(.092+bounce*relief)*vec3(1.,.84,.48);
         lit+=vec3(1.,.6,.18)*pow(max(0.,dot(R,sunDir)),20.)*.48;
         lit+=vec3(.74,.42,.13)*pool*pow(max(0.,-R.y),6.);
+        #ifdef DAY
+          float sun=daySunAt(wp,N);
+          vec3 leaf=vec3(.94,.60,.17)*facet;
+          vec3 bright=leaf*(dayMirror(R)*.72+ambientSky*.16+dayLight*sun*(.30*max(dot(N,sunDir),0.)+1.5*pow(max(dot(R,sunDir),0.),12.)+4.*pow(max(dot(R,sunDir),0.),80.)));
+          lit=mix(lit,bright,day);
+        #endif
         gl_FragColor=vec4(haze(lit,wp),1.);
       }`
   })

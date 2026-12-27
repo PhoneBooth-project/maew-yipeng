@@ -293,3 +293,8 @@ test("the car in hand is heard while it is driven, and silent when it is left", 
   const [soft, hard] = ctx.sources.slice(-2).map(s => s.output.gain.value);
   expect(hard).toBeGreaterThan(soft * 1.8); expect(hard).toBeLessThan(.36);
 });
+
+test("crickets sing at dusk and at night, not in the middle of the day", async () => {
+  const chirps = async hour => (await createScore(context(60), { seconds: 60, cues: [{ at: 0, place: "chediluang", hour }] })).filter(([, seconds]) => Math.abs(seconds - .22) < .001).length;
+  expect(await chirps(0)).toBeGreaterThan(3); expect(await chirps(1)).toBeGreaterThan(3); expect(await chirps(3)).toBe(0);
+});

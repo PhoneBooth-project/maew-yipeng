@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {uniform,noise} from './light.js'
+import {dayGLSL} from './day.js'
 
 // Layered paper, glowing rim and candle in a single point sprite draw.
 function flight(scene,light,positions,life,scale,delays=null){
@@ -8,7 +9,7 @@ function flight(scene,light,positions,life,scale,delays=null){
   geometry.setAttribute('delay',new T.Float32BufferAttribute(delays??new Float32Array(positions.length/3),1))
   const material=new T.ShaderMaterial({
     uniforms:{...light.u,life:uniform(life),scale:uniform(scale),age:uniform(0)},
-    transparent:true,depthWrite:false,
+    transparent:true,depthWrite:false,defines:light.u.day?.value?{DAY:light.u.day.value>=1?2:1}:{},
     vertexShader:/* glsl */`
       #include <common>
       #include <logdepthbuf_pars_vertex>
@@ -37,11 +38,28 @@ function flight(scene,light,positions,life,scale,delays=null){
       #include <logdepthbuf_pars_fragment>
       varying float seed,alpha,diameter;
       varying vec2 rock;
+      #ifdef DAY
+        uniform float life;
+        uniform vec3 ambientSky;
+        ${dayGLSL}
+      #endif
       void main(){
         #include <logdepthbuf_fragment>
         vec2 v=(gl_PointCoord-.5)*2.;
         float r=length(v);
         if(r>=.975)discard;
+        #ifdef DAY
+          // Nobody lets a sky lantern go by day. Those that somebody here has just set free show their paper, thin and pale,
+          // with the sun on one side of it.
+          if(life>0.&&day>=1.)discard;
+          vec3 sunAt=(viewMatrix*vec4(daySun,0.)).xyz;
+          vec3 cream=mix(vec3(.93,.86,.72),vec3(.94,.72,.50),step(.72,seed));
+          if(diameter<12.){
+            float a=alpha*(1.-smoothstep(.45,.85,r));
+            gl_FragColor=vec4(cream*(ambientSky*.9+dayLight*.42),life>0.?a*(1.-day):a);
+            return;
+          }
+        #endif
         if(diameter<12.){
           vec3 ember=mix(vec3(3.8,.64,.09),vec3(5.,2.25,.45),seed);
           gl_FragColor=vec4(ember,alpha*.72*(1.-smoothstep(.04,.78,r)));
@@ -71,6 +89,19 @@ function flight(scene,light,positions,life,scale,delays=null){
         f.x+=.014*sin(seed*87.+f.y*18.);
         float wick=length(f/vec2(max(.01,.031+.16*f.y),.07));
         color=mix(color,vec3(7.,4.1,1.45),1.-smoothstep(.55,1.+px*11.,wick));
+        #ifdef DAY
+          if(day>.5){
+            vec3 side=vec3(x,-.25,curve);
+            float sun=max(dot(normalize(vec3(side.x,.18,side.z)),normalize(sunAt)),0.),through=max(-dot(normalize(vec3(side.x,.1,side.z)),normalize(sunAt)),0.);
+            vec3 sheet=cream*(ambientSky*(.72+.28*(1.-h))+dayLight*(.62*sun+.40*through+.10));
+            sheet*=1.+folds*.07*smoothstep(26.,95.,diameter);
+            sheet=mix(sheet,sheet*.42,opening);
+            sheet=mix(sheet,vec3(.20,.12,.06),(1.-smoothstep(.035,.04+px*9.,abs(hoop-.93)))*.8);
+            sheet=mix(sheet,vec3(1.9,1.3,.55),(1.-smoothstep(.55,1.+px*11.,wick))*.7);
+            gl_FragColor=vec4(sheet,mask*smoothstep(0.,.74,alpha)*(life>0.?1.-day:1.));
+            return;
+          }
+        #endif
         float halo=pow(1.-smoothstep(.05,.95,r),3.)*.28;
         float solid=smoothstep(.0,.74,alpha);
         gl_FragColor=vec4(mix(vec3(1.52,.5,.13),color*(.88+.12*alpha),mask),max(solid*mask,alpha*halo));
@@ -138,6 +169,8 @@ export function lanternSky(scene,light,places,lite){
   }
   function update(time,dt) {
     sky.material.uniforms.age.value=time*.86
+    // The bright day has no lanterns in the sky.
+    sky.visible=!(light.u.day?.value>=1)
     for(let i=bursts.length-1;i>=0;i--){
       const b=bursts[i]
       b.age+=dt

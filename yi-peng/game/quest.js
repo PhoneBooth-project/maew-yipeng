@@ -151,7 +151,7 @@ export function effects(places){
             coords.setXYZ(n++,center.x+x,center.y+y,center.z+z)
           }
         }
-        mesh.visible=!!n
+        mesh.visible=!!n&&!(kind==='fireflies'&&mesh.parent?.userData.day?.amount>.5)
         if(n){mesh.geometry.setDrawRange(0,n);coords.needsUpdate=true}
       }
     }

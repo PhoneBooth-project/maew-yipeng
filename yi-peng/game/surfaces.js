@@ -158,6 +158,45 @@ const seaFragment=/* glsl */`
     color=mix(color,mix(vec3(.48,.27,.26),vec3(.085,.13,.21),night),fog);
     return mix(color,mix(vec3(.26,.18,.16),vec3(.028,.046,.108),night),smoothstep(350.,4400.,d));
   }
+  #ifdef DAY
+  // The same water at noon: sand shines through it near the shore, then it is jade, and far out as deep blue as the sky.
+  vec3 daySea(vec3 V){
+    vec2 p=wp.xz-seaOrigin;
+    float depth=offshore(p),d=length(cameraPosition-wp),t=clockTime;
+    vec2 q=vec2(p.x+.23*p.y,p.y-.23*p.x);
+    vec3 a=texture2D(wind,q*vec2(.012,.021)+t*vec2(.001,.005)).rgb-.5;
+    vec3 b=texture2D(wind,vec2(-p.y,p.x)*vec2(.062,.038)+t*vec2(-.009,.003)).rgb-.5;
+    vec3 c=texture2D(wind,(q+vec2(a.z,b.z)*.044)*vec2(.106,.21)+t*vec2(.013,.021)).rgb-.5;
+    vec2 slope=vec2(a.x-b.y,a.y+b.x)*.26+c.xy*.17;
+    vec3 N=normalize(vec3(slope.x,1.,slope.y)),R=reflect(-V,N);
+    R.y=abs(R.y);
+    float edge=.02+.98*pow(1.-clamp(dot(V,N),0.,1.),5.),open=daySunAt(wp,vec3(0.,1.,0.));
+    vec3 body=mix(vec3(.38,.47,.34),vec3(.085,.40,.36),smoothstep(-.4,4.5,depth+a.z));
+    body=mix(body,vec3(.014,.175,.235),smoothstep(3.,20.,depth+3.*a.z));
+    body=mix(body,vec3(.005,.062,.140),smoothstep(14.,120.,depth+14.*a.z));
+    body*=(.92+.30*a.z+.16*b.z)*(ambientSky*.55+dayLight*daySun.y*(.22+.56*open));
+    vec3 above=dayMirror(R);
+    if(mirrorOn>0.){
+      vec4 proj=mirrorVP*vec4(wp.x,-2.,wp.z,1.);
+      vec2 uv=proj.xy/proj.w*.5+.5+slope*vec2(.08,.24),border=min(uv,1.-uv);
+      above=mix(above,min(textureLod(mirrorTex,uv,.8).rgb,vec3(1.3)),smoothstep(0.,.07,min(border.x,border.y)));
+    }
+    vec3 color=mix(body,above,edge*.72);
+    if(depth<34. && d<110.){
+      float foam=saltFilm(p,depth,a,b,c)*(1.-smoothstep(45.,110.,d));
+      #ifdef SHALLOWS
+        float ring=texture2D(contact,(p+vec2(86.,6.))/vec2(80.,32.)).r;
+        float surge=ring+.12*sin(t*2.3+p.y*3.)+.33*a.z;
+        foam=max(foam,smoothstep(.18,.51,surge)*(1.-smoothstep(.61,.95,surge))*(.26+.72*abs(c.z))+.13*ring);
+      #endif
+      color=mix(color,vec3(.80,.83,.80)*(ambientSky*.8+dayLight*daySun.y*open),foam*.92);
+    }
+    vec3 H=normalize(V+daySun);
+    vec2 miss=H.xz/max(.04,H.y)-slope;
+    float m2=dot(miss,miss);
+    return color+dayLight*open*(4.6*exp(-m2*620.)+.24*exp(-m2*60.));
+  }
+  #endif
 `
 
 // Shared vertex colour path for Blender meshes, city land and water.
@@ -165,6 +204,9 @@ const seaFragment=/* glsl */`
 const grainScale={none:0,stone:9,plaster:5,wood:6,tile:14,leaf:3,cloth:30,soil:4,metal:12,water:.55}
 const grainStrength={none:0,stone:.35,plaster:.22,wood:.3,tile:.3,leaf:.35,cloth:.12,soil:.4,metal:.08,water:.25}
 const kinds=['M','GOLD','GLOW','WATER','LEAF','CLOTH','LAND','BANK']
+// What shines in the evening is one of these by day: 0 paper, wax and paint, 1 a window pane, 2 a flame that is out, 3 a lamp of
+// milky glass.
+export const lampKind=(name='')=>/window|hotel|honey/.test(name)?1:/flame|wick|phang_prateep/.test(name)?2:/_lamp$/.test(name)?3:0
 export function makeSurface(light,geo) {
   const cuts=Array.from({length:6},(_,i)=>new T.Vector4(...(geo.cuts[i]||[1,1,0,0])))
   let wind
@@ -195,6 +237,7 @@ export function makeSurface(light,geo) {
       grainScale:uniform(params?.[0]??grainScale[detail]??5),
       roughness:uniform(params?.[4]??grainStrength[detail]??.24),
       wood:uniform(detail==='wood'), wetStone:uniform(/pav|rain|asphalt|plaza|cobble|ground_tile|road/.test(source?.name?.toLowerCase()||'')),
+      lampKind:uniform(lampKind(source?.name)),leafy:uniform(/^LEAF_(shade|canopy|tips)$/.test(source?.name)?1:0),
       terraceTile:uniform(source?.name==='M_tile_rose'),cleanPlaster:uniform(source?.name==='M_wall_lime')
     }
     if(shallows)uniforms.contact=uniform(null)
@@ -268,6 +311,11 @@ export function makeSurface(light,geo) {
       uniform vec4 cuts[6],lamps[16];
       uniform vec3 lampColor[16],tint,deep,shallow;
       uniform bool cutLand,wood,wetStone,terraceTile,cleanPlaster;
+      #ifdef DAY
+      uniform float lampKind,leafy;
+      // Blue from above, and from below the warm light that the sunny ground sends back.
+      vec3 dayFill(vec3 N){return mix(dayLight*vec3(.185,.155,.118)+ambientSky*.34,ambientSky,clamp(N.y*.5+.5,0.,1.));}
+      #endif
       uniform float mirrorY;
       uniform sampler2D mirrorTex,mirrorDepth;
       uniform vec2 mirrorLens;
@@ -304,6 +352,18 @@ export function makeSurface(light,geo) {
             mirror=texture2D(mirrorTex,coord).rgb;
         }
         float sparkle=max(dot(R,sunDir),0.);
+        #ifdef DAY
+          vec3 calm=vec3(0.);
+          if(abs(wp.y+1.4)<.08){
+            // Green brown and slow, full of the soil of the north. The sky lies on it.
+            float open=daySunAt(wp,vec3(0.,1.,0.)),bright=1.-smoothstep(40.,260.,d);
+            vec3 flat1=normalize(mix(vec3(0.,1.,0.),N,.25+.75*bright)),there=mirrorOn>0.?mirror:dayMirror(R);
+            vec3 mud=mix(vec3(.050,.062,.034),vec3(.082,.098,.052),a)*(ambientSky*.8+dayLight*(.25+.75*open)*daySun.y);
+            float wide=grain(wp.xz*vec2(.021,.034)+vec2(.02*t,0.));
+            calm=mix(mud,there,.04+.78*pow(1.-clamp(dot(V,flat1),0.,1.),4.)+.10*smoothstep(.36,.70,wide))+dayLight*open*pow(sparkle,420.)*2.4*bright;
+            if(day>=1.)return calm;
+          }
+        #endif
         if(abs(wp.y+1.4)<.08){
           // Keep the city waterways dark. Only shallow glancing angles pick
           // up the whole sky, with copper streaks along the setting sun.
@@ -313,12 +373,43 @@ export function makeSurface(light,geo) {
           float rippleDetail=1.-smoothstep(75.,340.,d);
           float ripples=smoothstep(.26,.73,mix(fbm(uv*.039+vec2(.13*t,0.)),b*.74+.26*c,rippleDetail));
           float sheen=.064+.44*f+.105*facing*ripples;
+          #ifdef DAY
+            return mix(mix(pool,mirror,sheen)+lightColor*(.09*facing*ripples+2.1*pow(sparkle,295.)*rippleDetail),calm,day);
+          #endif
           return mix(pool,mirror,sheen)+lightColor*(.09*facing*ripples+2.1*pow(sparkle,295.)*rippleDetail);
         }
         float gold=pow(sparkle,200.)*.85+pow(sparkle,1250.)*6.;
         float line=smoothstep(.744,.77,b+.07*c)*scale;
         return mix(sea,mirror,.15+.68*f)+lightColor*gold+vec3(.65,.85,.86)*line*.44;
       }
+      #ifdef DAY
+      // The woods of the mountain, and dry grass, gardens and earth of the plain. Close by, the paving of the old town.
+      vec3 dayLand(float dist){
+        float hill=smoothstep(1.,48.,wp.y),mid=fbm(wp.xz*.0075+7.);
+        float crowns=grain(wp.xz*.052+wp.y*.02)*.62+grain(wp.xz*vec2(.121,.133)+4.)*.38;
+        vec3 land;
+        if(hill>=1.){
+          float near=1.-smoothstep(900.,5200.,dist);
+          land=mix(vec3(.028,.058,.022),vec3(.070,.112,.034),smoothstep(.30,.70,mid));
+          land=mix(land,vec3(.115,.120,.046),smoothstep(.50,.80,grain(wp.xz*.0016))*.55);
+          return land*mix(1.,.50+1.0*crowns,.35+.65*near);
+        }
+        land=mix(vec3(.105,.128,.055),vec3(.235,.205,.125),smoothstep(.34,.66,mid))*(.80+.40*crowns);
+        if(dist<420.){
+          vec3 earth=mix(vec3(.105,.125,.070),vec3(.285,.245,.165),fbm(wp.xz*.012))*(.72+.49*fbm(wp.xz*.31));
+          if(dist<120.){
+            vec2 bricks=wp.xz*vec2(1.9,3.8);
+            bricks.x+=.5*mod(floor(bricks.y),2.);
+            vec2 seam=abs(fract(bricks)-.5);
+            float tiles=.9+.15*hash(floor(bricks))-.24*smoothstep(.47,.492,max(seam.x,seam.y));
+            earth*=(.91+.18*grain(wp.xz*38.))*mix(1.,tiles,1.-smoothstep(12.,48.,dist));
+          }
+          land=mix(earth,land,smoothstep(60.,420.,dist));
+        }
+        vec3 woods=mix(vec3(.028,.058,.022),vec3(.070,.112,.034),smoothstep(.30,.70,mid))*(.6+.8*crowns);
+        return mix(mix(land,woods,hill),vec3(.61,.50,.34)*(.8+.4*crowns),1.-smoothstep(-.5,0.,wp.y));
+      }
+      #endif
       void main(){
         #include <logdepthbuf_fragment>
         if(mirrorOn<0. && wp.y<mirrorY+.09)discard;
@@ -330,6 +421,9 @@ export function makeSurface(light,geo) {
         vec3 V=normalize(cameraPosition-wp);
         #ifdef PUDDLE
           if(mirrorOn<0.) discard;
+          #ifdef DAY
+            if(day>.98) discard;
+          #endif
           float wet=1.-smoothstep(.72,1.,edgeWet);
           float grit=grain(wp.xz*18.)-.5;
           vec3 asphalt=vec3(.028,.022,.024)*(.72+.28*wet+.15*grit)*(1.-.61*night);
@@ -340,6 +434,9 @@ export function makeSurface(light,geo) {
             float shine=(.084+.46*pow(1.-clamp(V.y,0.,1.),3.))*wet;
             asphalt=mix(asphalt,min(reflection,vec3(3.,2.2,1.5)),shine);
           }else wet*=.63;
+          #ifdef DAY
+            wet*=1.-day;
+          #endif
           gl_FragColor=vec4(haze(asphalt,wp),wet);
           return;
         #endif
@@ -366,10 +463,26 @@ export function makeSurface(light,geo) {
               float grazing=pow(1.-clamp(V.y,0.,1.),4.);
               pool+=mix(image,streak,.39)*cover*mix(.39+.27*grazing,.96,flame);
             }else pool+=midSky*.042;
+            #ifdef DAY
+              // A green pond under a tree, still enough for the sky and the leaves.
+              vec3 green=vec3(.030,.044,.022)*(ambientSky+dayLight*daySun.y*daySunAt(wp,vec3(0.,1.,0.)));
+              vec3 still=dayMirror(reflect(-V,vec3(0.,1.,0.)));
+              if(mirrorOn>0.){
+                vec4 q=mirrorVP*vec4(wp,1.);
+                vec2 at=q.xy/q.w*.5+.5+vec2(.0018,.008)*(grain(wp.xz*vec2(3.5,7.4)+clockTime*vec2(.23,.06))-.5);
+                still=mix(still,textureLod(mirrorTex,at,.35).rgb,smoothstep(.0,.023,min(min(at.x,1.-at.x),min(at.y,1.-at.y))));
+              }
+              pool=mix(pool,green+still*(.10+.80*pow(1.-clamp(V.y,0.,1.),4.)),day);
+            #endif
             gl_FragColor=vec4(haze(pool,wp),1.);
             return;
           #endif
           #ifdef OCEAN
+            #ifdef DAY
+              vec3 noon=dayHaze(daySea(V),wp-cameraPosition);
+              if(day>=1.){gl_FragColor=vec4(noon,1.);return;}
+              if(dream>=1.){gl_FragColor=vec4(mix(seaWater(V),noon,day),1.);return;}
+            #endif
             if(dream>=1.){gl_FragColor=vec4(seaWater(V),1.);return;}
           #endif
           vec3 waterColor=haze(water(V),wp);
@@ -377,6 +490,9 @@ export function makeSurface(light,geo) {
             if(dream>0.) waterColor=mix(waterColor,seaWater(V),dream);
           #endif
           float edge=smoothstep(6500.,17500.,length(wp-cameraPosition));
+          #ifdef DAY
+            if(day>=1.){gl_FragColor=vec4(waterColor,1.);return;}
+          #endif
           gl_FragColor=vec4(mix(waterColor,mix(mist,lowSky,.58),edge),1.);
           return;
         }
@@ -388,8 +504,15 @@ export function makeSurface(light,geo) {
           // sides so the film can fade across that boundary without a step.
           float beachBlend=dream*(1.-smoothstep(.19,.48,wp.y+2.));
           albedo=mix(albedo,vec3(.41,.271,.161),beachBlend);
+          #ifdef DAY
+            albedo=mix(albedo,vec3(.66,.55,.39)*(.92+.16*grain(wp.xz*3.1)),day*.62);
+          #endif
         #endif
         float dist=length(cameraPosition-wp);
+        #ifdef DAY
+        if(surfaceKind==6&&day>=1.)albedo=dayLand(dist);
+        else
+        #endif
         if(surfaceKind==6){
           float hill=smoothstep(1.,48.,wp.y);
           float shore=1.-smoothstep(-.5,.0,wp.y);
@@ -409,6 +532,34 @@ export function makeSurface(light,geo) {
         } else if(surfaceKind==7){
           albedo=vec3(.225,.14,.09);
         }
+        #ifdef DAY
+        if(surfaceKind==2){
+          if(lampKind==2.&&day>.6) discard;
+          vec3 tone=base,byDay;
+          float sun=daySunAt(wp,N),toward=dot(N,daySun);
+          if(lampKind==1.){
+            // A dark room behind glass, and the sky in the glass.
+            float edge=pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
+            vec3 R=reflect(-V,N);
+            byDay=(vec3(.028,.034,.038)+tone*.035)*ambientSky+dayMirror(R)*(.09+.62*edge)+dayLight*sun*pow(max(dot(R,daySun),0.),420.)*3.;
+          }else{
+            if(lampKind==3.)tone=vec3(.74,.72,.66);
+            // Thin paper: the sun lights it from the front and shines through from behind.
+            #ifdef PAPER_SHADE
+              tone=mix(vec3(dot(tone,vec3(.30,.59,.11))),tone,.86)*mix(.80,1.,shade.y*.8)*(.86+.14*smoothstep(.0,.35,shade.x));
+              byDay=tone*(dayFill(N)*1.05+dayLight*sun*(.70*max(toward,0.)+.46*max(-toward,0.)+.09));
+            #else
+              byDay=tone*(dayFill(N)+dayLight*sun*(max(toward,0.)*.86+.24*max(-toward,0.)));
+            #endif
+          }
+          if(day<1.){
+            vec3 evening=pow(max(albedo,vec3(0.)),vec3(.73))*(.78+.22*abs(dot(N,V)))*glow*(.59+awaken);
+            byDay=mix(evening,byDay,day);
+          }
+          gl_FragColor=vec4(haze(byDay,wp),1.);
+          return;
+        }
+        #endif
         if(surfaceKind==2){
           float pulse=.94+.06*sin(clockTime*2.7+wp.x+wp.z);
           vec3 paper=pow(max(albedo,vec3(0.)),vec3(.73));
@@ -455,18 +606,55 @@ export function makeSurface(light,geo) {
           vec3 axis=abs(N);
           vec2 tile=axis.y>max(axis.x,axis.z)?wp.xz:(axis.x>axis.z?wp.zy:wp.xy);
           float g=grain(tile*grainScale)+grain(tile*grainScale*.13)-1.;
+          #ifdef DAY
+            // Bright light shows the pores of stone and plaster, close by.
+            float pores=day*(1.-smoothstep(5.,26.,dist));
+            if(pores>0.)g=mix(g,g*.55+.62*(grain(tile*grainScale*3.7)-.5)+.62*(grain(tile*grainScale*11.)-.5),pores);
+          #endif
           albedo*=clamp(1.+g*roughness*1.65,.55,1.55);
           N=normalize(N+vec3(g,.0,-g)*roughness*.3);
         }
         float nl=max(0.,dot(N,sunDir));
         vec3 fill=mix(ambientSky*vec3(.68,.46,.43),ambientSky,clamp(N.y*.6+.52,0.,1.));
+        #ifdef DAY
+          float sun=nl>0.||surfaceKind==4||surfaceKind==1?daySunAt(wp,normalize(norm)*(gl_FrontFacing?1.:-1.)):0.;
+          nl*=sun;
+          fill=mix(fill,dayFill(N),day);
+          if(surfaceKind==6&&day<1.)albedo=mix(albedo,dayLand(dist),day);
+          if(leafy>0.){
+            // Bunches of leaves with dark gaps between them, instead of the flat sides of a cut stone.
+            vec2 hang=vec2(wp.x+wp.z,wp.y*1.25+.35*(wp.x-wp.z));
+            float bunch=grain(hang*2.1)*.55+grain(hang*5.7+wp.z)*.45,leaf=grain(hang*17.+3.);
+            float fine1=1.-smoothstep(35.,140.,dist);
+            albedo*=mix(1.,(.42+1.05*smoothstep(.22,.78,bunch))*(.72+.56*leaf),day*(.35+.65*fine1));
+            nl*=mix(1.,.55+.9*bunch,day);
+          }
+          // Dry asphalt and stone are grey. The green in them was meant for orange light.
+          if(wetStone)albedo=mix(albedo,vec3(dot(albedo,vec3(.36,.52,.12)))*vec3(1.13,1.,.87)*1.12,.72*day*(1.-smoothstep(.05,.22,max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
+        #endif
         vec3 lit=albedo*(fill+lightColor*nl);
+        #ifdef DAY
+        if(!cutLand) lit*=mix(1.21+.23*smoothstep(75.,640.,dist),1.,day);
+        #else
         if(!cutLand) lit*=1.21+.23*smoothstep(75.,640.,dist);
+        #endif
+        #ifdef DAY
+          // Leaves glow green where the sun shines through them, and gold shows what is around it.
+          if(surfaceKind==4) lit+=albedo*vec3(.95,1.08,.62)*lightColor*sun*(.12+.34*max(-dot(N,sunDir),0.));
+          if(surfaceKind==1){
+            vec3 R=reflect(-V,N);
+            lit=mix(lit,albedo*(lit/max(albedo,vec3(.02))*.45+dayMirror(R)*.95+lightColor*sun*(1.6*pow(max(dot(R,sunDir),0.),14.)+5.*pow(max(dot(R,sunDir),0.),90.))),day);
+          }
+        #else
         if(surfaceKind==4) lit+=albedo*lightColor*.44*abs(dot(N,sunDir));
         if(surfaceKind==1) {
           vec3 R=reflect(-V,N);
           lit+=albedo*(.22*lowSky+pow(max(dot(R,sunDir),0.),19.)*lightColor*3.+.25);
         }
+        #endif
+        #ifdef DAY
+        if(day<1.)
+        #endif
         if(dist<150.) for(int i=0;i<16;i++){
           if(i>=lampCount) break;
           vec3 dir=lamps[i].xyz-wp;
@@ -474,6 +662,9 @@ export function makeSurface(light,geo) {
           float falloff=1.-length(dir)/lamps[i].w;
           lit+=lampColor[i]*albedo*(.26+max(dot(normalize(dir),N),0.))*falloff*falloff*(3.8+awaken*4.);
         }
+        #ifdef DAY
+        if(day<.5)
+        #endif
         if(wetStone && N.y>.8 && mirrorOn>0. && dist<65.){
           vec4 q=mirrorVP*vec4(wp,1.);
           vec2 uv=q.xy/q.w*.5+.5;
@@ -499,6 +690,10 @@ export function makeSurface(light,geo) {
             float wet=1.-smoothstep(run-.08333,run+.08333,height);
             vec3 sand=vec3(.167,.102,.069)*(1.-.74*night)*(.98+.11*grains);
             vec3 reflected=mix(vec3(.32,.196,.161),vec3(.042,.056,.11),night);
+            #ifdef DAY
+              sand=mix(sand,lit*.56*(.98+.11*grains),day);
+              reflected=mix(reflected,dayMirror(reflect(-V,vec3(0.,1.,0.))),day);
+            #endif
             if(mirrorOn>0.){
               vec4 q=mirrorVP*vec4(wp.x,-2.,wp.z,1.);
               vec2 uv=q.xy/q.w*.5+.5+vec2(.002,.004)*grains;
@@ -511,6 +706,9 @@ export function makeSurface(light,geo) {
             float sheen=.115+.42*pow(1.-max(V.y,0.),3.);
             sand=mix(sand,min(reflected,vec3(1.8,1.35,1.2)),sheen);
             sand+=lightColor*sun*.42;
+            #ifdef DAY
+            if(day<1.)
+            #endif
             for(int i=0;i<16;i++){
               if(i>=lampCount)break;
               vec3 delta=lamps[i].xyz-wp;
