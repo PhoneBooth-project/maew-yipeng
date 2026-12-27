@@ -278,6 +278,14 @@ export class CollisionWorld {
   touched(position, radius) { return Boolean(this.movers?.(position.x, position.z, radius).length); }
 
   // A car pushes people aside, unless they are higher up than its roof.
+  // Where something round has to stand to be clear of cars, houses and walls. It asks for no floor and climbs no step.
+  pushOut(position, radius, height = 1.2) {
+    const at = this._aside(new Vector3(position.x, position.y, position.z), radius);
+    const city = resolveCirclePolygons(at, radius, this.nearbyPolygons(at.x, at.z, radius).filter((item) => item.height + this.heightAt(at.x, at.z) > at.y + 0.3));
+    at.x = city.x;
+    at.z = city.z;
+    return this._resolveScene(at, radius, height);
+  }
   _aside(position, radius) {
     const cars = this.movers?.(position.x, position.z, radius);
     if (!cars?.length) return position;

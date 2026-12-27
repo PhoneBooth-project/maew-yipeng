@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { driver } from "./wheel.js";
+import { bunch } from "./bunch.js";
 import { UNSEEN, sight } from "./sight.js";
 import mountain from "../zones/doisuthep/site.json" with {type:"json"};
 import streets from "./shut-streets.json" with {type:"json"};
@@ -25,7 +27,11 @@ const DOI_SCENE_JOIN = sitePoint(mountain.joins.find(j => j.name === huayKaew.na
 const SEA_CITY_EDGE = [-2280.1, 4237.5];
 const SEA_SCENE_JOIN = [-2285.1, 4240];
 const COLOURS = [0xf4ead5, 0x486278, 0xb5483f, 0xd7a943, 0x668a67, 0xa7b1b2];
-export const ROOF_HEIGHT = { car: 1.595, truck: 2.725, bus: 2.88, songthaew: 2.27 };
+export const ROOF_HEIGHT = { car: 1.595, truck: 2.725, bus: 2.88, songthaew: 2.27, tuktuk: 1.87 };
+// How far behind the middle of its roof somebody sits.
+export const SEAT_BACK = { songthaew: 1.1, tuktuk: .35 };
+// The cars that a player has had in hand. A borrowed one waits this long, in seconds, before its driver goes on.
+const OWN = 1e6, WAITS = 25;
 // Seconds in which a car dissolves, see veil.js.
 const SOON = .45;
 const FRONT = { car: 2.25, truck: 3.2, bus: 4.5, songthaew: 2.45 };
@@ -285,6 +291,8 @@ export async function createTraffic(scene, {
   group.add(ground.mesh, shine.mesh);
 
   const matrix = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0), lampMatrix = new THREE.Matrix4();
+  const own = [], returning = new Map(), tilt = new THREE.Euler(0, 0, 0, "YXZ"), spin = new THREE.Quaternion(), where = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  let mine = null, hours = 0;
   let mounted = -1, ride = null, walkers = [], clear = null, away = new Set(), blinking = false, rideLit = false;
   const stops = normalizeStops(stopInput, world);
   const stopPosition = (stop) => stop.roadCenter ? leftLanePoint(stop.x, stop.z, stop.yaw || 0) : [stop.x, stop.z];
@@ -317,7 +325,15 @@ export async function createTraffic(scene, {
   rideTruck.visible = false;
   group.add(rideTruck);
 
-  const allMeshes = [...Object.values(meshes), ...Object.values(farMeshes), ...Object.values(closeMeshes)];
+  // The tuk-tuk with the lanterns: there is one, and only the player drives it. See wheel.js.
+  const tuktuk = new THREE.InstancedMesh(vehicleGeometry("tuktuk"), nearMaterial, 1), lanterns = bunch(light);
+  tuktuk.name = "TUKTUK"; tuktuk.frustumCulled = false; tuktuk.count = 0;
+  tuktuk.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  tuktuk.setColorAt(0, new THREE.Color(0x27408f));
+  tuktuk.geometry.setAttribute("roll", new THREE.InstancedBufferAttribute(new Float32Array(1), 1).setUsage(THREE.DynamicDrawUsage));
+  group.add(tuktuk, lanterns.group);
+
+  const allMeshes = [...Object.values(meshes), ...Object.values(farMeshes), ...Object.values(closeMeshes), tuktuk];
   const rolls = new Float32Array(count);
   const driverTruck = { x: 0, z: 0, hx: 0, hz: 1 };
   const localVehicleIds = new Uint32Array(count);
@@ -421,6 +437,68 @@ export async function createTraffic(scene, {
     return driverTruck;
   }
 
+  // What the player drives or has left standing: {id, index, kind, color, car, roll, way, wait, slot}. `car` is a driver of wheel.js.
+  function show(o, eye, again = false) {
+    const { car, kind } = o, mesh = kind === "tuktuk" ? tuktuk : closeMeshes[kind];
+    if (!again) { o.slot = mesh.count++; mesh.setColorAt(o.slot, o.color); }
+    matrix.compose(where.set(car.x, car.y + 0.035, car.z), spin.setFromEuler(tilt.set(car.pitch, car.yaw, car.roll)), one);
+    mesh.setMatrixAt(o.slot, matrix);
+    o.roll = rolled(o.roll, car.way - o.way, WHEEL[kind]); o.way = car.way;
+    mesh.geometry.attributes.roll.array[o.slot] = o.roll;
+    const far = eye ? Math.hypot(car.x - eye.x, car.y - eye.y, car.z - eye.z) : 0, low = car.air ? Math.max(0, 1 - car.height / 14) : 1;
+    shine.add(kind, car.x, car.y + 0.035, car.z, car.hx, car.hz, 1, far, o !== mine && o.wait > .5 && !car.air && hours % .9 < .45);
+    ground.add(kind, DIMENSIONS[kind], car.x, car.y - (car.air ? car.height : 0) + 0.035, car.z, car.hx, car.hz, low, car.height > 1 ? 0 : 1, car.air ? 0 : -Math.tan(car.pitch));
+  }
+  // The one in the player's hands moves after all the others. Its place in this picture is written once more.
+  function follow(eye = null) {
+    if (!mine) return;
+    for (const list of [shine, ground]) list.rewind();
+    show(mine, eye, true);
+    for (const list of [shine, ground]) list.resume();
+  }
+  function ownPose({ car, kind, id }) {
+    where.set(0, 0.035 + ROOF_HEIGHT[kind], -(SEAT_BACK[kind] ?? 0)).applyQuaternion(spin.setFromEuler(tilt.set(car.pitch, car.yaw, car.roll)));
+    return { x: car.x + where.x, y: car.y + where.y, z: car.z + where.z, hx: car.hx, hz: car.hz, index: id, kind, car, long: DIMENSIONS[kind][0], floor: { x: car.x, y: car.y + 0.035, z: car.z } };
+  }
+  // The others see where it is and where it is going, and brake.
+  function seen() {
+    const list = [];
+    for (const { car } of own) list.push(...car.seen());
+    return list;
+  }
+  // Those that stand about. A borrowed one goes back to its driver, into its lane; the tuk-tuk drifts home over the roofs.
+  function tend(dt, eye, camera, drawLimit) {
+    hours += dt;
+    for (let k = own.length - 1; k >= 0; k--) {
+      const o = own[k], { car } = o;
+      if (o === mine || !dt) continue;
+      if (o.leaving) {
+        car.step(dt, { up: 1, gas: .3 });
+        if (car.height > 110 || eye && Math.hypot(car.x - eye.x, car.z - eye.z) > 420) own.splice(k, 1);
+        continue;
+      }
+      if (car.air || Math.abs(car.speed) > .03 || car.slide > .03 || car.vy) { car.step(dt, car.air ? { down: 1 } : { hand: true }); o.wait = 0; continue; }
+      const p = runner?.position, close = p && Math.hypot(p.x - car.x, p.z - car.z) < (o.kind === "tuktuk" ? 45 : 7);
+      if (!close) o.wait += dt;
+      if (o.wait < (o.kind === "tuktuk" ? 60 : WAITS)) continue;
+      if (o.kind === "tuktuk") { o.leaving = true; continue; }
+      o.wait = WAITS - 1;
+      const id = o.index;
+      if (id < activeLimit && drivers.rejoin(id, car.x, car.z, car.hx, car.hz)) {
+        returning.set(id, { x: car.x - drivers.X[id], z: car.z - drivers.Z[id], yaw: car.yaw, way: 0 });
+        rolls[id] = o.roll; own.splice(k, 1);
+      } else if (!eye || Math.hypot(car.x - eye.x, car.z - eye.z) > 90 && outOfSight(eye, car.x, car.z, camera)) {
+        if (id < activeLimit) drivers.again(id, eye, drawLimit);
+        own.splice(k, 1);
+      }
+    }
+    // The first metres lead from where it stood to its lane.
+    for (const [id, from] of returning) {
+      from.way += drivers.speed[id] * dt;
+      if (from.way > 11 || !drivers.ON[id]) returning.delete(id);
+    }
+  }
+
   const view = sight();
   function update(dt, camera = null) {
     const frame = Math.min(0.1, Math.max(0, dt));
@@ -429,13 +507,17 @@ export async function createTraffic(scene, {
     const truck = rideTruck.visible ? rideHeading() : null;
     if (activeLimit > keep) thinOut(eye, camera, drawLimit);
     if (frame) attend(frame);
-    drivers.step(frame, activeLimit, walkers, truck, eye, drawLimit, mounted, camera);
+    tend(frame, eye, camera, drawLimit);
+    drivers.step(frame, activeLimit, own.length ? walkers.concat(seen()) : walkers, truck, eye, drawLimit, mounted, camera);
     let activeCount = 0;
     for (const mesh of allMeshes) mesh.count = 0;
     lamps.count = 0;
     shine.begin(); ground.begin();
     rideLit = Boolean(truck);
     if (rideLit) lightRide();
+    // Mine is the first of them all: follow() writes it again.
+    if (mine) show(mine, eye);
+    for (const o of own) if (o !== mine) show(o, eye);
     const near2 = (runtimeLite ? 130 : 195) ** 2, close2 = (runtimeLite ? 13 : 30) ** 2;
     const inView = camera?.getWorldDirection ? view : null;
     inView?.moved(camera);
@@ -450,7 +532,13 @@ export async function createTraffic(scene, {
       const vehicle=fleet[fleetIndex]
       const id = vehicle.id;
       if (!drivers.ON[id]) continue;
-      const x = drivers.X[id], z = drivers.Z[id];
+      let x = drivers.X[id], z = drivers.Z[id], hx = drivers.HX[id], hz = drivers.HZ[id];
+      if (returning.size && returning.has(id)) {
+        const from = returning.get(id), t = Math.min(1, from.way / 11), k = 1 - t * t * (3 - 2 * t);
+        x += from.x * k; z += from.z * k;
+        hx = hx * (1 - k) + Math.sin(from.yaw) * k; hz = hz * (1 - k) + Math.cos(from.yaw) * k;
+        const long = Math.hypot(hx, hz) || 1; hx /= long; hz /= long;
+      }
       const distance2 = eye ? (x-eye.x)**2 + (z-eye.z)**2 + eye.y**2 : 0;
       if (eye && distance2 <= localRadius ** 2 + eye.y ** 2) localVehicleIds[localVehicleCount++] = id;
       // The accelerated cinematic truck is outside the wasm fleet. Reserve its
@@ -462,7 +550,7 @@ export async function createTraffic(scene, {
       const far = distance2 > near2, kind = vehicle.kind;
       const mesh = far ? farMeshes[kind] : distance2 < close2 && closeMeshes[kind].count < CLOSE_UP ? closeMeshes[kind] : meshes[kind];
       const y = groundAt(x, z) + 0.035;
-      setVehicleMatrix(x, y, z, drivers.HX[id], drivers.HZ[id]);
+      setVehicleMatrix(x, y, z, hx, hz);
       if (!far) mesh.geometry.attributes.roll.array[mesh.count] = rolls[id] = rolled(rolls[id], drivers.speed[id] * frame, WHEEL[kind]);
       mesh.setColorAt(mesh.count, vehicle.color);
       mesh.setMatrixAt(mesh.count++, matrix);
@@ -473,8 +561,8 @@ export async function createTraffic(scene, {
         continue;
       }
       const part = 1 - veil.part(id);
-      shine.add(kind, x, y, z, drivers.HX[id], drivers.HZ[id], part, Math.sqrt(distance2), blinking && id === guest);
-      ground.add(kind, DIMENSIONS[kind], x, y, z, drivers.HX[id], drivers.HZ[id], part);
+      shine.add(kind, x, y, z, hx, hz, part, Math.sqrt(distance2), blinking && id === guest);
+      ground.add(kind, DIMENSIONS[kind], x, y, z, hx, hz, part);
     }
     // The trucks that wait at their stops have no lights on.
     for (let i = 0; i < stopMatrices.length; i++) {
@@ -506,32 +594,43 @@ export async function createTraffic(scene, {
       if (d <= reach) found(i, d);
     }
   }
+  // How far a spot is from the body of a car that stands about.
+  function beside({ car, kind }, x, z) {
+    const dx = x - car.x, dz = z - car.z, [length, width] = DIMENSIONS[kind];
+    return Math.hypot(Math.max(0, Math.abs(dx * car.hx + dz * car.hz) - length / 2), Math.max(0, Math.abs(dx * car.hz - dz * car.hx) - width / 2));
+  }
   function nearestVehicle(x, z, reach = 1.9) {
-    let best = -1, distance = reach;
-    around(x, z, reach, (i, d) => { if (d <= distance) { best = i; distance = d; } });
-    return best < 0 ? null : { index: best, distance, kind: fleet[best].kind };
+    let best = -1, distance = reach, kind = null;
+    around(x, z, reach, (i, d) => { if (d <= distance) { best = i; distance = d; kind = fleet[i].kind; } });
+    for (const o of own) {
+      if (o === mine || o.leaving || o.car.air && o.car.height > 1) continue;
+      const d = beside(o, x, z);
+      if (d <= distance) { best = o.id; distance = d; kind = o.kind; }
+    }
+    return best < 0 ? null : { index: best, distance, kind };
   }
 
   // The bodies of the cars within reach of a spot, for whoever walks there: without the mirrors, the corners cut off.
   const CORNERS = [[1, .7], [.7, 1], [-.7, 1], [-1, .7], [-1, -.7], [-.7, -1], [.7, -1], [1, -.7]];
   function bodies(x, z, reach) {
-    const list = [];
-    around(x, z, reach, (i) => {
-      const { kind } = fleet[i], [length, width] = DIMENSIONS[kind], side = width / 2 - .12, end = length / 2 - .04;
-      const cx = drivers.X[i], cz = drivers.Z[i], hx = drivers.HX[i], hz = drivers.HZ[i];
+    const list = [], add = (kind, cx, cz, hx, hz, y) => {
+      const [length, width] = DIMENSIONS[kind], side = width / 2 - .12, end = length / 2 - .04;
       list.push({
-        top: groundAt(cx, cz) + ROOF_HEIGHT[kind],
+        top: y + ROOF_HEIGHT[kind],
         polygon: CORNERS.map(([s, l]) => {
           const across = s * side, along = Math.sign(l) * (end - (1 - Math.abs(l)) * side);
           return { x: cx + hz * across + hx * along, z: cz - hx * across + hz * along };
         }),
       });
-    });
+    };
+    around(x, z, reach, (i) => add(fleet[i].kind, drivers.X[i], drivers.Z[i], drivers.HX[i], drivers.HZ[i], groundAt(drivers.X[i], drivers.Z[i])));
+    for (const o of own) if (o !== mine && !(o.car.air && o.car.height > 2) && beside(o, x, z) <= reach) add(o.kind, o.car.x, o.car.z, o.car.hx, o.car.hz, o.car.y);
     return list;
   }
 
   // Where somebody can get off the car that is ridden: at its left first, where the kerb is, then right, behind and in front.
   function doorsteps(room = .3) {
+    if (mine) return mine.car.doors(room);
     if (mounted < 0 || !drivers.ON[mounted]) return [];
     const [length, width] = DIMENSIONS[fleet[mounted].kind], x = drivers.X[mounted], z = drivers.Z[mounted], hx = drivers.HX[mounted], hz = drivers.HZ[mounted];
     const side = width / 2 + room, end = length / 2 + room;
@@ -539,6 +638,7 @@ export async function createTraffic(scene, {
   }
 
   function riderPose(index = mounted) {
+    if (mine && index === mounted) return ownPose(mine);
     if (index < 0 || index >= activeLimit || !drivers.ON[index]) return null;
     const x = drivers.X[index], z = drivers.Z[index];
     const offset = fleet[index].kind === "songthaew" ? 1.1 : 0;
@@ -547,6 +647,10 @@ export async function createTraffic(scene, {
   }
 
   function pose(index) {
+    if (index >= OWN) {
+      const o = own.find(o => o.id === index);
+      return o ? { x: o.car.x, y: o.car.y + .035, z: o.car.z, hx: o.car.hx, hz: o.car.hz, speed: o.car.speed, kind: o.kind, length: DIMENSIONS[o.kind][0] } : null;
+    }
     if (index < 0 || index >= activeLimit || !drivers.ON[index]) return null;
     const kind = fleet[index].kind, x = drivers.X[index], z = drivers.Z[index];
     return { x, y: groundAt(x, z) + .035, z, hx: drivers.HX[index], hz: drivers.HZ[index], speed: drivers.speed[index], kind, length: DIMENSIONS[kind][0] };
@@ -559,6 +663,28 @@ export async function createTraffic(scene, {
       drivers.step(dt, activeLimit, walkers, null, null, 0, mounted);
     }
     return activeLimit;
+  }
+
+  // The wheel of the car that is ridden goes to the player: it leaves the traffic. `room` is its world, see wheel.js.
+  function takeWheel(room) {
+    if (mine) return mine.car;
+    if (mounted < 0 || !drivers.ON[mounted]) return null;
+    const index = mounted, { kind, color } = fleet[index], x = drivers.X[index], z = drivers.Z[index];
+    const car = driver(kind, { x, y: groundAt(x, z), z, yaw: Math.atan2(drivers.HX[index], drivers.HZ[index]), speed: drivers.speed[index] }, room);
+    drivers.remove(index); returning.delete(index);
+    own.push(mine = { id: OWN + index, index, kind, color, car, roll: rolls[index], way: 0, wait: 0, slot: 0 });
+    mounted = -1;
+    return car;
+  }
+  // The tuk-tuk comes down from the sky at its lanterns. There is only one: called again it comes from there.
+  function summon(room, spot) {
+    let o = own.find(o => o.kind === "tuktuk");
+    if (o && o === mine) return null;
+    if (!o) own.push(o = { id: OWN + count, index: -1, kind: "tuktuk", color: new THREE.Color(0x27408f), roll: 0, way: 0, slot: 0 });
+    o.car = driver("tuktuk", spot, room); o.car.air = true; o.car.lamps = .7;
+    o.car.height = spot.y - (room.floor(spot.x, spot.z, spot.y) ?? 0); o.wait = o.way = 0; o.leaving = false;
+    lanterns.reset();
+    return o.car;
   }
 
   function planRide(from, destination) {
@@ -631,7 +757,7 @@ export async function createTraffic(scene, {
   }
 
   return {
-    group, meshes, farMeshes, closeMeshes, lamps, shine, ground, stopTrucks, rideTruck, engine, drivers, graph, fleet, capacity:count, stops,
+    group, meshes, farMeshes, closeMeshes, tuktuk, lanterns, lamps, shine, ground, stopTrucks, rideTruck, engine, drivers, graph, fleet, capacity:count, stops,
     get count(){return activeLimit}, get lite(){return runtimeLite},
     get walkers(){return walkers}, set walkers(value){walkers=Array.isArray(value)?value:[]},
     // Whoever is played, with position and velocity, while on foot. `waiting`: the car that stops for that one, or -1.
@@ -649,8 +775,16 @@ export async function createTraffic(scene, {
       return keep
     },
     update, settle, pose, nearestVehicle, bodies, doorsteps,
-    mount(index) { mounted = index >= 0 && index < activeLimit ? index : -1; return riderPose(); },
-    dismount() { const pose = riderPose(); mounted = -1; return pose; },
+    mount(index) {
+      mine = index >= OWN ? own.find(o => o.id === index) ?? null : null;
+      mounted = index >= 0 && index < activeLimit ? index : -1;
+      return riderPose();
+    },
+    dismount() { const pose = riderPose(); mounted = -1; if (mine) mine.wait = 0; mine = null; return pose; },
+    takeWheel, summon, follow,
+    // The car in the player's hands, or null, and all that a player has had: for the map and the tests.
+    get mine() { return mine?.car ?? null; }, get own() { return own; },
+    hang(dt, clock) { const o = own.find(o => o.kind === "tuktuk"); lanterns.update(dt, o?.car, clock, dt > 0); },
     riderPose,
     registerStop(stop) { stops.push(stop); return stop; },
     planRide, beginRide, updateRide,
@@ -660,7 +794,7 @@ export async function createTraffic(scene, {
     dispose() {
       scene.remove(group);
       for (const mesh of allMeshes) mesh.geometry.dispose();
-      shine.dispose(); ground.dispose(); parkedGeometry.dispose();
+      shine.dispose(); ground.dispose(); parkedGeometry.dispose(); lanterns.dispose();
       truckGeometry.dispose(); truckMaterial.dispose(); nearMaterial.dispose(); farMaterial.dispose(); lampGeometry.dispose(); lampMaterial.dispose();
     },
   };

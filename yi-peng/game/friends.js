@@ -146,7 +146,7 @@ export function place(world,cat,view,side,ahead,wide,out=new T.Vector3()){
 }
 
 // Seats in the open back of a red truck, from the middle of its floor: x to the left, z ahead, and which way she faces.
-const SEATS=[[.61,.70,-1.28,-Math.PI/2],[-.61,.70,-1.62,Math.PI/2]]
+const SEATS={songthaew:[[.61,.70,-1.28,-Math.PI/2],[-.61,.70,-1.62,Math.PI/2]],tuktuk:[[.29,.31,-.6,0],[-.29,.31,-.6,0]]}
 
 // The kitten, when somebody else is played: the same calls as a figure of person.js. It knows its own gaits and sits down by
 // itself after a while.
@@ -360,7 +360,7 @@ export function friends(people,world,camera,talk=null,kitten=null){
         mode='ride'
         const yaw=Math.atan2(ride.hx,ride.hz)
         grannies.forEach(c=>{
-          const [x,y,z,a]=SEATS[c.i]
+          const [x,y,z,a]=(SEATS[ride.kind]??SEATS.songthaew)[c.i]
           c.foot.at.set(ride.x+x*ride.hz+z*ride.hx,ride.y+y,ride.z-x*ride.hx+z*ride.hz)
           c.foot.yaw=yaw+a
           c.figure.show(ride.open)

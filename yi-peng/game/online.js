@@ -3,7 +3,7 @@ import {connect,available} from './transport.js'
 
 const turn=2*Math.PI,step=1000/15
 const clips=['idle','walk','run','jump','sit','stand','wave','cheer','talk','lookup','film']
-const rides=['','songthaew','car','truck','bus']
+const rides=['','songthaew','car','truck','bus','tuktuk']
 const metres=n=>Math.round(n*100)
 function point({x,y,z,yaw}){
   return {x:metres(x),y:metres(y),z:metres(z),yaw:Math.round(yaw*4096/turn)&4095}
@@ -14,7 +14,7 @@ export function toWire(p){
 // `hero`: the granny who is played (friends.js), or null for the kitten. In a car everybody has their usual seat.
 export function myPose(kitten,traffic,ride,drone,hero=null){
   const {x,y,z}=kitten.position,velocity=kitten.velocity
-  const kind=ride&&(ride.index===undefined?'songthaew':traffic.fleet[ride.index].kind)
+  const kind=ride&&(ride.index===undefined?'songthaew':ride.kind??traffic.fleet[ride.index].kind)
   const granny=ride?null:hero,clip=granny?granny.figure.clip:kitten.currentAction?.getClip().name.toLowerCase()
   return {x,y,z,yaw:kitten.yaw,speed:Math.hypot(velocity.x,velocity.z),clip:Math.max(0,clips.indexOf(clip)),
     who:granny?granny.i+1:0,ride:kind?rides.indexOf(kind):0,drone:drone.on?{x:drone.at.x,y:drone.at.y,z:drone.at.z,yaw:drone.yaw}:null}

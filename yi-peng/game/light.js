@@ -60,16 +60,18 @@ void opened(vec3 ray,float code) {
     float wide=mix(2.8,46.,smoothstep(.62,.24,depth/far));
     gap=(1.-smoothstep(.7*wide,wide,length(ray-ahead*depth)))*smoothstep(0.,.3,over);
   } else {
-    float over=off.y+.78-(kind-1.)*.1*length(off.xz);
+    // At the wheel the car goes under trees faster than anybody can look round them: they open three metres before the lens.
+    float wheel=step(19.5,kind),lens=mix(.85,3.4,wheel),over=off.y+.78-(1.-wheel)*(kind-1.)*.1*length(off.xz);
     if(over<0.) return;
     float wide=.14+.66*depth/far;
     gap=1.-smoothstep(.72*wide,wide,length(ray-ahead*depth));
-    gap=max(gap,1.-smoothstep(.4,.85,length(ray)))*smoothstep(0.,.12,over)*smoothstep(far-.28,far-.46,depth);
+    gap=max(gap,1.-smoothstep(.47*lens,lens,length(ray)))*smoothstep(0.,.12,over)*smoothstep(far-.28,far-.46,depth);
   }
   if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<gap) discard;
 }
 `
 // The same number for a camera behind the hero: `far` metres away, on ground that rises by `slope` towards the camera.
+export const atWheel=far=>Math.min(far,63)+64*20
 export const behind=(far,slope=0)=>Math.min(far,63)+64*(1+Math.round(Math.min(1.4,Math.max(0,slope))*10))
 export const atmosphere=/* glsl */`
 uniform float clockTime, night, heroFar;

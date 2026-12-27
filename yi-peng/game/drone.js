@@ -69,6 +69,25 @@ export function droneModel(){
   return {group,rotors,tip,lantern}
 }
 
+// The highest thing under a point: the ground, a real house of the map, or a wall or floor of one of the six places.
+export function skyline(collision,geo,trees){
+  const from=new T.Vector3(),down=new T.Vector3(0,-1,0)
+  return (x,z,y)=>{
+    const ground=Math.max(geo.groundAt(x,z),geo.isWater(x,z)?-1.4:-2)
+    let high=ground
+    for(const item of collision.cells.get(Math.floor(x/collision.cellSize)+','+Math.floor(z/collision.cellSize))??[]){
+      const {box}=item
+      if(ground+item.height>high&&x>=box.minX&&x<=box.maxX&&z>=box.minZ&&z<=box.maxZ&&pointInPolygon(x,z,item.polygon))high=ground+item.height
+    }
+    high=Math.max(high,trees?.over(x,z,y)??high)
+    if(geo.insideCut(x,z)){
+      const hit=collision._raycast(from.set(x,y+45,z),down,y+200,collision.nearbyColliders(x,z,.3))
+      if(hit)high=Math.max(high,hit.point.y)
+    }
+    return high
+  }
+}
+
 const CEILING=720,EDGE=[-8200,-7600,6400,6200]
 export function createDrone(scene,camera,collision,geo,traffic,trees=null){
   const {group,rotors,tip,lantern}=droneModel(),at=group.position
@@ -80,21 +99,7 @@ export function createDrone(scene,camera,collision,geo,traffic,trees=null){
   const from={position:vector(),quaternion:new T.Quaternion()},swing=[0,0],rate=[0,0]
   let on=false,yaw=0,pitch=.3,range=3.1,body=0,clock=0,blend=1,rise=0,car=null,orbit=0,lift=.98,hang=29,home=null,scan=0,candidate=null,speed=0,height=0,climb=-Infinity
 
-  // The highest thing under a point: the ground, a real house of the map, or a wall or floor of one of the six places.
-  function top(x,z,y){
-    const ground=Math.max(geo.groundAt(x,z),geo.isWater(x,z)?-1.4:-2)
-    let high=ground
-    for(const item of collision.cells.get(Math.floor(x/collision.cellSize)+','+Math.floor(z/collision.cellSize))??[]){
-      const {box}=item
-      if(ground+item.height>high&&x>=box.minX&&x<=box.maxX&&z>=box.minZ&&z<=box.maxZ&&pointInPolygon(x,z,item.polygon))high=ground+item.height
-    }
-    high=Math.max(high,trees?.over(x,z,y)??high)
-    if(geo.insideCut(x,z)){
-      const hit=collision._raycast(before.set(x,y+45,z),pull.set(0,-1,0),y+200,collision.nearbyColliders(x,z,.3))
-      if(hit)high=Math.max(high,hit.point.y)
-    }
-    return high
-  }
+  const top=skyline(collision,geo,trees)
   // Keep the camera out of a house or a temple wall that stands between it and the drone.
   function clip(){
     dir.subVectors(eye,at)

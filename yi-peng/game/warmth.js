@@ -71,8 +71,14 @@ export function lampBounce(scene,places){
   const nearby=paperLights(places)
   const street=places.find(p=>p.id==='street')
   const lightPaving=marketPools(street,nearby)
-  return (pos,night,finale,time,dt,camera=pos)=>{
+  // carried: a light that comes along, {x,y,z,power}, or null. The lanterns of the tuk-tuk are one.
+  return (pos,night,finale,time,dt,camera=pos,carried=null)=>{
     lightPaving(camera,night)
+    if(carried){
+      glow.position.set(carried.x,carried.y,carried.z)
+      glow.color.copy(amber)
+      return glow.intensity=carried.power*(.3+.7*night)*(1+.04*Math.sin(time*9.1)*Math.sin(time*5.3))
+    }
     if(!night){glow.intensity=0;return 0}
     let nearest=null,d2=70
     for(const lamp of lamps){

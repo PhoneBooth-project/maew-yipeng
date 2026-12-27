@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { TOUCHES, createAudio, createScore, wakeSound } from "./audio.js";
+import { ENGINES, TOUCHES, createAudio, createScore, revs, wakeSound } from "./audio.js";
 
 test("without a sound nothing is heard, and the speaker says so", () => {
   const audio = createAudio();
@@ -253,4 +253,43 @@ test("a 65 s film holds its pulse, releases at 49.2 and rings the last five seco
     const pulse = t / .75;
     expect(Math.min(Math.abs(pulse - Math.round(pulse)), Math.abs(pulse % 1 - .56))).toBeLessThan(1e-6);
   }
+});
+
+test("an engine climbs through its gears, higher the faster, and never screams", () => {
+  for (const [kind, { idle, high, gears }] of Object.entries(ENGINES)) {
+    expect(revs(kind, 0, 0)).toBeCloseTo(idle);
+    let shifts = 0, before = 0;
+    for (let v = 0; v <= gears.at(-1) * 1.2; v += .1) {
+      const f = revs(kind, v, 1);
+      expect(f).toBeGreaterThanOrEqual(idle); expect(f).toBeLessThanOrEqual(high * 1.081);
+      if (f < before - 5) shifts++;
+      before = f;
+    }
+    expect(shifts).toBe(gears.length - 1);
+    expect(revs(kind, -3, 0)).toBeCloseTo(revs(kind, 3, 0));
+  }
+});
+
+test("the car in hand is heard while it is driven, and silent when it is left", async () => {
+  const ctx = context(), audio = createAudio(ctx), voices = [];
+  const plain = () => ({ frequency: parameter(), connect(o) { this.output = o; return o; }, setPeriodicWave() {}, start() { voices.push(this); } });
+  ctx.createOscillator = plain; ctx.createPeriodicWave = () => ({});
+  audio.drive({ kind: "car", speed: 5 });
+  expect(voices).toHaveLength(0);
+  await audio.start();
+  audio.drive(null); expect(voices).toHaveLength(0);
+  const last = p => p.changes.at(-1)[1];
+  audio.drive({ kind: "tuktuk", speed: 12, gas: 1, slide: 0, lamps: 0 });
+  expect(voices).toHaveLength(3);
+  expect(last(audio.motor.out)).toBeGreaterThan(.03); expect(last(audio.motor.loops.squeal)).toBe(0); expect(last(audio.motor.loops.flame)).toBe(0);
+  audio.drive({ kind: "tuktuk", speed: 12, gas: 1, slide: 6, lamps: 1, air: true });
+  expect(last(audio.motor.out)).toBeLessThan(.03); expect(last(audio.motor.loops.squeal)).toBeGreaterThan(.03); expect(last(audio.motor.loops.flame)).toBeGreaterThan(.05);
+  audio.drive(null);
+  for (const p of [audio.motor.out, audio.motor.loops.squeal, audio.motor.loops.flame]) expect(last(p)).toBe(0);
+  // One horn at a time, and a bump is as loud as it was hard.
+  const n = ctx.sources.length;
+  audio.honk("car"); audio.honk("car"); expect(ctx.sources.length).toBe(n + 1);
+  audio.bump(3); ctx.currentTime += 1; audio.bump(12);
+  const [soft, hard] = ctx.sources.slice(-2).map(s => s.output.gain.value);
+  expect(hard).toBeGreaterThan(soft * 1.8); expect(hard).toBeLessThan(.36);
 });

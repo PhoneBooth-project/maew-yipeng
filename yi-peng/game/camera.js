@@ -91,24 +91,33 @@ export function boom(){
 // Behind the car. A finger, the mouse or the right pad may look around it; after a while the camera comes back by itself.
 export function chase(camera,collision){
   const back=vector(0,0,0),look=vector(0,0,0),eye=vector(0,0,0),arm=boom()
-  let duration=0,round=0,over=0,turned=9
-  function follow(dt,pose,truck){
+  let duration=0,round=0,over=0,turned=9,far=4.7
+  // wheel: the car of wheel.js when the player drives it. Then the view is in the middle, farther back the longer and faster it
+  // is, and it looks at the road ahead.
+  function follow(dt,pose,truck,wheel=null){
     const {hx,hz,x,y,z}=pose
-    const damp=duration===0?1:1-Math.exp(-dt*4)
+    const damp=duration===0?1:1-Math.exp(-dt*(wheel?wheel.air?1.9:3.4:4))
     duration+=dt;turned+=dt
     if(turned>2.4&&!follow.steady){const k=1-Math.exp(-dt*1.6);round-=round*k;over-=over*k}
     back.lerp(eye.set(-hx,0,-hz),damp).normalize()
-    const side=truck?Math.sin(duration*.29+.55)*2.7:1.2
-    const dist=(truck?6.1:4.7)*Math.cos(over),sin=Math.sin(round),cos=Math.cos(round)
+    if(wheel){
+      const pace=Math.abs(wheel.speed)
+      far+=(3.1+pose.long*.62+Math.min(3.4,pace*.13)+(wheel.air?2.2:0)-far)*(1-Math.exp(-dt*2.2))
+    }else far=truck?6.1:4.7
+    const side=truck?Math.sin(duration*.29+.55)*2.7:wheel?0:1.2
+    const dist=far*Math.cos(over),sin=Math.sin(round),cos=Math.cos(round)
     const bx=back.x*cos+back.z*sin,bz=back.z*cos-back.x*sin
-    look.set(x,y+.55,z)
-    eye.set(x+bx*dist+bz*side,y+(truck?1.95+.77*Math.sin(duration*.45):1.6)+Math.sin(over)*5.5,z+bz*dist-bx*side)
+    look.set(x,y+(wheel?.72:.55),z)
+    if(wheel)look.add(eye.set(hx,0,hz).multiplyScalar(1.4*cos))
+    eye.set(x+bx*dist+bz*side,y+(truck?1.95+.77*Math.sin(duration*.45):wheel?1.35+far*.13+(wheel.air?.9:0):1.6)+Math.sin(over)*5.5,z+bz*dist-bx*side)
     const full=look.distanceTo(eye)
     camera.position.lerpVectors(look,eye,arm.step(dt,collision.clipCamera(look,eye,.22,true).distanceTo(look)/full,.5))
     camera.lookAt(look)
   }
   // steady: the view stays where the player has turned it.
   follow.steady=false
+  // How far the one who is followed is from the lens.
+  Object.defineProperty(follow,'far',{get:()=>camera.position.distanceTo(look)})
   follow.turn=(dx,dy)=>{
     round=Math.atan2(Math.sin(round-dx*.005),Math.cos(round-dx*.005))
     over=clamp(over+dy*.004,-.16,1.2);turned=0

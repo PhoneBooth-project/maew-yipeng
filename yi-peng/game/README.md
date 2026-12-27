@@ -25,6 +25,8 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Call. Paw prints show the way to the nearest missing lantern here, or to the red truck | R |
 | Lantern drone up and back | F or 4. WASD flies, Space up, Q down, E follows a car |
 | Other players: how many, your name, go and see one | O |
+| Drive the car you are on | W, A, S, D: gas, steer, brake and back. Space is the hand brake, R the horn, E stops and gets off |
+| Tuk-tuk with nine lanterns | G calls it. W, A, S, D drive it, hold Space to rise, Q to come down, E to land |
 | Board, leave or skip a ride | E near a vehicle, at a red truck stop or while aboard. A short click does the same while the game has the mouse |
 | Frames per second | I |
 | Map, help and credits, album | M, H, B |

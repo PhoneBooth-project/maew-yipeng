@@ -324,3 +324,84 @@ test("fewer cars for a slow device: none goes while it is in the picture", async
   expect(traffic.fleet.filter(v => traffic.drivers.ON[v.id]).length).toBeLessThan(700);
   traffic.dispose();
 }, 20_000);
+
+describe("a car in the player's hands", () => {
+  const flat = { floor: () => 0, aside: p => p, top: () => 0 };
+  const count = (traffic) => [...Array(traffic.count).keys()].filter(i => traffic.drivers.ON[i]).length;
+
+  test("leaves the traffic where it is, is drawn once, and the others brake for it", async () => {
+    const traffic = await round(3), camera = { position: new Vector3() };
+    for (let i = 0; i < 300; i++) traffic.update(1 / 60, camera);
+    const c = traffic.pose(0);
+    camera.position.set(c.x - 8 * c.hx, 4, c.z - 8 * c.hz);
+    expect(traffic.takeWheel(flat)).toBeNull();
+    traffic.mount(0);
+    const car = traffic.takeWheel(flat);
+    expect(Math.hypot(car.x - c.x, car.z - c.z)).toBeLessThan(1e-6); expect(car.speed).toBeCloseTo(c.speed, 5);
+    expect(traffic.takeWheel(flat)).toBe(car); expect(traffic.mine).toBe(car); expect(traffic.drivers.ON[0]).toBe(0); expect(count(traffic)).toBe(2);
+    traffic.update(1 / 60, camera);
+    const mesh = traffic.closeMeshes[traffic.fleet[0].kind], at = new Vector3(), matrix = new Matrix4();
+    mesh.getMatrixAt(0, matrix); at.setFromMatrixPosition(matrix);
+    expect(Math.hypot(at.x - car.x, at.z - car.z)).toBeLessThan(1e-3);
+    // It moves after the others have been drawn, and its picture and its lamps go with it.
+    const lamps = traffic.shine.count, shadows = traffic.ground.count;
+    for (let i = 0; i < 6; i++) car.step(1 / 60, { gas: 1 });
+    traffic.follow(camera.position); mesh.getMatrixAt(0, matrix); at.setFromMatrixPosition(matrix);
+    expect(Math.hypot(at.x - car.x, at.z - car.z)).toBeLessThan(1e-3); expect(traffic.shine.count).toBe(lamps); expect(traffic.ground.count).toBe(shadows);
+    // Whoever rides sits on its roof, in the middle of it.
+    const seat = traffic.riderPose();
+    expect(Math.hypot(seat.x - car.x, seat.z - car.z)).toBeLessThan(.2); expect(seat.y).toBeGreaterThan(car.y + 1.4); expect(seat.kind).toBe(traffic.fleet[0].kind);
+    // Left on the street, crosswise: nobody drives into it while it stands there.
+    for (let i = 0; i < 240; i++) { car.step(1 / 60, { gas: car.speed > .5 ? -1 : 0 }); traffic.update(1 / 60, camera); }
+    traffic.dismount(); expect(traffic.mine).toBeNull();
+    let nearest = Infinity;
+    for (let i = 0; i < 60 * 18; i++) {
+      traffic.update(1 / 60, camera);
+      for (const j of [1, 2]) nearest = Math.min(nearest, bodyFrom(traffic, j, car));
+    }
+    expect(nearest).toBeGreaterThan(1);
+    expect(traffic.nearestVehicle(car.x + 1.5, car.z).index).toBeGreaterThan(1e5);
+    traffic.dispose();
+  }, 20_000);
+
+  test("goes back to its driver, who drives on without a jump", async () => {
+    const traffic = await round(1), camera = { position: new Vector3() };
+    for (let i = 0; i < 300; i++) traffic.update(1 / 60, camera);
+    traffic.mount(0);
+    const car = traffic.takeWheel(flat);
+    for (let i = 0; i < 90; i++) car.step(1 / 60, { gas: car.speed > .5 ? -1 : 0, turn: .4 });
+    camera.position.set(car.x - 9 * car.hx, 4, car.z - 9 * car.hz);
+    traffic.dismount();
+    const mesh = traffic.closeMeshes[traffic.fleet[0].kind], matrix = new Matrix4(), at = new Vector3(), last = new Vector3(car.x, 0, car.z);
+    let jump = 0, back = 0;
+    for (let i = 0; i < 60 * 45 && back < 200; i++) {
+      traffic.update(1 / 60, camera);
+      if (traffic.drivers.ON[0]) back++;
+      if (!mesh.count) continue;
+      mesh.getMatrixAt(0, matrix); at.setFromMatrixPosition(matrix); at.y = 0;
+      jump = Math.max(jump, at.distanceTo(last)); last.copy(at);
+    }
+    expect(back).toBe(200); expect(traffic.own).toHaveLength(0);
+    // At most what the car drives in one sixtieth of a second.
+    expect(jump).toBeLessThan(.35); expect(traffic.pose(0).speed).toBeGreaterThan(2);
+    traffic.dispose();
+  }, 20_000);
+
+  test("the tuk-tuk comes down from the sky, can be got on, and drifts home when nobody is near", async () => {
+    const traffic = await round(1), camera = { position: new Vector3(0, 3, 0) };
+    const car = traffic.summon(flat, { x: 5, y: 13, z: 5, yaw: 0 });
+    expect(traffic.nearestVehicle(5, 5)).toBeNull();
+    for (let i = 0; i < 60 * 9; i++) { traffic.update(1 / 60, camera); traffic.hang(1 / 60, i / 60); }
+    expect(car.air).toBeFalse(); expect(car.y).toBe(0); expect(traffic.tuktuk.count).toBe(1); expect(traffic.lanterns.group.visible).toBeTrue();
+    const hit = traffic.nearestVehicle(6.4, 5); expect(hit.kind).toBe("tuktuk");
+    expect(traffic.bodies(6, 5, 1).length).toBe(1);
+    const seat = traffic.mount(hit.index); expect(seat.y).toBeGreaterThan(1.7); expect(traffic.mine).toBe(car); expect(traffic.bodies(6, 5, 1).length).toBe(0);
+    // Called while somebody sits in it: it is here already.
+    expect(traffic.summon(flat, { x: 0, y: 9, z: 0, yaw: 0 })).toBeNull();
+    traffic.dismount();
+    for (let i = 0; i < 60 * 95 && traffic.own.length; i++) traffic.update(1 / 60, camera);
+    expect(traffic.own).toHaveLength(0);
+    traffic.update(1 / 60, camera); traffic.hang(1 / 60, 0); expect(traffic.lanterns.group.visible).toBeFalse(); expect(traffic.tuktuk.count).toBe(0);
+    traffic.dispose();
+  }, 20_000);
+});

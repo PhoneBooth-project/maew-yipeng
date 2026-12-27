@@ -1,0 +1,159 @@
+// A car in the player's hands. No physics engine: a body that knows where it points and which way it goes. The tyres turn it, and
+// what is left of its way to the side dies away as fast as they grip. With the hand brake they grip less, and the tail comes round.
+// The tuk-tuk can do one thing more: nine paper lanterns on strings lift it off the road.
+import {DIMENSIONS} from './drivers.js'
+
+const {sin,cos,tan,exp,abs,sign,min,max,hypot,ceil}=Math
+const clamp=(x,a,b)=>min(b,max(a,x)),turned=a=>Math.atan2(sin(a),cos(a))
+// Metres and seconds. top: how fast; push: how it gathers speed; stop: brakes; base: between the axles; lock: front wheels, radians;
+// grip: how fast a slide dies away.
+export const HANDLING={
+  car:{top:25,push:6.6,stop:12,base:2.72,lock:.6,grip:10},
+  songthaew:{top:20,push:4.6,stop:9.5,base:3,lock:.54,grip:8},
+  truck:{top:17,push:3,stop:8,base:4.3,lock:.52,grip:8},
+  bus:{top:16,push:2.6,stop:7.5,base:5.9,lock:.52,grip:8},
+  tuktuk:{top:17,push:5.2,stop:9.5,base:2.05,lock:.7,grip:7.5},
+}
+const BACK=5.5,HAND=6.5,LOOSE=1.5,FALL=9.81
+// In the air: metres a second up, down and by itself; forward; how much a wind-blown thing keeps of its way.
+export const AIR={up:4.6,down:4.2,sink:.35,top:19,push:4.2,drift:.9,turn:.95,ceiling:170}
+
+// `room`: the world around it.
+//   floor(x,z,y)   height of what carries a wheel there, not above y; null over water
+//   aside(p,r)     where a round body of radius r at p={x,y,z} is pushed to, by houses, walls and other cars
+//   top(x,z,y)     the highest thing there, roofs and trees too: only the tuk-tuk asks, when it flies
+export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
+  const h=HANDLING[kind],[length,width]=DIMENSIONS[kind],radius=width/2,half=length/2
+  // Three circles along the body: nose, middle, tail.
+  const rings=[half-radius,0,radius-half]
+  const car={kind,x,y,z,yaw,vx:sin(yaw)*speed,vz:cos(yaw)*speed,vy:0,steer:0,pitch:0,roll:0,way:0,lamps:0,air:false,height:0,free:true,slide:0,hit:0,wet:false}
+  const ahead=()=>car.vx*sin(car.yaw)+car.vz*cos(car.yaw)
+  const beside=()=>-car.vx*cos(car.yaw)+car.vz*sin(car.yaw)       // to the right
+  function go(v,s){const a=sin(car.yaw),b=cos(car.yaw);car.vx=a*v-b*s;car.vz=b*v+a*s}
+
+  function roll(t,{gas,turn,hand}){
+    let v=ahead(),s=beside()
+    if(gas>0)v+=t*gas*(v<-.2?h.stop:h.push*max(0,1-(v/h.top)**2))
+    else if(gas<0)v+=t*gas*(v>.2?h.stop:v>-BACK?h.push*.8:0)
+    // Air and tyres, and a foot off the pedal.
+    const drag=(gas?.05:1.25)+.0022*v*v+(hand?HAND:0)
+    v-=sign(v)*min(abs(v),drag*t)
+    // The faster, the less a hand dares to turn the wheel.
+    const goal=turn*h.lock/(1+(abs(v)/10)**1.5);car.steer+=(goal-car.steer)*(1-exp(-t*9))
+    go(v,s);car.yaw=turned(car.yaw-v/h.base*tan(car.steer)*(hand?1.5:1)*t)
+    v=ahead();s=beside()*exp(-t*(hand?LOOSE:h.grip));go(v,s);car.way+=v*t
+  }
+  function glide(t,{gas,turn}){
+    let v=ahead(),s=beside()
+    v+=t*(gas>0?gas*AIR.push*max(0,1-v/AIR.top):gas*AIR.push);v-=sign(v)*min(abs(v),(.35+.004*v*v)*t)
+    car.steer+=(turn-car.steer)*(1-exp(-t*3));go(max(v,-4),s);car.yaw=turned(car.yaw-car.steer*AIR.turn*t);v=ahead();s=beside()*exp(-t*AIR.drift);go(v,s)
+  }
+  // Out of whatever it has run into: the push moves it and turns it, and takes the speed that led there.
+  function stand(){
+    let px=0,pz=0,turn=0,most=0
+    for(const o of rings){
+      const a={x:car.x+sin(car.yaw)*o,y:car.y,z:car.z+cos(car.yaw)*o},b=room.aside(a,radius),dx=b.x-a.x,dz=b.z-a.z,far=hypot(dx,dz)
+      if(far<1e-4)continue
+      if(far>most)most=far
+      if(abs(dx)>abs(px))px=dx
+      if(abs(dz)>abs(pz))pz=dz
+      turn+=(dx*cos(car.yaw)-dz*sin(car.yaw))*o
+    }
+    if(!most)return
+    car.x+=px;car.z+=pz;car.yaw=turned(car.yaw+clamp(turn/(half*half),-.06,.06))
+    const n=hypot(px,pz)||1,into=(car.vx*px+car.vz*pz)/n
+    if(into<0){car.vx-=1.22*into*px/n;car.vz-=1.22*into*pz/n;car.hit=max(car.hit,-into)}
+  }
+  function level(){
+    const a=sin(car.yaw),b=cos(car.yaw),at=(f,r)=>room.floor(car.x+a*f-b*r,car.z+b*f+a*r,car.y+1.1)
+    return {front:at(h.base/2,0),back:at(-h.base/2,0),mid:at(0,0),left:at(0,-radius*.8),right:at(0,radius*.8)}
+  }
+  // Over a house, a tree or water it keeps a little height by itself, and it sees them coming. It lands only where it can stand.
+  function hover(dt,up,down){
+    const land=room.floor(car.x,car.z,car.y+.3),here=room.top?.(car.x,car.z,car.y)??land??-1.4,free=land!==null&&here<=land+.15
+    let keep=free?land:here+1.1
+    for(const t of [.4,1,1.8]){
+      const x=car.x+car.vx*t,z=car.z+car.vz*t,over=room.top?.(x,z,car.y)
+      // A river bank counts as well as a house.
+      if(over!==undefined&&over>(land??here)+.25&&over>car.y-1.2)keep=max(keep,over+1.1)
+    }
+    const height=car.y-(land??here),goal=up?AIR.up*clamp((AIR.ceiling-height)/12,0,1):down?-AIR.down:-AIR.sink
+    // The last metres it comes down softly. The lanterns answer slowly, but they catch it before the ground does.
+    const soft=car.y<keep-.05?min(10,(keep-car.y)*2.2+.6):goal<0?max(goal,-.5-max(0,car.y-keep)*.9):goal
+    car.vy+=(soft-car.vy)*(1-exp(-dt*(soft>car.vy&&!up?5.5:1.7)));car.y+=car.vy*dt
+    if(free&&car.y<=land+.02&&car.vy<=0){car.y=land;car.vy=0;car.air=false}
+    else if(!free&&car.y<here+.35){car.y=here+.35;car.vy=max(0,car.vy)}
+    car.height=max(0,car.y-(land??here));car.free=free
+  }
+  // input: gas and turn from -1 to 1 (turn: 1 is right), hand: the hand brake; up, down: the lanterns of the tuk-tuk.
+  car.step=(dt,input)=>{
+    const {gas=0,turn=0,hand=false,up=0,down=0}=input,flies=kind==='tuktuk'
+    car.hit=0;car.wet=false
+    // Never further in one go than a third of a metre: no wall is that thin.
+    const n=max(1,ceil(dt*90),ceil(hypot(car.vx,car.vz)*dt/.33)),t=dt/n
+    if(flies)car.lamps+=((up?1:car.air?(down?.25:.62):0)-car.lamps)*(1-exp(-dt*2.6))
+    for(let i=0;i<n;i++){
+      const from={x:car.x,z:car.z,y:car.y}
+      if(car.air)glide(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else roll(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1),hand:hand&&!flies})
+      car.x+=car.vx*t;car.z+=car.vz*t
+      if(car.air){
+        // A house in front that it has not climbed over yet: it waits at the wall.
+        if((room.top?.(car.x,car.z,car.y)??-Infinity)>car.y+.1){car.x=from.x;car.z=from.z;car.vx*=.2;car.vz*=.2;break}
+        continue
+      }
+      stand()
+      const under=room.floor(car.x,car.z,car.y+1.1)
+      // Water stops it at the edge, and so does a step higher than a kerb.
+      if(under===null||under>from.y+.55){car.wet=under===null;car.hit=max(car.hit,car.wet?0:hypot(car.vx,car.vz)*.6);car.x=from.x;car.z=from.z;car.vx*=-.18;car.vz*=-.18;break}
+    }
+    if(flies&&!car.air&&up&&car.lamps>.55){car.air=true;car.vy=.6}
+    let f={}
+    if(car.air)hover(dt,up,down)
+    else{
+      f=level();car.height=0
+      if(f.mid!==null){
+        if(car.y>f.mid+.06){car.vy-=FALL*dt;car.y=max(f.mid,car.y+car.vy*dt)}else{car.vy=0;car.y+=(f.mid-car.y)*(1-exp(-dt*20))}
+      }
+    }
+    const calm=1-exp(-dt*9),v=ahead(),s=beside(),lift=car.air?0:1
+    const nose=lift*Math.atan2((f.back??car.y)-(f.front??car.y),h.base),lean=lift*Math.atan2((f.left??car.y)-(f.right??car.y),radius*1.6)
+    // It dips when it brakes and leans out of a bend; in the air it leans into it.
+    car.pitch+=(clamp(nose,-.3,.3)+(car.air?v*.005-car.vy*.012:-clamp(gas,-1,1)*.02*(abs(v)<h.top*.9?1:0))-car.pitch)*calm
+    car.roll+=(clamp(lean,-.25,.25)+(car.air?car.steer*.24:-v*v/h.base*tan(car.steer)*.0042)-car.roll)*calm
+    car.slide=car.air?0:abs(s)
+    return car
+  }
+  Object.defineProperties(car,{speed:{get:ahead},kmh:{get:()=>Math.round(hypot(car.vx,car.vz)*3.6)},hx:{get:()=>sin(car.yaw)},hz:{get:()=>cos(car.yaw)}})
+  // Where somebody gets off: at the kerb first, that is on the left, then right, behind, in front.
+  car.doors=(more=.35)=>{
+    const a=sin(car.yaw),b=cos(car.yaw),w=radius+more,l=half+more
+    return [[w,0],[w,-l*.6],[-w,0],[-w,-l*.6],[0,-l],[0,l]].map(([left,on])=>({x:car.x+b*left+a*on,z:car.z-a*left+b*on}))
+  }
+  // Whom the others see: nose, middle and tail, and a spot in front as far as it goes in the next moment.
+  car.seen=()=>car.air&&car.height>2.5?[]:[half,0,-half,half+2+max(0,ahead())*.7].map(o=>({x:car.x+sin(car.yaw)*o,z:car.z+cos(car.yaw)*o,r:radius}))
+  return car
+}
+
+// The nine lanterns: each hangs on its string and lags behind, like a balloon in a hand.
+export const LANTERNS=9
+export function strings(seed=3){
+  // Three rows of three, as they are tied: no string crosses another. Those in the middle rise highest.
+  const list=Array.from({length:LANTERNS},(_,i)=>{
+    const across=i%3-1,row=Math.floor(i/3)-1,odd=k=>((i*k+seed)*.618)%1-.5,mid=2-Math.abs(across)-Math.abs(row)
+    return {rest:{x:across*.92+odd(7)*.3,y:2.35+mid*.34+odd(3)*.5,z:-.35-row*.86+odd(5)*.34},at:{x:0,y:0,z:0},v:{x:0,y:0,z:0},phase:i*1.7}
+  })
+  let fresh=true
+  return {list,reset(){fresh=true},step(dt,car,clock){
+    const a=sin(car.yaw),b=cos(car.yaw)
+    for(const l of list){
+      const gx=car.x+b*l.rest.x+a*l.rest.z,gz=car.z-a*l.rest.x+b*l.rest.z,gy=car.y+1.85+l.rest.y*(.8+.2*car.lamps)
+      if(fresh){Object.assign(l.at,{x:gx,y:gy,z:gz});Object.assign(l.v,{x:0,y:0,z:0});continue}
+      const steps=max(1,ceil(dt*60)),t=dt/steps
+      for(let i=0;i<steps;i++){
+        l.v.x+=((gx+.1*sin(clock*.9+l.phase)-l.at.x)*26-l.v.x*5.2)*t;l.v.y+=((gy+.07*sin(clock*1.3+l.phase)-l.at.y)*26-l.v.y*5.2)*t;l.v.z+=((gz+.1*cos(clock*.8+l.phase)-l.at.z)*26-l.v.z*5.2)*t
+        l.at.x+=l.v.x*t;l.at.y+=l.v.y*t;l.at.z+=l.v.z*t
+      }
+    }
+    fresh=false
+  }}
+}

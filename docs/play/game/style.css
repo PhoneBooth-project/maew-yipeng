@@ -61,6 +61,7 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 /* The drone hangs in the lower middle of the picture: words go above it, its button below. */
 .flying #toast{bottom:auto;top:max(12%,84px)}
 .flying #action,.riding #action{bottom:max(4.5%,34px)}
+.riding:not(.flying) #toast{bottom:calc(max(4.5%,34px) + 4em)}
 /* Who speaks: her name in her own colour, over her head. */
 #talk{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .film #talk{display:none}
@@ -110,7 +111,8 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 .flying #touch #lower,.shooting #touch #lower{display:grid}
 #jump .up,:is(.flying,.shooting) #jump small{display:none}
 :is(.flying,.shooting) #jump .up{display:block}
-.flying #touch :is(#dash,#call,#view),.shooting #touch :is(#dash,#call,#view),.riding #touch :is(#jump,#dash,#call,#view),.shooting .hint{display:none}
+.driving #touch :is(#jump,#call),.floating #touch #lower{display:grid}
+.flying #touch :is(#dash,#call,#view),.shooting #touch :is(#dash,#call,#view),.riding:not(.driving) #touch :is(#jump,#call),.riding #touch :is(#dash,#view),.shooting .hint{display:none}
 /* Who is played. */
 #who{display:none}
 .touch #who{display:flex;gap:6px;flex-basis:100%}

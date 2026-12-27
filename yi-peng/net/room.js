@@ -31,7 +31,7 @@ function validPose(pose){
   if(!integer(pose.yaw)||pose.yaw<0||pose.yaw>4095)return false
   if(!integer(pose.clip)||pose.clip<0||pose.clip>10)return false
   if(!integer(pose.who)||pose.who<0||pose.who>2)return false
-  if(!integer(pose.ride)||pose.ride<0||pose.ride>4)return false
+  if(!integer(pose.ride)||pose.ride<0||pose.ride>5)return false
   if(pose.drone){
     const d=pose.drone
     if(![d.x,d.y,d.z,d.yaw].every(finite))return false

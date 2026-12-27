@@ -17,7 +17,7 @@ RULES = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eva
 def head(page):
     """What only the public page needs: rules for the browser, words for a shared link, and the mark that there is no game server."""
     title = re.search(r"<h1>(.*?)</h1>", page).group(1)
-    words = "เดินเล่นเชียงใหม่คืนลอยโคม กระโดดขึ้นรถแดง ขึ้นโดรน หาโคมสามสิบดวง เล่นในเบราว์เซอร์ได้เลย"
+    words = "เดินเล่นเชียงใหม่คืนลอยโคม ขับรถแดงเอง ขึ้นตุ๊กตุ๊กโคมลอย หาโคมสามสิบดวง เล่นในเบราว์เซอร์ได้เลย"
     more = f"""<title>{title}</title>
   <meta http-equiv="Content-Security-Policy" content="{RULES}">
   <meta name="description" content="{words}">

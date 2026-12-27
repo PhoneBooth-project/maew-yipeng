@@ -8,13 +8,13 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 const BODY=[1,1,1],GLASS=[.045,.062,.078],DARK=[.055,.05,.045],RUBBER=[.034,.032,.031],METAL=[.62,.65,.63],LAMP=[1,.9,.66],TAIL=[.62,.032,.02],
-  AMBER=[.92,.34,.04],PLATE=[.8,.8,.74],SKIN=[.72,.5,.34],CREAM=[.97,.8,.53]
+  AMBER=[.92,.34,.04],PLATE=[.8,.8,.74],SKIN=[.72,.5,.34],CREAM=[.97,.8,.53],GOLD_TRIM=[.86,.56,.14]
 // How much of the sky a surface shows, see polish().
 const PAINT=.62,PANE=1,CHROME=.75,LENS=.85
 
 // The size of the wheels, and how they turn. Every point of a wheel carries `hub`: how high and how far ahead its axle is, and a 1.
 // All other points carry zeros. The shader turns those with a 1 by `roll`, one number for each car.
-export const WHEEL={car:.335,truck:.47,bus:.48,songthaew:.4}
+export const WHEEL={car:.335,truck:.47,bus:.48,songthaew:.4,tuktuk:.25}
 const HOLES=5,STEP=.4*2*Math.PI/HOLES
 // The angle after `way` more metres. A rim has five holes: when it turns by more than half of the space between two of them from one
 // picture to the next, the eye sees it run backwards. So the fastest wheels turn a little slower than they should.
@@ -136,9 +136,9 @@ export function vehicleGeometry(kind,close=true){
   const skin=rings=>loft(close?bent(rings,3):rings,corner),body=rings=>add(BODY,PAINT,skin(rings)),glass=rings=>add(GLASS,PANE,skin(rings))
 
   // The body has no hollows, so a wheel stands out of it by the depth of its rim. `side` is half of the width there.
-  function wheels(axles,side,w=.23){
+  function wheels(axles,side,w=.23,sides=[1,-1]){
     const r=WHEEL[kind]
-    for(const z of axles)for(const s of [1,-1]){
+    for(const z of axles)for(const s of sides){
       const first=parts.length
       const x=s*(side-w/2+.045),lathe=(profile,n)=>new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(a*r,b)),n).rotateZ(-s*Math.PI/2).translate(x,r,z)
       if(close){
@@ -161,7 +161,7 @@ export function vehicleGeometry(kind,close=true){
       }
       for(const {attributes:{hub}} of parts.slice(first))for(let i=0;i<hub.count;i++)hub.setXYZ(i,r,z,1)
       // The dark arch above the wheel.
-      add(DARK,0,new T.RingGeometry(r*.8,r*1.15,close?24:8,1,0,Math.PI).rotateY(s*Math.PI/2).translate(s*(side+.004),r,z))
+      if(sides.length>1)add(DARK,0,new T.RingGeometry(r*.8,r*1.15,close?24:8,1,0,Math.PI).rotateY(s*Math.PI/2).translate(s*(side+.004),r,z))
     }
   }
 
@@ -227,6 +227,34 @@ export function vehicleGeometry(kind,close=true){
       for(let z=-3;z<-1.6;z+=.2)add(DARK,0,box(1.1,.012,.05,0,3.045,z))
     }
     wheels([-2.9,3],1.2,.28)
+  }else if(kind==='tuktuk'){
+    // Three wheels, a bench for two grannies, a handlebar, and a canvas roof with a rail that the lanterns are tied to.
+    add(DARK,0,box(1.2,.07,2.12,0,.35,-.42))
+    // The front narrows to one wheel. Behind it the body widens to the bench.
+    body([{z:.62,w:.6,t:.56,lo:.36,hi:.86,r:.07},{z:.9,w:.54,t:.49,lo:.37,hi:.93,r:.1},{z:1.16,w:.38,t:.33,lo:.42,hi:.94,r:.12},{z:1.32,w:.24,t:.2,lo:.5,hi:.88,r:.11},{z:1.37,w:.12,t:.1,lo:.58,hi:.8,r:.07}])
+    body([{z:-1.52,w:.56,t:.55,lo:.44,hi:.98,r:.08},{z:-1.44,w:.64,t:.63,lo:.38,hi:1.03,r:.09},{z:-.86,w:.66,t:.65,lo:.34,hi:1.02,r:.08},{z:-.72,w:.66,t:.65,lo:.34,hi:.62,r:.06,flat:true},{z:.0,w:.64,t:.63,lo:.34,hi:.56,r:.05}])
+    // The bench and its back, the seat of the driver.
+    add([.46,.035,.03],.12,box(1.16,.15,.52,0,.7,-.62),box(1.16,.5,.12,0,1,-.93),box(.46,.12,.36,0,.68,.18),box(.4,.3,.07,0,.88,-.02))
+    add(CREAM,.2,box(1.17,.025,.53,0,.74,-.62),box(1.17,.03,.125,0,1.24,-.93))
+    // Roof: four bows of canvas, a fringe of gold, a rail on top.
+    const roof=[{z:-1.5,w:.63,t:.52,lo:1.7,hi:1.78,r:.04},{z:-1.36,w:.7,t:.55,lo:1.7,hi:1.85,r:.07},{z:-.4,w:.72,t:.56,lo:1.72,hi:1.89,r:.08},{z:.5,w:.69,t:.54,lo:1.7,hi:1.85,r:.07},{z:.78,w:.58,t:.48,lo:1.66,hi:1.74,r:.04}]
+    add(CREAM,.16,skin(roof))
+    add(GOLD_TRIM,.5,box(1.4,.045,.03,0,1.69,.74),box(1.3,.045,.03,0,1.7,-1.5),...both(s=>box(.03,.045,2.2,s*.705,1.7,-.38)))
+    add(METAL,CHROME,...both(s=>rail([[s*.5,1.86,-1.25],[s*.55,1.99,-1.1],[s*.55,2,-.4],[s*.55,1.98,.3],[s*.48,1.86,.52]],.018,close)),bar([-.55,1.99,-1.05],[.55,1.99,-1.05],.03),bar([-.55,1.99,.2],[.55,1.99,.2],.03))
+    // Posts, the frame of the windscreen, and the rails beside the bench. The screen is folded away: the evening is warm.
+    add(METAL,CHROME,...both(s=>bar([s*.62,1,-1.42],[s*.62,1.72,-1.38],.035)),...both(s=>bar([s*.62,.56,-.04],[s*.64,1.72,-.08],.032)),...both(s=>bar([s*.5,.9,.9],[s*.56,1.7,.66],.038)),bar([-.52,.94,.91],[.52,.94,.91],.03),bar([-.56,1.66,.68],[.56,1.66,.68],.03),...both(s=>bar([s*.655,1.06,-1.3],[s*.655,1.06,-.1],.026)))
+    add(METAL,CHROME,bar([0,.8,.72],[0,1.06,.5],.03),bar([-.34,1.08,.46],[.34,1.08,.46],.026));add(DARK,0,...both(s=>bar([s*.27,1.08,.46],[s*.38,1.08,.45],.036)))
+    // The fork and the mudguard of the front wheel.
+    add(METAL,CHROME,...both(s=>bar([s*.085,.25,1.2],[s*.085,.62,1.1],.028)));add(BODY,PAINT,...[1,-1].map(k=>{const g=new T.CylinderGeometry(.305+k*.006,.305+k*.006,.2,close?16:8,1,true,Math.PI*.06,Math.PI*.84).rotateZ(Math.PI/2).translate(0,.25,1.2);if(k<0){const i=g.index.array;for(let n=0;n<i.length;n+=3)[i[n],i[n+1]]=[i[n+1],i[n]];g.attributes.normal.array.forEach((v,n,list)=>{list[n]=-v})}return g}))
+    add(LAMP,LENS,ball(0,.77,1.37,.115,.115,.06),...both(s=>ball(s*.4,.72,1.13,.055,.055,.05)));add(METAL,CHROME,new T.TorusGeometry(.12,.016,6,close?20:10).translate(0,.77,1.385))
+    add(TAIL,LENS,...both(s=>ball(s*.5,.82,-1.5,.07,.06,.035)));add(AMBER,LENS,...both(s=>ball(s*.5,.68,-1.5,.055,.045,.03)));add(PLATE,0,box(.3,.11,.02,0,.62,-1.545));add(METAL,CHROME,box(1.1,.06,.06,0,.42,-1.55))
+    if(close){
+      // Garlands of marigold under the roof, a step, a mirror on each side.
+      for(let i=0;i<=16;i++){const f=i/16;add(i%2?[1.9,.62,.03]:[2.1,1.05,.12],.05,new T.SphereGeometry(.03,6,5).translate(-.56+1.12*f,1.62-.13*Math.sin(Math.PI*((f*3)%1)),.735))}
+      add(METAL,CHROME,...both(s=>box(.12,.025,.5,s*.68,.32,-.2)),...both(s=>bar([s*.5,1.15,.84],[s*.7,1.24,.86],.015)));add(GLASS,PANE,...both(s=>ball(s*.72,1.26,.86,.06,.05,.02)))
+      for(let k=0;k<5;k++)add(CREAM,.3,box(.05,.018,.012,-.14+.07*k,.52,1.362-.03*Math.abs(k-2)))
+    }
+    wheels([-.88],.68,.16);wheels([1.2],.035,.16,[1])
   }else{
     // The red truck: a pick-up with a roof over two benches. From the cab backwards everything stays where the passengers sit.
     add(BODY,PAINT,box(1.8,.65,2.75,0,.75,-1.05),box(1.85,.14,2.7,0,2.2,-1.1))
@@ -267,7 +295,8 @@ export const LAMPS={
   car:[[.61,.665,2.21],[.655,.79,-2.22],[.8,.64,2.05],[.8,.77,-2.13]],
   truck:[[.8,.9,3.56],[.93,.82,-3.6],[.98,.9,3.47],[.72,.82,-3.6]],
   bus:[[.8,.84,4.53],[.86,1,-4.47],[.98,.84,4.43],[.86,1.28,-4.47]],
-  songthaew:[[.6,.72,2.42],[.74,.765,-2.51],[.79,.9,2.05],[.74,.765,-2.51]]
+  songthaew:[[.6,.72,2.42],[.74,.765,-2.51],[.79,.9,2.05],[.74,.765,-2.51]],
+  tuktuk:[[.06,.77,1.42],[.5,.82,-1.53],[.4,.72,1.18],[.5,.68,-1.53]]
 }
 
 // A list of flat pieces that is packed anew for every picture. `names`: numbers per piece, for the shader.

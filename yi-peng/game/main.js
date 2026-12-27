@@ -3,12 +3,12 @@ import {online,myPose,visitGround,gameUrl} from './online.js' // online
 import {crowd,colors} from './crowd.js' // online
 import {readBuildings,createBuildings} from './buildings.js'
 import {createCitySkin,kitTree} from './city.js'
-import {createTraffic,MOUNTAIN_ROAD,SOUTHERN_ROAD,ROOF_HEIGHT} from './traffic.js'
+import {createTraffic,MOUNTAIN_ROAD,SOUTHERN_ROAD,ROOF_HEIGHT,SEAT_BACK} from './traffic.js'
 import {CollisionWorld} from './collision.js'
 import {createKitten,BODIES,DASH} from './kitten.js'
 import {furCoat} from '../kitten/fur.js'
 import {clamp,contains,elevation,geography,smooth} from './geography.js'
-import {lightScene,pipeline,reflection} from './light.js'
+import {atWheel,lightScene,pipeline,reflection} from './light.js'
 import {marketMirror} from './market-mirror.js'
 import {createPuddleBounds} from './puddle-bounds.js'
 import {makeSurface} from './surfaces.js'
@@ -39,7 +39,7 @@ import {createQualityController} from './quality.js'
 import {loading} from './loading.js'
 import {frameMeter} from './fps.js'
 import {mapTiles,miniMap} from './minimap.js'
-import {createDrone} from './drone.js'
+import {createDrone,skyline} from './drone.js'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)
@@ -159,6 +159,10 @@ if(!query.has('inspect')) try{store=localStorage}catch{}
 const floorAt=(x,z,y)=>collision.floorHeight(x,z,y)
 const trip=errand(),ring=rings(scene),paws=pawPrints(scene,floorAt)
 const drone=createDrone(scene,camera,collision,geo,traffic,skin.trees)
+// What a car in hand asks of the city, see wheel.js.
+const roofs=skyline(collision,geo,skin.trees),LIMITS=[-8150,-7550,6350,6150]
+const city3={top:roofs,aside:(p,r)=>collision.pushOut(p,r),
+  floor(x,z,y){const f=collision.floorHeight(x,z,y);return f&&(f.scene||!geo.isWater(x,z))?f.y:null}}
 let endingCardAt=Infinity
 const hunt=quest(places,sky,audio,words,say,store,(p,t)=>ui.cards.award(p,t),(here,all)=>{
   crew.both('cheer');crew.show('cheer')
@@ -253,6 +257,66 @@ function call(){
   talk.tell((shown?left.length?'way_':'truck_way_':'call_')+['sai','sri','cat'][who],who,2)
 }
 const CALL=8
+// The first W, A, S or D on a roof takes the wheel, and the same keys drive from then on. E brings the car to a stand before
+// anybody gets off, out of the air as well.
+let halting=false,shaken=0,angry=null
+const told=new Set()
+const once=(name,seconds)=>{if(!told.has(name)){told.add(name);say(words.drive[name+(touchscreen?'_touch':'')],seconds)}}
+function drive(dt,input){
+  const idle=drone.on||ui.open,asked=!idle&&Boolean(input.x||input.z)
+  if(!traffic.mine){
+    if(!asked||!traffic.takeWheel(city3))return traffic.riderPose()
+    talk.tell('drive',-1,2)
+  }
+  const car=traffic.mine,floats=car.kind==='tuktuk'
+  const high=!idle&&(keys.has('Space')||ui.touch.jump),low=!idle&&(keys.has('KeyQ')||ui.touch.lower),was=car.air
+  once(floats?'tuktuk':'start',5.5)
+  if(halting&&(asked||high||low))halting=false
+  const still=Math.abs(car.speed)<.8
+  car.step(dt,idle?{hand:!car.air}:halting?{gas:still?0:-Math.sign(car.speed),hand:true,down:1}
+    :{gas:input.z,turn:input.x,hand:high&&!floats,up:Number(floats&&high),down:Number(floats&&low)})
+  car.x=clamp(car.x,LIMITS[0],LIMITS[2]);car.z=clamp(car.z,LIMITS[1],LIMITS[3])
+  traffic.follow(camera.position)
+  if(car.air&&!was)talk.tell('lift',-1,2)
+  if(car.hit>2.2){
+    audio.bump(car.hit);shaken=Math.min(1,car.hit/11)
+    if(car.hit>5)talk.tell('bump',-1,2)
+    if(touchscreen)navigator.vibrate?.(Math.min(60,car.hit*6))
+    // Whoever was run into says so.
+    const other=traffic.nearestVehicle(car.x+car.hx*2,car.z+car.hz*2,2.6)
+    if(other&&!angry)angry={kind:other.kind,at:elapsed+.45}
+  }
+  if(angry&&elapsed>angry.at+2.5)angry=null
+  else if(angry&&!angry.done&&elapsed>angry.at){angry.done=true;audio.honk(angry.kind)}
+  if(car.wet)say(words.drive.water,1.6)
+  if(halting){
+    if(!car.air&&still){halting=false;dismount();return null}
+    if(car.air&&!car.free&&car.vy>-.4&&car.height<14){halting=false;say(words.drive.no_ground,2.6)}
+  }
+  return traffic.riderPose()
+}
+// The tuk-tuk comes down from the sky, onto the nearest open spot in front of whoever called.
+function summon(){
+  if(mode!=='walk'||drone.on)return
+  const {x,y,z}=kitten.position,level=collision.floorHeight(x,z,y+.4)?.y??y,yaw=view.yaw
+  for(const far of [3.4,4.6,6.5])for(const turn of [.6,-.6,1.25,-1.25,0,2.3,-2.3,Math.PI]){
+    const px=x+Math.sin(yaw+turn)*far,pz=z+Math.cos(yaw+turn)*far,floor=city3.floor(px,pz,level+1)
+    if(floor===null||Math.abs(floor-level)>.9||roofs(px,pz,floor+3)>floor+.8)continue
+    // Not onto somebody's head.
+    if(crew.feet.some(p=>Math.hypot(p.x-px,p.z-pz)<2.5))continue
+    if([-1,0,1].some(o=>{
+      const p={x:px+Math.sin(yaw)*o,y:floor,z:pz+Math.cos(yaw)*o},q=city3.aside(p,.85)
+      return Math.hypot(q.x-p.x,q.z-p.z)>.05
+    }))continue
+    if(traffic.summon(city3,{x:px,y:floor+13,z:pz,yaw})){
+      called=true;try{store?.setItem('yi-peng-tuktuk','1')}catch{}
+      say(words.drive.coming,3.2);talk.tell('tuktuk',-1,2)
+      ring.add({x:px,y:floor,z:pz},{from:2.1,to:.5,seconds:1.6,color:'#ffcf7a'})
+    }
+    return
+  }
+  say(words.drive.no_room,2.6)
+}
 // Puts whoever is played somewhere else, and the others beside.
 function put(x,y,z,yaw){
   waterCheck=0
@@ -302,11 +366,11 @@ function fly(){
   say(touchscreen?words.drone.up_touch:words.drone.up,4.5)
 }
 function dismount(){
-  const pos=kitten.position,{radius}=kitten.body
+  const pos=kitten.position,{radius}=kitten.body,level=traffic.mine?.y??geo.groundAt(pos.x,pos.z)
   // Beside the car where there is room, as low as the road the car is on.
   for(const p of traffic.doorsteps(radius+.12)){
     const floor=collision.floorHeight(p.x,p.z,pos.y+.25)
-    if(!floor||!floor.scene&&geo.isWater(p.x,p.z)||Math.abs(floor.y-geo.groundAt(pos.x,pos.z))>1.2)continue
+    if(!floor||!floor.scene&&geo.isWater(p.x,p.z)||Math.abs(floor.y-level)>1.2)continue
     const at=new T.Vector3(p.x,floor.y,p.z)
     if(collision.resolve(at,new T.Vector3(),radius).position.distanceTo(at)<.05){pos.copy(at);break}
   }
@@ -326,7 +390,12 @@ function use(){
     return
   }
   if(mode==='truck'){traffic.skipRide();arrive(rideDestination);return}
-  if(mode==='roof'){dismount();return}
+  if(mode==='roof'){
+    const car=traffic.mine
+    if(car&&(car.air||Math.abs(car.speed)>1.2))halting=!halting
+    else dismount()
+    return
+  }
   if(mode!=='walk')return
   const {x,z}=kitten.position
   const origin=places.find(p=>Math.hypot(x-p.stop.x,z-p.stop.z)<5.5)
@@ -335,6 +404,7 @@ function use(){
   if(hit&&traffic.mount(hit.index)){
     mode='roof'
     rideCam=chase(camera,collision)
+    halting=false;once('offer',4)
     talk.tell(hit.kind==='songthaew'?'truck':'inside',-1,2)
   }
 }
@@ -360,7 +430,8 @@ function key(name){
   else if(name==='who')become((crew.who+1)%3)
   else if(name==='view'){if(mode==='walk'&&!drone.on){lookFrom(!view.high);say(view.high?words.view.high:words.view.behind,1.8)}}
   else if(name==='focus'){if(mode==='walk'&&!drone.on)focus()}
-  else if(name==='call')call()
+  else if(name==='call'){if(traffic.mine&&mode==='roof')audio.honk(traffic.mine.kind);else call()}
+  else if(name==='tuktuk')summon()
   else if(name==='drone'){
     if(mode==='walk'||mode==='roof'||mode==='truck')fly()
   }else if(name==='time'){
@@ -383,7 +454,7 @@ function key(name){
 }
 $('start').onclick=start
 const ROLES={cat:CAT,sai:SAI,sri:SRI}
-const shortcuts={Digit1:'cat',Digit2:'sai',Digit3:'sri',Digit4:'drone',KeyV:'view',KeyC:'focus',KeyR:'call',KeyO:'friends',KeyE:'use',KeyM:'map',KeyB:'album',KeyH:'help',KeyP:'photo',KeyN:'sound',KeyT:'time',KeyF:'drone',KeyI:'fps',Escape:'escape'}
+const shortcuts={Digit1:'cat',Digit2:'sai',Digit3:'sri',Digit4:'drone',KeyV:'view',KeyC:'focus',KeyR:'call',KeyO:'friends',KeyE:'use',KeyM:'map',KeyB:'album',KeyH:'help',KeyP:'photo',KeyN:'sound',KeyT:'time',KeyF:'drone',KeyG:'tuktuk',KeyI:'fps',Escape:'escape'}
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey) return
   if(!started)start()
@@ -484,7 +555,7 @@ for(let i=0;i<15&&buildings.pending;i++){
   buildings.more((lite?1100:2250)/15)
   await gate.part((i+1)/15)
 }
-let last=performance.now(),nearWater=null,waterCheck=0,active=0,hinted=false
+let last=performance.now(),nearWater=null,waterCheck=0,active=0,hinted=false,called=false
 const qa=query.has('inspect')?{scene,camera,kitten,granny:people.pair[0],people,crew,talk,canopy,quality,places,geo,traffic,drone,mini,meter,gate,collision,buildings,light,renderer,tiles,sky,keys,skin,hunt,ui,key,travel,arrive,audio,
   online:visitors,crowd:others, // online
   get elapsed(){return elapsed},get active(){return active},get mode(){return mode},
@@ -496,8 +567,9 @@ const facing=new T.Vector3(),onFoot=[null],pace=pacer()
 let waits=-1
 // The floor of the car under the kitten. It sits 1.1 m behind the middle of a red truck's roof.
 function under(pose){
-  const kind=pose.index===undefined?'songthaew':traffic.fleet[pose.index].kind,open=kind==='songthaew'
-  return {x:pose.x+(open?1.1*pose.hx:0),y:pose.y-ROOF_HEIGHT[kind],z:pose.z+(open?1.1*pose.hz:0),hx:pose.hx,hz:pose.hz,open}
+  const kind=pose.kind??(pose.index===undefined?'songthaew':traffic.fleet[pose.index].kind),open=kind in SEAT_BACK,back=SEAT_BACK[kind]??0
+  const at=pose.floor??{x:pose.x+back*pose.hx,y:pose.y-ROOF_HEIGHT[kind],z:pose.z+back*pose.hz}
+  return {...at,hx:pose.hx,hz:pose.hz,open,kind}
 }
 function frame(now){
   if(!manual) requestAnimationFrame(frame)
@@ -507,7 +579,7 @@ function frame(now){
   if(quality.lite && delta<32) return
   // Keep the occupied vehicle in the simulation while riding on its roof.
   if(!started)quality.check(delta)
-  else if((!quality.running||mode!=='roof')&&!ui.open)quality.frame(delta)
+  else if((!quality.running||mode!=='roof'||traffic.mine)&&!ui.open)quality.frame(delta)
   last=now
   meter.frame(now)
   const dt=Math.min(.065,Math.max(.001,delta*.001))
@@ -551,9 +623,11 @@ function frame(now){
     nearby=places.reduce((a,b)=>a.pos.distanceToSquared(pos)<b.pos.distanceToSquared(pos)?a:b)
     const local=nearby.pos.distanceTo(pos)<155
     const score=$('score')
-    score.hidden=!local||mode!=='walk'||flying
+    const wheel=mode==='roof'&&!flying?traffic.mine:null
+    score.hidden=!wheel&&(!local||mode!=='walk'||flying)
     if(!score.hidden) {
-      const text=words.places[nearby.id]+' · '+(nearby.root?nearby.count+' / 5':words.coming)
+      const text=wheel?words.drive[wheel.air?'high':'speed'].replace('{v}',wheel.kmh).replace('{h}',Math.round(wheel.height))
+        :words.places[nearby.id]+' · '+(nearby.root?nearby.count+' / 5':words.coming)
       if(score.textContent!==text)score.textContent=text
     }
     prompt=null
@@ -578,14 +652,19 @@ function frame(now){
         }
       }else if(mode==='roof'||mode==='truck'){
         const truck=mode==='truck'
-        const pose=ridePose=truck?traffic.updateRide(dt):traffic.riderPose()
-        if(!pose)dismount()
+        const pose=ridePose=truck?traffic.updateRide(dt):drive(dt,input)
+        if(mode==='walk')rideCam=null
+        else if(!pose)dismount()
         else if(truck&&!pose.active)arrive(rideDestination)
         else{
           kitten.setRidePose(pose,Math.atan2(pose.hx,pose.hz))
           kitten.animate(dt)
-          rideCam(dt,pose,truck)
-          prompt=truck?words.ride_skip:words.ride_off
+          rideCam(dt,pose,truck,traffic.mine)
+          if(shaken>.01){
+            shaken*=Math.exp(-dt*7)
+            camera.position.y+=shaken*.16*Math.sin(elapsed*47);camera.rotation.z+=shaken*.02*Math.sin(elapsed*39)
+          }
+          prompt=truck?words.ride_skip:halting?words.drive.halting:traffic.mine?.air?words.drive.land:words.ride_off
         }
         if(mode==='walk')ridePose=null
       }else if(mode==='photo'){
@@ -631,15 +710,22 @@ function frame(now){
       audio.update(dt,{
         place:mode==='finale'?'doisuthep':over.id,hour,
         found:places.reduce((total,p)=>total+p.count,0),finale:mode==='finale',
-        riding:movement==='truck'||movement==='roof',
+        riding:movement==='truck'||movement==='roof',wheel:Boolean(traffic.mine),
         speed:motion.speed??0,grounded:motion.grounded??false,
         surface:beach?'sand':'stone',
         river:water===-1.4?.8:0,sea:water===-2?1:0
       })
     }
+    const hand=mode==='roof'?traffic.mine:null
+    audio.drive(hand&&!ui.open?{kind:hand.kind,speed:hand.speed,gas:drone.on?0:input.z,slide:hand.slide,lamps:hand.lamps,air:hand.air}:null)
+    ui.wheel(hand&&!drone.on?hand.kind:null)
     ui.prompt(prompt)
     ui.crew(drone.on?'drone':['sai','sri','cat'][crew.who],{view:view.high,dash:kitten.tired/DASH.rest,call:(callAt-elapsed)/CALL})
     ring.update(dt);paws.update(dt)
+    if(!called&&hinted&&elapsed-introTime>44&&mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0){
+      called=true
+      if(!store?.getItem('yi-peng-tuktuk'))say(words.drive[touchscreen?'hint_touch':'hint'],6)
+    }
     if(!hinted&&elapsed-introTime>17&&mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0){
       hinted=true
       if(!store?.getItem('yi-peng-hint')){say(touchscreen?words.who_hint_touch:words.who_hint,6);try{store?.setItem('yi-peng-hint','1')}catch{}}
@@ -651,22 +737,24 @@ function frame(now){
       camera.getWorldDirection(facing)
       mini.draw(now,flying?{x:eye.x,z:eye.z,view:Math.atan2(facing.x,facing.z),body:drone.yaw,span:clamp(170+drone.height*2.4,170,2600),
         home:{x:pos.x,z:pos.z,yaw:kitten.yaw},flight:{height:drone.height,speed:drone.speed}}
-        :{x:eye.x,z:eye.z,view:mode==='walk'?view.yaw:kitten.yaw,body:kitten.yaw,span:mode==='truck'?420:mode==='roof'?210:130,friends:crew.feet})
+        :{x:eye.x,z:eye.z,view:mode==='walk'?view.yaw:kitten.yaw,body:kitten.yaw,span:mode==='truck'?420:mode==='roof'?210+(hand?.air?170:0)+3*(hand?.kmh??0):130,friends:crew.feet})
     }
   }
   const pos=kitten.position,night=light.u.night.value
   const riding=(mode==='roof'||mode==='truck'||mode==='photo'&&returnMode!=='walk')&&ridePose
+  traffic.hang(mode==='photo'?0:dt,elapsed)
   crew.update(dt,pos,view.yaw,{air:drone.on?drone.at:null,photo:mode==='photo',film:mode==='finale',ride:riding?under(ridePose):null})
   talk.update(dt,{place:nearby&&nearby.root&&nearby.pos.distanceTo(pos)<120?nearby.id:null,
     calm:started&&(riding||kitten.velocity.lengthSq()<6),hide:!started||ui.open||mode==='photo'||mode==='finale',aside:Boolean(riding)})
   document.body.classList.toggle('riding',mode==='truck'||mode==='roof')
   const terrace=mode==='finale'||crew.mode==='bench'&&pos.distanceToSquared(people.placements.finale.bench)<9
-  light.open(started&&mode==='walk'&&!drone.on?view.open:0)
-  const wattage=warmKitten(pos,night,terrace,elapsed,dt,camera.position)
+  light.open(!started||drone.on?0:mode==='walk'?view.open:mode==='roof'&&traffic.mine&&rideCam?atWheel(rideCam.far):0)
+  const tuk=riding&&traffic.mine?.kind==='tuktuk'?traffic.mine:null
+  const wattage=warmKitten(pos,night,terrace,elapsed,dt,camera.position,tuk&&{x:tuk.x,y:tuk.y+3.5,z:tuk.z,power:3+4.5*tuk.lamps})
   if(kitten.lighting){
     const market=contains(place('street').rect,pos.x,pos.z)
     const candles=Math.abs(pos.x-163.5)<23&&Math.abs(pos.z-74.6)<15
-    kitten.lighting.bounce.value=Math.min(1,wattage/9)*(terrace?1:market?.65:candles?.73:0)
+    kitten.lighting.bounce.value=Math.min(1,wattage/9)*(terrace?1:tuk?.7:market?.65:candles?.73:0)
     kitten.lighting.sunset.value=contains(place('ping').rect,pos.x,pos.z)?Math.max(0,1-hour):0
   }
   drawWorld(now)

@@ -3,6 +3,7 @@ import { roadWidth } from "./geography.js";
 
 export const DIMENSIONS = {
   car: [4.64, 2.16], truck: [7.38, 2.5], bus: [9.2, 2.62], songthaew: [5.82, 2.16],
+  tuktuk: [3.3, 1.5],   // only in the hands of the player, see wheel.js
 };
 const CLOSE = 90, FORGOTTEN = 20, WEDGED = 12;   // metres, seconds, seconds: see decide() and move()
 const RING = 32, MASK = RING - 1;
@@ -281,23 +282,46 @@ export function createDrivers(graph, fleet, random, hidden = null) {
       const x = ax[k] + ux[k] * d + uz[k] * offset, z = az[k] + uz[k] * d - ux[k] * offset;
       if (eye && (x - eye.x) ** 2 + (z - eye.z) ** 2 <= drawLimit ** 2) continue;
       if (occupied(i, x, z, ux[k], uz[k], true)) continue;
-      drop(i, true); enter(i, k); locate(i, cell(x, z));
-      previous[i] = -1; distance[i] = d; lane[i] = l;
-      anchorX[i] = x; anchorZ[i] = z; lastMove[i] = now;
-      X[i] = x; Z[i] = z; HX[i] = ux[k]; HZ[i] = uz[k];
-      speed[i] = target[i] = limit[k] * factor[i] * .86;
-      straightUntil[i] = len[k] - 6;
-      nearby[i] = 5; clearUntil[i] = 0; scanAt[i] = now + ((i * 5) & 7) / 60;
-      creepUntil[i] = dodgeX[i] = dodgeZ[i] = holdUntil[i] = slipUntil[i] = 0;
-      stopped[i] = change[i] = pull[i] = pullGoal[i] = unseen[i] = 0;
-      from[i] = -1; cooldown[i] = now + 1; brakeAt[i] = Infinity;
-      path[i * RING] = k; head[i] = 0; count[i] = 1; ahead[i] = len[k];
-      plan(i);
-      if (ON[i]) respawns[i]++;
-      ON[i] = 1;
+      put(i, k, d, l, x, z, limit[k] * factor[i] * .86);
       return;
     }
   }
+  function put(i, k, d, l, x, z, v) {
+    drop(i, true); enter(i, k); locate(i, cell(x, z));
+    previous[i] = -1; distance[i] = d; lane[i] = l;
+    anchorX[i] = x; anchorZ[i] = z; lastMove[i] = now;
+    X[i] = x; Z[i] = z; HX[i] = ux[k]; HZ[i] = uz[k];
+    speed[i] = target[i] = v;
+    straightUntil[i] = len[k] - 6;
+    nearby[i] = 5; clearUntil[i] = 0; scanAt[i] = now + ((i * 5) & 7) / 60;
+    creepUntil[i] = dodgeX[i] = dodgeZ[i] = holdUntil[i] = slipUntil[i] = 0;
+    stopped[i] = change[i] = pull[i] = pullGoal[i] = unseen[i] = 0;
+    from[i] = -1; cooldown[i] = now + 1; brakeAt[i] = Infinity;
+    path[i * RING] = k; head[i] = 0; count[i] = 1; ahead[i] = len[k];
+    plan(i);
+    if (ON[i]) respawns[i]++;
+    ON[i] = 1;
+  }
+
+  // A car that somebody had borrowed goes back to its driver: into the nearest lane that leads where it points. False while
+  // there is no road beside it, or no room. It starts from a standstill.
+  function rejoin(i, x, z, hx, hz, reach = 9) {
+    let best = -1, cost = reach, on = 0;
+    for (let k = 0; k < edges.length; k++) {
+      const dx = x - ax[k], dz = z - az[k], d = dx * ux[k] + dz * uz[k];
+      if (d < Math.min(4, len[k] * .3) || d > len[k] - Math.min(4, len[k] * .3) || !edges[k].b.ok) continue;
+      const c = Math.abs(dx * uz[k] - dz * ux[k] - left[k]) + 5 * (1 - hx * ux[k] - hz * uz[k]);
+      if (c < cost) { best = k; cost = c; on = d; }
+    }
+    if (best < 0) return false;
+    const k = best, side = dxSide(x, z, k), l = Math.max(0, Math.min(lanes[k] - 1, Math.round((left[k] - side) / pitch[k])));
+    const offset = left[k] - pitch[k] * l, px = ax[k] + ux[k] * on + uz[k] * offset, pz = az[k] + uz[k] * on - ux[k] * offset;
+    if (occupied(i, px, pz, ux[k], uz[k], true)) return false;
+    put(i, k, on, l, px, pz, 0);
+    return true;
+  }
+  // How far left of the middle of a street a spot is.
+  const dxSide = (x, z, k) => (x - ax[k]) * uz[k] - (z - az[k]) * ux[k];
 
   for (let i = 0; i < n; i++) {
     const size = DIMENSIONS[fleet[i].kind];
@@ -595,7 +619,9 @@ export function createDrivers(graph, fleet, random, hidden = null) {
       else stopped[i] += dt;
     }
   }
-  return {X, Z, HX, HZ, speed, ON, respawns, edge, lane, distance, step, remove,
+  return {X, Z, HX, HZ, speed, ON, respawns, edge, lane, distance, step, remove, rejoin,
+    // Starts again somewhere else, out of sight.
+    again(i, eye, drawLimit = 0) { spawn(i, eye, drawLimit); return Boolean(ON[i]); },
     // Car i stops and waits for `who`, a moving {x, z}. -1: nobody waits.
     stopFor(i, who = null) { guest = i; caller = who; }};
 }

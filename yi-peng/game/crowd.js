@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js'
 import {clipFade,walkRate} from './kitten.js'
 import {catGait} from './gait.js'
-import {ROOF_HEIGHT} from './traffic.js'
+import {ROOF_HEIGHT,SEAT_BACK} from './traffic.js'
 import {onScreen} from './depth.js'
 
 // Kept in the same order as the coat chooser and the map dots.
@@ -15,7 +15,7 @@ const TINTS=[[1,1,1],[1.4,.56,.23],[1.31,1.56,1.97],[.47,.55,.71],
   [.115,.14,.18],[.42,.25,.17],[.5,.72,1.07],[.8,.38,.25]]
 const CAT_CLIPS=['idle','walk','run','jump','sit','idle','idle','idle','idle','idle','idle']
 const PERSON_CLIPS=['stand','walk','run','stand','sit','stand','wave','cheer','talk','lookup','film']
-const VEHICLES=['','songthaew','car','truck','bus']
+const VEHICLES=['','songthaew','car','truck','bus','tuktuk']
 const HEAD=[.94,1.76,1.76]
 const V=new T.Vector3()
 const personClips=new Map()
@@ -78,7 +78,7 @@ function vehicleMesh(traffic,kind){
   const name=VEHICLES[kind]
   if(!name)return null
   if(name==='songthaew'&&traffic?.rideTruck?.children?.[0])return traffic.rideTruck.children[0].clone()
-  const source=traffic?.meshes?.[name]
+  const source=name==='tuktuk'?traffic?.tuktuk:traffic?.meshes?.[name]
   if(!source)return null
   return new T.Mesh(source.geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.58,metalness:.1}))
 }
@@ -289,7 +289,7 @@ export function crowd({scene,camera,kitten,people,traffic,shadow=null,layer=null
         record.root.position.set(player.x,player.y,player.z)
         record.root.rotation.y=player.yaw??0
         ride(record,kind)
-        if(record.vehicle)record.vehicle.position.set(0,-(ROOF_HEIGHT[VEHICLES[kind]]??0),kind===1?1.1:0)
+        if(record.vehicle)record.vehicle.position.set(0,-(ROOF_HEIGHT[VEHICLES[kind]]??0),SEAT_BACK[VEHICLES[kind]]??0)
         if(record.shadow)record.shadow.visible=!kind
         drone(record,player.drone)
         play(record,player,Math.max(0,dt||0),distance)

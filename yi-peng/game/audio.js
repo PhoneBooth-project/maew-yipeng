@@ -219,6 +219,51 @@ function motor(out, noise, name, rate) {
   }
 }
 
+// Two reeds a third apart behind a small trumpet.
+function horn(out, noise, name, rate) {
+  let a = 0, b = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate, bend = 1 - .05 * Math.exp(-t * 26);
+    a += TAU * 392 * bend / rate; b += TAU * 494 * bend / rate;
+    let y = 0;
+    for (let k = 1; k < 8; k++) y += (Math.sin(a * k) + .8 * Math.sin(b * k)) * [0, 1, .72, .6, .34, .2, .12, .06][k];
+    out[i] = Math.tanh(.55 * y) * Math.min(1, t * 90) * (t > .3 ? Math.exp(-(t - .3) * 26) : 1);
+  }
+}
+// Rubber that slips on a road: a cry that wavers, on a bed of hiss. It repeats without a seam.
+function squeal(out, noise, name, rate) {
+  const hiss = band(1250, 620, rate), long = out.length;
+  let phase = 0;
+  for (let i = 0; i < long; i++) {
+    const t = i / rate, turn = TAU * i / long;
+    phase += TAU * (905 + 34 * Math.sin(turn * 9) + 21 * Math.sin(turn * 23)) / rate;
+    out[i] = .34 * (Math.sin(phase) + .4 * Math.sin(phase * 2.01)) * (.72 + .28 * Math.sin(turn * 31)) + .8 * hiss(noise());
+  }
+  // The end runs into the beginning.
+  const seam = Math.round(rate * .06);
+  for (let i = 0; i < seam; i++) { const k = i / seam; out[i] = out[i] * k + out[long - seam + i] * (1 - k); }
+}
+function bump(out, noise, name, rate) {
+  const tin = band(1700, 900, rate), low = band(210, 170, rate);
+  let phase = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate, white = noise();
+    phase += TAU * (62 + 80 * Math.exp(-t * 34)) / rate;
+    out[i] = 1.1 * Math.sin(phase) * Math.exp(-t * 15) + 1.5 * low(white) * Math.exp(-t * 19) + .5 * tin(white) * Math.exp(-t * 24) +
+      .2 * Math.sin(TAU * 1130 * t) * Math.exp(-t * 17) + .13 * Math.sin(TAU * 2410 * t) * Math.exp(-t * 25);
+  }
+}
+// The flame under the paper.
+function flame(out, noise, name, rate) {
+  const low = band(170, 150, rate), high = band(720, 560, rate), long = out.length;
+  for (let i = 0; i < long; i++) {
+    const turn = TAU * i / long, white = noise();
+    out[i] = (1.3 * low(white) + .34 * high(white)) * (.8 + .12 * Math.sin(turn * 13) + .08 * Math.sin(turn * 29));
+  }
+  const seam = Math.round(rate * .08);
+  for (let i = 0; i < seam; i++) { const k = i / seam; out[i] = out[i] * k + out[long - seam + i] * (1 - k); }
+}
+
 // name, seconds, natural scale degree (null for unpitched), edge fade, model
 const models = [
   ["lute", 4.12, 0, .005, sueng],
@@ -241,6 +286,8 @@ const models = [
   ["meow", .66, null, .018, meow],
   ["flutter", 1.82, null, .008, flutter],
   ["engine", 4.6, -10, 1.05, motor],
+  ["horn", .52, null, .004, horn],
+  ["bump", .5, null, .002, bump],
   ...[["river", 4.78], ["wave", 9.8], ["wind", 6.9], ["market", 5.28], ["road", .24], ["stone", .11],
     ["wood", .13], ["sand", .17]].map(([name, t]) => [name, t, null, t > 1 ? t * .27 : .006, texture]),
 ];
@@ -261,6 +308,32 @@ function makeVoice(context, [name, seconds, degree, edge, model]) {
   }
   for (let i = 0; i < out.length; i++) out[i] /= peak;
   return { buffer, degree };
+}
+
+// What sounds for as long as it lasts: played in a circle, louder and softer.
+const circles = [["squeal", 1.1, squeal], ["flame", 1.6, flame]];
+function circle(context, [name, seconds, model]) {
+  const random = randomStream(5099 + name.charCodeAt(0) * 31), buffer = context.createBuffer(1, Math.round(seconds * RATE), RATE);
+  const out = buffer.getChannelData(0);
+  model(out, () => 2 * random() - 1, name, RATE);
+  const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
+  for (let i = 0; i < out.length; i++) out[i] /= peak;
+  return buffer;
+}
+
+// How an engine turns: how often its cylinders fire in a second, standing, and from gear to gear.
+export const ENGINES = {
+  car: { idle: 27, high: 108, gears: [7, 12.5, 18.5, 26], cut: 460, rough: .12 },
+  songthaew: { idle: 23, high: 86, gears: [6, 10.5, 15.5, 21], cut: 380, rough: .3 },
+  truck: { idle: 18, high: 62, gears: [4, 7.5, 11.5, 18], cut: 300, rough: .36 },
+  bus: { idle: 18, high: 60, gears: [4, 7.5, 11.5, 17], cut: 290, rough: .34 },
+  tuktuk: { idle: 21, high: 92, gears: [5.5, 10.5, 18], cut: 640, rough: .62 },
+};
+export function revs(kind, speed, gas) {
+  const { idle, high, gears } = ENGINES[kind], v = Math.abs(speed);
+  const g = Math.max(0, gears.findIndex(top => v <= top)), low = g ? gears[g - 1] : 0, top = gears[v > gears.at(-1) ? gears.length - 1 : g];
+  const part = Math.min(1, (v - low) / (top - low)), from = g ? idle + (high - idle) * .42 : idle;
+  return (from + (high - from) * part) * (1 + .08 * Math.max(0, gas));
 }
 
 async function makeBank(context) {
@@ -414,7 +487,7 @@ class Score {
       wave: outdoors && !flight ? clamp(state.sea ?? (place === "sea" ? 1 : 0)) : 0,
       wind: ["doisuthep", "chediluang", "thaphae", "title"].includes(section) ? 1 : 0,
       market: section === "street" ? 1 : 0,
-      engine: section === "ride" ? 1 : 0,
+      engine: section === "ride" && !state.wheel ? 1 : 0,
     }, now);
     // Skip missed attacks after a tab suspension. For a film, retain the
     // absolute release and last-gong times even if a frame arrives late.
@@ -707,6 +780,57 @@ class YiPengAudio {
 
   bell() {
     if (this.started && this.enabled) this.band.play("gong", -5, this.context.currentTime, .32);
+  }
+
+  // The car in the player's hands: {kind, speed, gas, slide, lamps, air}, or null when nobody drives. Once a picture.
+  drive(car) {
+    if (!this.started || !car && !this.motor) return;
+    const { context } = this, now = context.currentTime;
+    if (!this.motor) {
+      const out = context.createGain(), tone = context.createBiquadFilter(), body = context.createGain();
+      out.gain.value = 0; tone.type = "lowpass"; tone.Q.value = .8; body.gain.value = .6;
+      out.connect(this.band.seats[2]); tone.connect(body).connect(out);
+      const wave = context.createPeriodicWave(new Float32Array(9), Float32Array.of(0, 1, .74, .5, .42, .22, .2, .1, .08));
+      const voice = [1, .5].map(() => { const o = context.createOscillator(); o.setPeriodicWave(wave); o.connect(tone); o.start(); return o; });
+      const putt = context.createOscillator(), depth = context.createGain();
+      putt.type = "square"; depth.gain.value = 0; putt.connect(depth).connect(body.gain); putt.start();
+      const loops = {};
+      for (const sound of circles) {
+        const source = context.createBufferSource(), gain = context.createGain();
+        source.buffer = circle(context, sound); source.loop = true; gain.gain.value = 0;
+        source.connect(gain).connect(this.band.seats[2]); source.start(now);
+        loops[sound[0]] = gain.gain;
+      }
+      this.motor = { out: out.gain, tone: tone.frequency, voice, putt: putt.frequency, depth: depth.gain, loops, bumped: 0 };
+    }
+    const m = this.motor, to = (parameter, value, tau) => parameter.setTargetAtTime(value, now, tau);
+    if (!car) { to(m.out, 0, .12); to(m.loops.squeal, 0, .05); to(m.loops.flame, 0, .2); return; }
+    const { kind, speed, gas = 0, slide = 0, lamps = 0, air = false } = car, { cut, rough } = ENGINES[kind];
+    // In the air the engine rests, and the flames are heard.
+    const f = revs(kind, air ? 0 : speed, gas), work = Math.abs(gas);
+    to(m.voice[0].frequency, f, .07); to(m.voice[1].frequency, f * .502, .07); to(m.putt, f / 2, .07);
+    to(m.tone, cut + f * 5 + work * 420, .09); to(m.depth, rough * .55, .1);
+    to(m.out, (air ? .018 : .05 + .045 * work) * (kind === "tuktuk" ? .85 : 1), .12);
+    to(m.loops.squeal, Math.min(.075, Math.max(0, slide - 2.6) * .022), .05);
+    to(m.loops.flame, lamps * lamps * (air ? .085 : .05), .14);
+  }
+
+  honk(kind = "car") {
+    if (!this.started || !this.enabled) return;
+    const now = this.context.currentTime, pitch = { car: 1, songthaew: .88, truck: .6, bus: .66, tuktuk: 1.5 }[kind] ?? 1;
+    if (now - (this.honked ?? -9) < .32) return;
+    this.honked = now;
+    this.band.play("horn", null, now, .13, 2, pitch);
+    if (kind === "tuktuk") this.band.play("horn", null, now + .17, .13, 2, pitch * 1.06);
+  }
+
+  // hard: metres a second that the wall took.
+  bump(hard) {
+    if (!this.started || !this.enabled) return;
+    const now = this.context.currentTime;
+    if (now - (this.bumped ?? -9) < .16) return;
+    this.bumped = now;
+    this.band.play("bump", null, now, Math.min(.34, .05 + hard * .024), 2, 1.12 - Math.min(.3, hard * .02));
   }
 }
 

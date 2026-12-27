@@ -16,7 +16,7 @@ function button(parent,title,action){
 }
 // On a site without a game server nobody else can be met: there no button leads to them. pages.py sets the mark.
 const alone=globalThis.document?.documentElement?.dataset?.alone!==undefined,here=name=>!alone||name!=='friends'
-const toolsOrder=['map','who','drone','friends','album','photo','time','sound','help'].filter(here),ROLES=['cat','sai','sri','drone']
+const toolsOrder=['map','who','drone','tuktuk','friends','album','photo','time','sound','help'].filter(here),ROLES=['cat','sai','sri','drone','tuktuk']
 const paths={
   move:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   use:'M3 6h14l4 6v5H3zM3 12h18M16 6v6M9 17a2 2 0 1 1-4 0M19 17a2 2 0 1 1-4 0',
@@ -30,6 +30,10 @@ const paths={
   mute:'M3 9h4l5-4v14l-5-4H3zM16 9l6 6M16 15l6-6',
   drone:'M6 6l4 4M18 6l-4 4M6 18l4-4M18 18l-4-4M10 10h4v4h-4zM8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1M12 17v.1',
+  tuktuk:'M3 17.5V9.5h9l5.5 5h3.5v3M3 9.5q4.5-2.5 9 0M9 17.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 17.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M9 17.5h7M5.5 7V3.5M9.5 7V2',
+  wheel:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 1 1 5.2 0M2.4 10.4h7.4M14.2 10.4h7.4M12 14.6v7.2',
+  horn:'M3 10v4h4l8 4V6l-8 4zM18 9q2 3 0 6M20.5 6.5q4 5.5 0 11',
+  brake:'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M12 8.5v4.5M12 15.8v.1M2.6 8a10.5 10.5 0 0 0 0 8M21.4 8a10.5 10.5 0 0 1 0 8',
   jump:'M4 13l8-8 8 8M12 6v14',down:'M4 11l8 8 8-8M12 18V4',
   run:'M3 6l6 6-6 6M12 6l6 6-6 6',
   dash:'M13 2L5 13h6l-1 9 9-12h-6z',
@@ -130,10 +134,10 @@ export function panels(words,places,city,kitten,actions,book){
   function help(){
     if(!open('help',labels.help))return
     const grid=element('div',panel,'',touchscreen?'keys gestures':'keys')
-    const names=touchscreen?['move','run','look','focus','zoom','tap','jump','dash','call','view','who','use',...toolsOrder.filter(name=>name!=='who')]:Object.keys(labels).filter(here)
+    const names=touchscreen?['move','run','look','focus','zoom','tap','jump','dash','call','view','who','use','drive',...toolsOrder.filter(name=>name!=='who')]:Object.keys(labels).filter(here)
     for(const name of names){
       const row=element('span',grid)
-      if(touchscreen)icon(row,{view:'high',focus:'behind'}[name]??name,labels[name])
+      if(touchscreen)icon(row,{view:'high',focus:'behind',drive:'wheel'}[name]??name,labels[name])
       row.append(labels[name])
     }
     if(!touchscreen){
@@ -169,7 +173,7 @@ export function panels(words,places,city,kitten,actions,book){
     }
   }
   // On a phone the small map opens the big one, and a row of faces says who is played, the drone among them.
-  for(const name of touchscreen?toolsOrder.filter(name=>!['map','who','drone'].includes(name)):toolsOrder){
+  for(const name of touchscreen?toolsOrder.filter(name=>!['map','who','drone','tuktuk'].includes(name)):toolsOrder){
     const b=button(tools,'',()=>actions.key(name))
     icon(b,name,labels[name])
     // While the game has the mouse, the pictures show their keys.
@@ -206,7 +210,7 @@ export function panels(words,places,city,kitten,actions,book){
   const faces={}
   for(const name of ROLES){
     const b=faces[name]=button($('who'),'',()=>actions.key(name))
-    if(name==='drone')icon(b,'drone',labels.drone)
+    if(name==='drone'||name==='tuktuk')icon(b,name,labels[name])
     else{
       b.style.backgroundImage='url(./game/faces/'+name+'.webp)'
       b.title=words.names[['sai','sri','cat'].indexOf(name)];b.setAttribute('aria-label',b.title)
@@ -258,11 +262,24 @@ export function panels(words,places,city,kitten,actions,book){
     icon($('stick').firstElementChild,on?'drone':'paw',labels.move)
     $('stick-hint').textContent=on?words.touch.fly_hint:words.touch.walk_hint
   }
+  // With a wheel in hand the left pad drives, the jump button is the hand brake and the one that calls is the horn. The lanterns
+  // of the tuk-tuk go up and down like the drone.
+  function wheel(kind){
+    if(!changed('wheel',kind))return
+    const {classList}=document.body,floats=kind==='tuktuk'
+    classList.toggle('driving',Boolean(kind));classList.toggle('floating',floats)
+    if(!touchscreen)return
+    icon($('stick').firstElementChild,kind?'wheel':'paw',labels.move)
+    $('stick-hint').textContent=kind?words.touch.drive_hint:words.touch.walk_hint
+    icon($('jump'),kind&&!floats?'brake':'jump',labels.jump,kind?floats?words.caps.up:words.caps.brake:words.caps.jump)
+    if(!kind)element('small',$('jump'),words.caps.up,'up')
+    icon($('call'),kind?'horn':'call',labels.call,kind?words.caps.horn:words.caps.call)
+  }
   function tick(now){
     if(!panel.open||panel.dataset.page!=='map'||!redraw||now-drawnAt<100)return
     drawnAt=now;redraw()
   }
   $('mini').onclick=()=>actions.key('map')
   $('mini').setAttribute('aria-label',labels.map)
-  return {map,help,friends,close,ride,photo,prompt,crew,setAudio,touch,hints,cards,fly,tick,album:cards.album,get open(){return panel.open}}
+  return {map,help,friends,close,ride,photo,prompt,crew,setAudio,touch,hints,cards,fly,wheel,tick,album:cards.album,get open(){return panel.open}}
 }
