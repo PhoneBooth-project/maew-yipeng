@@ -17,8 +17,8 @@ def paint():
     kit.paint(.08)
 
 
-def yard():
-    P.clear(); rng = random.Random(4); g = P.place
+def yard(far=False):
+    P.clear(); rng = random.Random(4); g = (lambda n, *a: P.place(n+'_FAR', *a)) if far else P.place
     flat('earth', -400, 400, -400, 400, -.02, '#8d7a5e', 'soil'); flat('street', -400, 400, -62, -49.5, .0, '#5b5653'); flat('kerb', -400, 400, -49.5, -45.2, .10, '#a59a8a'); kit.obj('kerbface', [(-400, -49.5, 0), (400, -49.5, 0), (400, -49.5, .1), (-400, -49.5, .1)], [(0, 1, 2, 3)], bpy.data.materials['M_card_kerb'], 'Beauty'); flat('court', -40, 46, -45.2, 36, .02, '#b09c84'); flat('walk', -2.4, 2.4, -45.2, -26, .03, '#9a5a42')
     g('GATE_KHONG', 0, -44); [g('WALL', e*(5.35+4*i), -44) for i in range(9) for e in (-1, 1)]; [g('WALL', -39.4, -42+4*i, 90) for i in range(1, 19)]; [g('WALL', 39.4, -42+4*i, 90) for i in range(1, 19)]
     g('VIHARN_L', 0, -12); g('CHEDI_BELL', 0, 14); g('UBOSOT', 19, -17); g('CHEDI_GOLD', 19, 3); g('HO_TRAI', -18, -22); g('TEAK_HALL', -21, 2); g('BELL_TOWER', -15, -36); g('SALA', 27, -34, 0);
@@ -36,6 +36,11 @@ def every(J, kind, mood, say):
         if kind == 'far': P.near_far(n, J, mood, tag='-'+mood, size=(720, 380), samples=32)
         else: P.one(kind, n, J, mood, '-'+mood)
     say('all models', kind, mood)
+
+
+def air(J, say):
+    """the yard from the air, once out of near and once out of far models: roof colours and gilded points have to agree"""
+    for far in (False, True): yard(far); P.shot('air-'+('far' if far else 'near'), (150, -230, 95), (0, -6, 4), 80, 'day', (960, 540), 48); say('air', 'far' if far else 'near')
 
 
 def take(J, say):

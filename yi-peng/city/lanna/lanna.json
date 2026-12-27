@@ -1,6 +1,6 @@
 {
  "about": "Lanna temple family for the old town. Metres; origin in the middle of the footprint on the ground. Axes here are Blender axes: front to -Y, Z up; in the GLB Y is up and the front looks to +Z. walls = width and length of the walls without eaves and stairs; door = its middle (x, y) on the wall; box = lowest and highest corner with eaves, tails and stairs. Each model is one node without scale; its meshes carry the materials BODY (vertex colours, matt) and GOLD (metal, needs a sky to reflect). Both are double-sided on purpose.",
- "bytes": 3086228, "triangles": 71493,
+ "bytes": 3087188, "triangles": 71493,
  "models": {
   "VIHARN_L": {"width": 14.5, "length": 27.94, "height": 14.42, "box": [[-7.25, -14.15, 0.0], [7.25, 13.78, 14.42]], "triangles": 8979, "materials": ["BODY", "GOLD"], "walls": [10.0, 21.2], "door": [0, -8.3], "door_size": [1.6, 2.9], "eaves": 4.1, "storeys": 1},
   "VIHARN_L_FAR": {"width": 14.66, "length": 27.51, "height": 14.52, "box": [[-7.33, -13.85, 0.0], [7.33, 13.66, 14.52]], "triangles": 316, "materials": ["BODY", "GOLD"]},

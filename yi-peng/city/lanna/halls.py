@@ -153,8 +153,8 @@ def viharn_l(far=False):
     s = Shape('VIHARN_L', 11); f, m = r.steps[0], r.steps[2]; H = 1.2; plan = [(-4.6, -12.0), (4.6, -12.0), (4.6, -4.5), (5, -4.5), (5, 8.9), (4.6, 8.9), (4.6, 12.9), (-4.6, 12.9), (-4.6, 8.9), (-5, 8.9), (-5, -4.5), (-4.6, -4.5)]
     s.info = dict(walls=[10.0, 21.2], door=[0, -8.3], door_size=[1.6, 2.9], eaves=4.1, storeys=1)
     if far:
-        cover_far(s, r, 'tile_brown', horn=2.1, first='cream', shut=(0,)); hall_far(s, r, plan, H, -8.3, 5.3, 'white', 'gold', cols=[(2.0, 7.1), (4.35, 4.6)], cy=-11.6, win=(1.0, 2.0, 1.75, [(-4.5, 8.9, 5.0, 4)]), stair=(3.2, 1.55)); return s
-    cover(s, r, (12, 7, 6), 'tile_brown', dict(fins=23, two=True, paint='cream', trim='gold', horn=2.15, seg=(6, 4, 4)), dict(fins=18, horn=2.0, seg=(4, 3, 3), paint='gold_pale', crest=False, sides=3, under=False), dict(fins=0, horn=1.7, seg=(3, 2, 2), crest=False, sides=3, under=False),
+        cover_far(s, r, 'tile_burnt', horn=2.1, first='cream', shut=(0,)); hall_far(s, r, plan, H, -8.3, 5.3, 'white', 'gold', cols=[(2.0, 7.1), (4.35, 4.6)], cy=-11.6, win=(1.0, 2.0, 1.75, [(-4.5, 8.9, 5.0, 4)]), stair=(3.2, 1.55)); return s
+    cover(s, r, (12, 7, 6), 'tile_burnt', dict(fins=23, two=True, paint='cream', trim='gold', horn=2.15, seg=(6, 4, 4)), dict(fins=18, horn=2.0, seg=(4, 3, 3), paint='gold_pale', crest=False, sides=3, under=False), dict(fins=0, horn=1.7, seg=(3, 2, 2), crest=False, sides=3, under=False),
           wall_x=[4.5, 4.55, 5.0, 4.6], crown=1.0, spikes=3, patch=2.1, gap=1.8, core=(-8.2, 12.8))
     soffit(s, r, f, f.y0, -11.6, bars=(.5, 1)); ceiling(s, r, f, -11.6, -8.3)
     s.rise(plan, [(.42, 0), (.42, .17), (.12, .40), (.12, .50), (.19, .55), (.19, .65), (.12, .70), (.12, .80), (.34, 1.02), (.34, H)], 'white', floor='step')
@@ -256,11 +256,11 @@ def ubosot(far=False):
     s = Shape('UBOSOT', 13); f, m = r.steps[0], r.steps[1]; H = .9; plan = [(-2.3, -5.3), (2.3, -5.3), (2.3, -1.7), (2.6, -1.7), (2.6, 4.7), (2.3, 4.7), (2.3, 6.1), (-2.3, 6.1), (-2.3, 4.7), (-2.6, 4.7), (-2.6, -1.7), (-2.3, -1.7)]
     s.info = dict(walls=[5.2, 11.4], door=[0, -5.3], door_size=[1.3, 2.5], eaves=3.6, storeys=1)
     if far:
-        cover_far(s, r, 'tile_red', 'gold', horn=1.6, tail=.8, split=(2, 1), first='gold_pale'); hall_far(s, r, plan, H, -5.3, 4.4, 'white', 'gold', win=(.7, 1.6, 1.5, [(-1.7, 4.7, 2.6, 3)]), stair=(1.7, 1.1), gable='gold'); s.quad((-.9, -5.42, H), (.9, -5.42, H), (.9, -5.42, 4.6), (-.9, -5.42, 4.6), 'gilt')
+        cover_far(s, r, 'tile_flame', 'gold', horn=1.6, tail=.8, split=(2, 1), first='gold_pale'); hall_far(s, r, plan, H, -5.3, 4.4, 'white', 'gold', win=(.7, 1.6, 1.5, [(-1.7, 4.7, 2.6, 3)]), stair=(1.7, 1.1), gable='gold'); s.quad((-.9, -5.42, H), (.9, -5.42, H), (.9, -5.42, 4.6), (-.9, -5.42, 4.6), 'gilt')
         for x, y in ((3.5, -6.1), (3.5, 6.2)):
             for _ in s.both(): s.quad((x-.27, y, 0), (x+.27, y, 0), (x+.2, y, 1.1), (x-.2, y, 1.1), 'white')
         return s
-    cover(s, r, (10, 6), 'tile_red', dict(fins=18, two=True, paint='gold_pale', trim='gold', horn=1.65, seg=(5, 4), tail=.85, comb=.11), dict(fins=11, horn=1.5, seg=(4, 3), paint='gold', crest=False, sides=3, tail=.8, comb=.11, under=False), dict(fins=0, horn=1.3, seg=(3, 2), paint='gold', crest=False, sides=3, tail=.75, under=False),
+    cover(s, r, (10, 6), 'tile_flame', dict(fins=18, two=True, paint='gold_pale', trim='gold', horn=1.65, seg=(5, 4), tail=.85, comb=.11), dict(fins=11, horn=1.5, seg=(4, 3), paint='gold', crest=False, sides=3, tail=.8, comb=.11, under=False), dict(fins=0, horn=1.3, seg=(3, 2), paint='gold', crest=False, sides=3, tail=.75, under=False),
           wall_x=[2.3, 2.6, 2.3], crown=.7, spikes=4, patch=1.9, gap=1.3, core=(-5.2, 6.0))
     soffit(s, r, f, f.y0, -5.3, bars=(.05, .5, .95))
     s.rise(plan, [(.40, 0), (.40, .14), (.14, .32), (.14, .40), (.20, .45), (.20, .53), (.14, .58), (.30, .76), (.32, H)], 'white', floor='white')

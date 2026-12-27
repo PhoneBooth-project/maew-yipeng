@@ -112,6 +112,7 @@ def take(path, shots, say, arg):
             n, p, c, l = name.split(':'); clear(); ground(); place(n); shot(f'near-{n}{tag}'.lower(), tuple(map(float, p.split(','))), tuple(map(float, c.split(','))), float(l), mood)
         elif kind == 'flip': flipped(); one('side', name, J, mood, '-flip')
         elif kind == 'cards': import cards; cards.take(J, say)
+        elif kind == 'air': import cards; cards.air(J, say)
         elif kind == 'all': import cards; cards.every(J, name, mood, say)              # all:cat@dusk
         else: one(kind, name, J, mood, tag)
         say('picture', q, mood)

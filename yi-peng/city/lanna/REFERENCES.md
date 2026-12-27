@@ -35,7 +35,7 @@ part of any picture is in a model. Every number below that comes from a photogra
 | GATE_KHONG | [Lok Moli](https://commons.wikimedia.org/wiki/File:Temple_Wat_Lok_Moli_8.jpg), [Mahawan](https://commons.wikimedia.org/wiki/File:Ubosot_of_Wat_Mahawan.jpg), [Buppharam](https://commons.wikimedia.org/wiki/File:Viharns_of_Wat_Buppharam_in_Chiang_Mai.jpg) | flame arch with nagas at its ends, storeys that shrink, small spires |
 | WALL | [Mahawan](https://commons.wikimedia.org/wiki/File:Wat_Mahawan.jpg) | white panels, posts with a point, sloping coping |
 
-Tiles: brown red to burnt orange as the orange patches of the Sentinel picture of the old town, green borders as at Chiang Man and Pan Ping, grey brown at the teak hall as at Phan Tao.
+Tiles: burnt orange at VIHARN_L, UBOSOT and KUTI_L (hue of the orange patches of the Sentinel picture of the old town), brown red at the others, green borders as at Chiang Man and Pan Ping, grey brown at the teak hall as at Phan Tao.
 
 ## Simplified or left out
 

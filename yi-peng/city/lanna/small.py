@@ -13,10 +13,10 @@ def ho_trai(far=False):
     s = Shape('HO_TRAI', 21); f, m = r.steps[0], r.steps[1]; Z = 4.25; plan = rect(4.5, 7.4, .1); y0, y1 = -3.6, 3.8
     s.info = dict(walls=[4.5, 7.4], door=[0, -3.6], door_size=[1.0, 2.1], eaves=5.55, storeys=2)
     if far:
-        cover_far(s, r, 'tile_brown', 'red', horn=1.45, tail=.7, split=(2, 1)); s.rise(plan, [(.45, 0), (.40, .5), (.02, .75), (.02, 3.4), (.35, 3.9), (.35, Z)], 'white', floor='red_dark'); u = rect(4.1, 5.6, 1.0); s.rise(u, [(0, Z), (0, 6.6)], 'mix', tone=.9)
+        cover_far(s, r, 'tile_deep', 'red', horn=1.45, tail=.7, split=(2, 1)); s.rise(plan, [(.45, 0), (.40, .5), (.02, .75), (.02, 3.4), (.35, 3.9), (.35, Z)], 'white', floor='red_dark'); u = rect(4.1, 5.6, 1.0); s.rise(u, [(0, Z), (0, 6.6)], 'mix', tone=.9)
         for _ in s.both(): s.quad((1.7, -3.4, Z), (2.05, -3.4, Z), (2.05, -3.4, 6.6), (1.7, -3.4, 6.6), 'gold'); [s.quad((2.32, q-.42, 1.45), (2.32, q+.42, 1.45), (2.32, q+.42, 3.05), (2.32, q-.42, 3.05), 'mix') for q in (-1.85, .1, 2.05)]
         T = r.edge(2.1, -2.1, f, 4, -.15, 6.35+.005); s.add([(-2.1, -3.45, 6.35), (2.1, -3.45, 6.35)]+[(x, -3.45, z) for x, z in T], [tuple(range(2+len(T)))], 'gilt', .85); s.quad((-.62, -3.75, .55), (.62, -3.75, .55), (.62, -3.75, 3.4), (-.62, -3.75, 3.4), 'mix'); return s
-    cover(s, r, (8, 5), 'tile_brown', dict(fins=12, comb=.10, two=True, paint='red', trim='red', fin='red_bright', horn=1.5, seg=(5, 4), tail=.72, tail_paint='red'), dict(fins=7, comb=.10, fin='red_bright', horn=1.4, seg=(3, 2), paint='red', trim='red', crest=False, sides=3, tail=.68, under=False), dict(fins=0, horn=1.2, seg=(3, 2), paint='red', trim='red', crest=False, sides=3, tail=.62, under=False),
+    cover(s, r, (8, 5), 'tile_deep', dict(fins=12, comb=.10, two=True, paint='red', trim='red', fin='red_bright', horn=1.5, seg=(5, 4), tail=.72, tail_paint='red'), dict(fins=7, comb=.10, fin='red_bright', horn=1.4, seg=(3, 2), paint='red', trim='red', crest=False, sides=3, tail=.68, under=False), dict(fins=0, horn=1.2, seg=(3, 2), paint='red', trim='red', crest=False, sides=3, tail=.62, under=False),
           wall_x=[2.0, 2.05, 2.0], patch=2.2, crown=.6, spikes=1, gap=1.7, core=(-1.9, 3.9))
     soffit(s, r, f, f.y0, -3.45, bars=(.5, .95)); ceiling(s, r, f, -3.45, -1.95, n=1)
     # lower floor: white stucco with heavy mouldings, blind panels of foliage, small windows
@@ -78,7 +78,7 @@ def kuti_l(far=False):
     r = Roof([(0, 7.35, 2.9, 5.95, .02), (2.65, 5.72, 5.75, 4.55, .02)], [Step(-8.6, 8.6, 1, 1)], 4.55, .14); g = Roof([(0, 6.35, 2.45, 4.75, .035)], [Step(-9.0, -4, 1, 1)], 4.75, .12)
     s = Shape('KUTI_L', 23); s.info = dict(walls=[9.4, 15.0], door=[0, -7.5], door_size=[1.8, 2.2], eaves=4.4, storeys=2); W, Y0, Y1, F = 4.7, -7.5, 7.5, 2.85
     if far:
-        cover_far(s, r, 'tile_brown', 'white', horn=0, tail=0, split=(1, 1), down=.2); cover_far(s, g, 'tile_brown', 'gold', horn=.8, tail=.45, split=(1,), rear=False, down=.2); s.rise(rect(2*W, 15), [(.1, 0), (0, .3), (0, F)], 'white'); s.rise(rect(2*W-.3, 14.6), [(0, F), (0, 5.2)], 'teak_light')
+        cover_far(s, r, 'tile_burnt', 'white', horn=0, tail=0, split=(1, 1), down=.2); cover_far(s, g, 'tile_burnt', 'gold', horn=.8, tail=.45, split=(1,), rear=False, down=.2); s.rise(rect(2*W, 15), [(.1, 0), (0, .3), (0, F)], 'white'); s.rise(rect(2*W-.3, 14.6), [(0, F), (0, 5.2)], 'teak_light')
         for _ in s.both():
             for i in range(5): c = Y0+(i+.5)*3; s.quad((W+.03, c-.6, .9), (W+.03, c+.6, .9), (W+.03, c+.6, 2.1), (W+.03, c-.6, 2.1), 'teak_dark'); s.quad((W-.10, c-.6, 3.6), (W-.10, c+.6, 3.6), (W-.10, c+.6, 4.8), (W-.10, c-.6, 4.8), 'teak_dark')
             s.quad((2.1, -8.6, 0), (2.4, -8.6, 0), (2.4, -8.6, 4.7), (2.1, -8.6, 4.7), 'white')
@@ -86,8 +86,8 @@ def kuti_l(far=False):
         for t, q in ((0, Y0), (180, Y1)):
             with s.put(at=(0, q if t else q, 0), turn=t): T = r.edge(W, -W, r.steps[0], 4, -.1, 5.0+.005); s.add([(-W, 0, 5.0), (W, 0, 5.0)]+[(x, 0, z) for x, z in T], [tuple(range(2+len(T)))], 'teak')
         return s
-    cover(s, r, (5, 5), 'tile_brown', dict(fins=0, horn=0, tail=.35, seg=(2, 2), paint='white', trim='white', crest=False, sides=3, down=.2, under=False), patch=4.4, gap=0, wall_x=[W-.1], fascia='teak_dark', soffit='teak', core=(-7.3, 7.3))
-    cover(s, g, (6,), 'tile_brown', dict(fins=6, horn=.85, tail=.5, seg=(4,), paint='gold', trim='gold_deep', crest=False, down=.2), dict(fins=0, horn=0, tail=.01, seg=(1,), sides=3, crest=False), patch=2.6, gap=0, wall_x=[None], fascia='red_dark')
+    cover(s, r, (5, 5), 'tile_burnt', dict(fins=0, horn=0, tail=.35, seg=(2, 2), paint='white', trim='white', crest=False, sides=3, down=.2, under=False), patch=4.4, gap=0, wall_x=[W-.1], fascia='teak_dark', soffit='teak', core=(-7.3, 7.3))
+    cover(s, g, (6,), 'tile_burnt', dict(fins=6, horn=.85, tail=.5, seg=(4,), paint='gold', trim='gold_deep', crest=False, down=.2), dict(fins=0, horn=0, tail=.01, seg=(1,), sides=3, crest=False), patch=2.6, gap=0, wall_x=[None], fascia='red_dark')
     ceiling(s, r, r.steps[0], -8.55, -7.3, 'teak'); ceiling(s, r, r.steps[0], 7.3, 8.55, 'teak'); ceiling(s, g, g.steps[0], -8.95, -7.4, 'red_dark')
     s.rise(rect(2*W, 15), [(.12, 0), (.12, .22), (0, .28)], 'stone')
     for _ in s.both():
@@ -98,7 +98,7 @@ def kuti_l(far=False):
                 c = (i+.5)*3
                 for z, y in ((.95, 0), (3.55, .15)):
                     pane(s, c-.6, c+.6, z, z+1.2, y)
-                    if y == 0: s.add([(c-1.25, 0, z+1.46), (c-1.25, -.42, z+1.30), (c+1.25, -.42, z+1.30), (c+1.25, 0, z+1.46), (c-1.25, -.42, z+1.24), (c+1.25, -.42, z+1.24)], [(0, 1, 2, 3), (1, 4, 5, 2)], 'tile_brown')      # small tiled canopy
+                    if y == 0: s.add([(c-1.25, 0, z+1.46), (c-1.25, -.42, z+1.30), (c+1.25, -.42, z+1.30), (c+1.25, 0, z+1.46), (c-1.25, -.42, z+1.24), (c+1.25, -.42, z+1.24)], [(0, 1, 2, 3), (1, 4, 5, 2)], 'tile_burnt')      # small tiled canopy
                     for e in (-1, 1): s.quad((c+e*.93-.27, y-.09, z-.02), (c+e*.93+.27, y-.09, z-.02), (c+e*.93+.27, y-.09, z+1.22), (c+e*.93-.27, y-.09, z+1.22), 'teak')
                     None
     for t, y in ((0, Y0), (180, Y1)):
