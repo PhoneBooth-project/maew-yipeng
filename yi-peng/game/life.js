@@ -226,7 +226,7 @@ export function life(scene, places, floor = null) {
       if (!person.root.visible) continue;
       const dx = kitten.x - person.root.position.x, dz = kitten.z - person.root.position.z;
       const kittenDistance = Math.hypot(dx, dz);
-      const attention = MathUtils.smoothstep(kittenDistance, 7, 2.2);
+      const attention = 1 - MathUtils.smoothstep(kittenDistance, 2.2, 7);
       const lookYaw = Math.atan2(dx, dz);
       person.root.rotation.y = person.baseYaw + wrapAngle(lookYaw - person.baseYaw) * attention * 0.7;
       person.root.position.y = person.baseY + Math.sin(seconds * 1.5 + person.phase) * (person.kind === "child" ? 0.012 : 0.005);
