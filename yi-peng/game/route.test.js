@@ -1,7 +1,7 @@
 import {describe,expect,test} from 'bun:test'
 import {along,bend,cruise,feet,laneOf,line,network,packPath,progress,readPaths,speeds,spread,tidy,trace,turnList,wheels} from './route.js'
 import {buildWorld} from '../city/src/world.js'
-import {MOUNTAIN_ROAD,SOUTHERN_ROAD} from './traffic.js'
+import {SOUTHERN_ROAD} from './traffic.js'
 import streets from './shut-streets.json'
 import city from '../city/city.json'
 
@@ -66,17 +66,18 @@ describe('the line of a route',()=>{
 })
 
 describe('the real city',()=>{
-  const graph=buildWorld(city,random,streets),extra=[MOUNTAIN_ROAD,SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false}))
+  const graph=buildWorld(city,random,streets),extra=[SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false}))
   const cars=wheels(graph,extra),walk=feet([...city.roads,...extra],[])
   const from=(net,x,z,reach=45)=>net.near(x,z,reach).map(s=>({edge:s.edge,at:s.at,cost:s.off}))
   test('a car gets from the gate to every corner, up the mountain, to the sea and back',()=>{
-    const gate=from(cars,848,170),goals={singh:[-377,-20],north:[73,-745],south:[325,735],mountain:MOUNTAIN_ROAD.at(-2),sea:SOUTHERN_ROAD.at(-1),bridge:[1815,480]}
+    const gate=from(cars,848,170),goals={singh:[-377,-20],north:[73,-745],south:[325,735],temple:[-6945,-1778],palace:[-9324,-1827],village:[-10796,-3139],sea:SOUTHERN_ROAD.at(-1),bridge:[1815,480]}
     for(const [name,[x,z]] of Object.entries(goals)){
-      const there=cars.find(gate,from(cars,x,z)),back=cars.find(from(cars,x,z),gate);expect(there,name).not.toBeNull();expect(back,name).not.toBeNull()
-      expect(there.metres,name).toBeLessThan(2.2*Math.hypot(x-848,z-170)+1200)
+      const reach=x<-6000?90:45,there=cars.find(gate,from(cars,x,z,reach)),back=cars.find(from(cars,x,z,reach),gate);expect(there,name).not.toBeNull();expect(back,name).not.toBeNull()
+      // The road up the mountain winds.
+      expect(there.metres,name).toBeLessThan((x<-6000?2.9:2.2)*Math.hypot(x-848,z-170)+1200)
       for(const r of [there,back])for(let i=1;i<r.edges.length;i++)expect(cars.A[r.edges[i]]).toBe(cars.B[r.edges[i-1]])
     }
-    expect(cars.find(gate,from(cars,...MOUNTAIN_ROAD.at(-2))).metres).toBeGreaterThan(9000)
+    expect(cars.find(gate,from(cars,-6945,-1778)).metres).toBeGreaterThan(15000)
   })
   test('a way is found in a few thousandths of a second, on foot against the one-way streets as well',()=>{
     const gate=from(walk,775,60),singh=from(walk,-377,-20);let r

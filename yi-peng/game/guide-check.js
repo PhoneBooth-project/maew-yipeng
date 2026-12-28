@@ -6,7 +6,7 @@ import {PerspectiveCamera,Scene,Vector3} from 'three'
 import {bareCity,bareTraffic,read} from './bare-city.js'
 import {skyline} from './drone.js'
 import {feet,readPaths,wheels} from './route.js'
-import {MOUNTAIN_ROAD,SOUTHERN_ROAD} from './traffic.js'
+import {SOUTHERN_ROAD} from './traffic.js'
 import {KittenController} from './kitten.js'
 import {guide} from './guide.js'
 
@@ -14,7 +14,7 @@ import {guide} from './guide.js'
 export async function rehearsal({cars=1500,seed=7}={}){
   const bare=bareCity(),{collision,geo,places}=bare,traffic=cars?await bareTraffic(bare,cars):null,{city}=bare
   let s=seed;const random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}
-  const inside=geo.insideCut,extra=[MOUNTAIN_ROAD,SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,n:'',keep:true}))
+  const inside=geo.insideCut,extra=[SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,n:'',keep:true}))
   let walkNet,carNet
   const nets={feet:()=>walkNet??=feet([...city.roads,...extra],readPaths(read('city/paths.json')),inside),wheels:()=>carNet??=wheels(traffic.graph,extra)}
   const kitten=new KittenController({modelUrl:null,position:new Vector3(800.8,0,61.1)}),camera=new PerspectiveCamera(54,1.6,.05,3e4)

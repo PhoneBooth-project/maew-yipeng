@@ -63,7 +63,8 @@ export function mapInk(city,houses,geo,coast,extra=null){
   const water=city.water.map(box),land=box(coast.land)
   const grounds=[],order=['reserve','wood','grass','golf','zoo','park','campus','cemetery','school','hospital','church','market','temple','sport','square']
   for(const kind of order){
-    for(const row of extra?.areas?.[kind]??[])grounds.push({...box(points(row)),kind})
+    // Woods and reserves on the mountain were cut off at the edge of an older map; the relief is green enough without them.
+    for(const row of extra?.areas?.[kind]??[]){const b=box(points(row));if(!/^(reserve|wood)$/.test(kind)||b.x0>-8600)grounds.push({...b,kind})}
     if(kind==='park')for(const p of city.parks??[])grounds.push({...box(p),kind})
   }
   const walls=(extra?.areas?.wall??[]).map(r=>box(points(r)))

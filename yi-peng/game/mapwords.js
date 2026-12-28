@@ -122,7 +122,7 @@ export const KINDS={
 }
 // From which scale on a kind shows its sign, by the ground it covers: the bigger the sooner. The last number: nothing earlier.
 const SOONEST={temple:[.34,.62,1.1],church:[1,1.2,1.6],mosque:[.7,.9,1.2],shrine:[.7,.9,1.3],school:[.42,.8,1.5],university:[.085,.12,.3],hospital:[.13,.34,.9],market:[.3,.45,.8],park:[.16,.4,.9],museum:[.4,.55,.9],
-  station:[.09,.12,.2],airport:[.05,.05,.05],gate:[.17,.2,.3],corner:[.42,.5,.6],monument:[.24,.34,.7],bridge:[.3,.36,.6],civic:[.4,.5,.9],ruin:[.7,.8,1.3],water:[.2,.3,.5]}
+  mountain:[.05,.2,.34],station:[.09,.12,.2],airport:[.05,.05,.05],gate:[.17,.2,.3],corner:[.42,.5,.6],monument:[.24,.34,.7],bridge:[.3,.36,.6],civic:[.4,.5,.9],ruin:[.7,.8,1.3],water:[.2,.3,.5]}
 export function soonest(kind,ground){
   const [a,b,d]=SOONEST[kind]??[.5,.7,1]
   return ground>=20000?a:ground>=4000?a+(b-a)*(20000-ground)/16000:ground>0?b+(d-b)*(4000-ground)/4000:d

@@ -21,6 +21,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import {indexStreets,roadWidth as widthFor} from "./geography.js";
 import {outside} from "./oldtown.js";
+import {HILLS,hilly} from "./beds.js";
 import {UNSEEN,inSquares,sight} from "./sight.js";
 const cutAt = (x, z, cuts, insideCut) => Boolean(insideCut?.(x, z)) || cuts.some((c) => x >= c[0] && x <= c[2] && z >= c[1] && z <= c[3]);
 
@@ -36,6 +37,7 @@ export function mitres(points, half) {
 // The pieces of a street that are drawn here: none in a modelled place, and only up to the border of the old town.
 const pieces = (a, b, town) => town ? outside(a, b, town) : [[0, 1]];
 
+// The roads of the mountain are drawn by hillroads.js.
 function makeRibbonGeometry(city, { cuts, insideCut, groundAt, isWater, town = null, shoulder = false }) {
   const position = [], color = [], index = [];
   let bridgeSegments = 0;
@@ -45,6 +47,7 @@ function makeRibbonGeometry(city, { cuts, insideCut, groundAt, isWater, town = n
     if (shoulder && !major) continue;
     const sides = mitres(road.p, width * 0.5);
     for (let i = 0; i < road.p.length - 1; i++) for (const [t0, t1] of pieces(road.p[i], road.p[i + 1], town)) {
+      if (hilly(road.p[i], road.p[i + 1])) continue;
       const from = road.p[i], to = road.p[i + 1], mix = (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t], a = mix(t0), b = mix(t1), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
       if (cutAt(mx, mz, cuts, insideCut)) continue;
       const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
@@ -81,7 +84,7 @@ function makeLaneGeometry(city, { cuts, insideCut, groundAt, lite, town = null }
     if (lanes < 2 || !/^(motorway|trunk|primary|secondary|tertiary|residential)/.test(road.k)) continue;
     for (let i = 0; i < road.p.length - 1; i++) {
       const a = road.p[i], b = road.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
-      if (length < dashLength) continue;
+      if (length < dashLength || hilly(a, b)) continue;
       const ux = dx / length, uz = dz / length, nx = -uz * halfWidth, nz = ux * halfWidth, count = Math.floor(length / dashStep);
       for (let k = 0; k < count; k++) {
         const center = (k + 0.5) * dashStep;
@@ -368,7 +371,8 @@ function makeLamps(city, group, options) {
     const offset=(widthFor(road)/2+.6)*(i%2?-1:1);
     const x=cx+Math.cos(yaw)*offset,z=cz-Math.sin(yaw)*offset;
     const y=groundAt(x,z);
-    if(cutAt(x,z,cuts,insideCut) || isWater?.(x,z) || options.onRoad?.(x,z,.1))return;
+    // Through the forest runs no row of lamps.
+    if(cutAt(x,z,cuts,insideCut) || isWater?.(x,z) || options.onRoad?.(x,z,.1) || x<HILLS && !/^residential/.test(road.k))return;
     spots.push(x,y,z);
   });
   const meshes=[pole,pool,bulb,spark],lift=[1.55,.055,3.08,3.08],seen=sight();
@@ -377,8 +381,9 @@ function makeLamps(city, group, options) {
   // Posts, pools of light and bulbs only as far as they are more than a fraction of a pixel. From higher up one sees farther.
   function update(camera){
     if(!camera||!seen.moved(camera))return;
-    const y=Math.max(0,camera.position.y-3),high=camera.position.y>120;
-    const posts=high?0:260+3*y,pools=high||lite?0:360+9*y,bulbs=170,sparks=high?Infinity:900+14*y;
+    // Posts and pools of light count from the ground under the eye; the lights of the town are seen from everywhere above it.
+    const up=camera.position.y-groundAt(camera.position.x,camera.position.z),y=Math.max(0,up-3),high=up>120;
+    const posts=high?0:260+3*y,pools=high||lite?0:360+9*y,bulbs=170,sparks=camera.position.y>120?Infinity:900+14*y;
     for(const m of meshes)m.count=0;
     const put=(k,x,h,z)=>{dummy.position.set(x,h+lift[k],z);dummy.updateMatrix();meshes[k].setMatrixAt(meshes[k].count++,dummy.matrix);};
     dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);

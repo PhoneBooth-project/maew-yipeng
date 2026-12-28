@@ -236,13 +236,15 @@ export function makeSurface(light,geo) {
     const land=kind==='LAND'
     if(land) defines.PHOTO=1
     if(ocean) defines.OCEAN=1
+    // A pond on the mountain looks like the waters of the town, but has a level of its own, and no mirror is made for it.
+    if(kind==='POND') defines.HILL_POND=1
     if(shallows) defines.SHALLOWS=1
     if(puddle) defines.PUDDLE=1
     if(/^WATER_(phan_tao_)?pond$/.test(source?.name)) defines.POND=1
     if(/^GLOW_(khom|lantern_)/.test(source?.name||'')) defines.PAPER_SHADE=1
     const uniforms={
       ...light.u,...defaults,...land&&photo,...site,
-      surfaceKind:uniform(kinds.indexOf(ocean?'WATER':kind)), cutLand:uniform(!source),
+      surfaceKind:uniform(kinds.indexOf(ocean||kind==='POND'?'WATER':kind)), cutLand:uniform(!source),
       tint:uniform(new T.Color(extra.col||'#b09b83')), glow:uniform(extra.glow||4),
       grainScale:uniform(params?.[0]??grainScale[detail]??5),
       roughness:uniform(params?.[4]??grainStrength[detail]??.24),
@@ -309,6 +311,9 @@ export function makeSurface(light,geo) {
         #include <logdepthbuf_vertex>
       }`,
       fragmentShader:/* glsl */`
+      #ifndef HILL_POND
+        #define HILL_POND 0
+      #endif
       #include <logdepthbuf_pars_fragment>
       ${atmosphere}
       ${noise}
@@ -356,7 +361,7 @@ export function makeSurface(light,geo) {
         vec3 sea=mix(deep*.52,shallow*.82,a*.72+b*.25);
         sea*=1.-.76*night;
         vec3 mirror=mix(lowSky*.58,midSky,clamp(R.y*2.,0.,1.));
-        if(mirrorOn>0.){
+        if(HILL_POND<1&&mirrorOn>0.){
           vec4 p=mirrorVP*vec4(wp,1.);
           vec2 coord=p.xy/p.w*.5+.5+bump*.058;
           if(all(greaterThan(coord,vec2(0.))) && all(lessThan(coord,vec2(1.))))
@@ -365,22 +370,22 @@ export function makeSurface(light,geo) {
         float sparkle=max(dot(R,sunDir),0.);
         #ifdef DAY
           vec3 calm=vec3(0.);
-          if(abs(wp.y+1.4)<.08){
+          if((HILL_POND>0||abs(wp.y+1.4)<.08)){
             // Green brown and slow, full of the soil of the north. The sky lies on it.
             float open=daySunAt(wp,vec3(0.,1.,0.)),bright=1.-smoothstep(40.,260.,d);
-            vec3 flat1=normalize(mix(vec3(0.,1.,0.),N,.25+.75*bright)),there=mirrorOn>0.?mirror:dayMirror(R);
+            vec3 flat1=normalize(mix(vec3(0.,1.,0.),N,.25+.75*bright)),there=HILL_POND<1&&mirrorOn>0.?mirror:dayMirror(R);
             vec3 mud=mix(vec3(.050,.062,.034),vec3(.082,.098,.052),a)*(ambientSky*.8+dayLight*(.25+.75*open)*daySun.y);
             float wide=grain(wp.xz*vec2(.021,.034)+vec2(.02*t,0.));
             calm=mix(mud,there,.04+.78*pow(1.-clamp(dot(V,flat1),0.,1.),4.)+.10*smoothstep(.36,.70,wide))+dayLight*open*pow(sparkle,420.)*2.4*bright;
             if(day>=1.)return calm;
           }
         #endif
-        if(abs(wp.y+1.4)<.08){
+        if((HILL_POND>0||abs(wp.y+1.4)<.08)){
           // Keep the city waterways dark. Only shallow glancing angles pick
           // up the whole sky, with copper streaks along the setting sun.
           float facing=pow(max(dot(normalize(R.xz),normalize(sunDir.xz)),0.),6.);
           vec3 pool=mix(vec3(.003,.019,.029),vec3(.009,.066,.057),a)*(1.-.66*night);
-          if(mirrorOn<=0.) mirror=mix(midSky*.24,lowSky*.74,facing);
+          if(HILL_POND>0||mirrorOn<=0.) mirror=mix(midSky*.24,lowSky*.74,facing);
           float rippleDetail=1.-smoothstep(75.,340.,d);
           float ripples=smoothstep(.26,.73,mix(fbm(uv*.039+vec2(.13*t,0.)),b*.74+.26*c,rippleDetail));
           float sheen=.064+.44*f+.105*facing*ripples;
@@ -395,15 +400,25 @@ export function makeSurface(light,geo) {
       }
       #ifdef DAY
       // The woods of the mountain, and dry grass, gardens and earth of the plain. Close by, the paving of the old town.
+      // The floor of the forest: grass, dry leaves, bare red soil. From some steps on it is the green of the woods.
+      vec3 forestFloor(vec3 land,float dist){
+        if(dist>150.)return land;
+        float a=fbm(wp.xz*.16+3.),b=grain(wp.xz*1.35+wp.y*.4),c=grain(wp.xz*5.7+wp.y*1.9);
+        vec3 floor1=mix(vec3(.040,.062,.018),vec3(.098,.076,.034),smoothstep(.40,.60,a+.16*(b-.5)));
+        floor1=mix(floor1,vec3(.150,.090,.050),smoothstep(.62,.74,a));
+        floor1*=(.46+.62*b)*mix(1.,.62+.76*c,1.-smoothstep(12.,60.,dist));
+        return mix(floor1,land,smoothstep(40.,150.,dist));
+      }
       vec3 dayLand(float dist){
-        float hill=smoothstep(1.,48.,wp.y),mid=fbm(wp.xz*.0075+7.);
+        // West of the plain nothing is paved, however low it lies.
+        float hill=max(smoothstep(1.,48.,wp.y),1.-smoothstep(-3760.,-3600.,wp.x)),mid=fbm(wp.xz*.0075+7.);
         float crowns=grain(wp.xz*.052+wp.y*.02)*.62+grain(wp.xz*vec2(.121,.133)+4.)*.38;
         vec3 land;
         if(hill>=1.){
           float near=1.-smoothstep(900.,5200.,dist);
           land=mix(vec3(.028,.058,.022),vec3(.070,.112,.034),smoothstep(.30,.70,mid));
           land=mix(land,vec3(.115,.120,.046),smoothstep(.50,.80,grain(wp.xz*.0016))*.55);
-          return land*mix(1.,.50+1.0*crowns,.35+.65*near);
+          return forestFloor(land*mix(1.,.50+1.0*crowns,.35+.65*near),dist);
         }
         land=mix(vec3(.105,.128,.055),vec3(.235,.205,.125),smoothstep(.34,.66,mid))*(.80+.40*crowns);
         if(dist<420.){
@@ -418,7 +433,8 @@ export function makeSurface(light,geo) {
           land=mix(earth,land,smoothstep(60.,420.,dist));
         }
         vec3 woods=mix(vec3(.028,.058,.022),vec3(.070,.112,.034),smoothstep(.30,.70,mid))*(.6+.8*crowns);
-        return mix(mix(land,woods,hill),vec3(.61,.50,.34)*(.8+.4*crowns),1.-smoothstep(-.5,0.,wp.y));
+        woods=forestFloor(woods,dist);
+        return mix(mix(land,woods,smoothstep(.05,.45,hill)),vec3(.61,.50,.34)*(.8+.4*crowns),1.-smoothstep(-.5,0.,wp.y));
       }
       #endif
       void main(){

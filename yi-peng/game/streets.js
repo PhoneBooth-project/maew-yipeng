@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {UNSEEN} from './sight.js'
+import {HILLS} from './beds.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 const RIDE_LINE=[[780,355],[1080,439],[1340,465],[1676,490],[1940,476]]
@@ -151,9 +152,10 @@ export function streetLife(scene,geo,collision,lite,town=null){
   const cache=new Map()
   let batchList
   const inTown=(x,z)=>Boolean(town)&&x>town.box[0]&&x<town.box[2]&&z>town.box[1]&&z<town.box[3]
-  function put(mesh,x,z,yaw,s=1,length=s,y=geo.groundAt(x,z)+(inTown(x,z)?town.raised(x,z)+.02:.13)){
+  dummy.rotation.order='YXZ'
+  function put(mesh,x,z,yaw,s=1,length=s,y=geo.groundAt(x,z)+(inTown(x,z)?town.raised(x,z)+.02:x<HILLS?0:.13),pitch=0){
     dummy.position.set(x,y,z)
-    dummy.rotation.set(0,yaw,0)
+    dummy.rotation.set(-pitch,yaw,0)
     dummy.scale.set(s,s,length)
     dummy.updateMatrix()
     batchList.push([mesh,dummy.matrix.clone()])
@@ -175,7 +177,9 @@ export function streetLife(scene,geo,collision,lite,town=null){
     const count=Math.max(1,Math.round(d/23))
     let prev=null
     // In a lane the poles stand close to the walls.
-    const ours=inTown(...point(d/2,0)),beside=ours&&road.w?.24:1.02
+    const ours=inTown(...point(d/2,0)),wild=Math.min(a[0],b[0])<HILLS,beside=ours&&road.w?.24:wild?1.5:1.02
+    // On the mountain there are no footpaths. Pots and motorbikes stand where somebody lives.
+    const lived=(x,z)=>!wild||collision.nearbyPolygons(x,z,15).length>0
     for(let i=0;i<=count;i++){
       const t=d*i/count
       const [px,pz]=point(t,half+beside)
@@ -187,8 +191,11 @@ export function streetLife(scene,geo,collision,lite,town=null){
         const [lx,lz]=point(t,Math.max(.35,half-1.8))
         put(pools,lx,lz,yaw,1,1,geo.groundAt(lx,lz)+.052)
       }
-      if(prev&&clear(...point(t-.5*d/count,half+beside)))
-        put(cable,...prev,yaw,1,d/count/24)
+      if(prev&&clear(...point(t-.5*d/count,half+beside))){
+        // From pole to pole, uphill and downhill too.
+        const y0=geo.groundAt(...prev),y1=geo.groundAt(px,pz),long=d/count,rise=wild?y1-y0:0
+        put(cable,...prev,yaw,1,Math.hypot(long,rise)/24,wild?y0:undefined,Math.atan2(rise,long))
+      }
       prev=[px,pz]
     }
     for(const side of [-1,1]){
@@ -197,10 +204,11 @@ export function streetLife(scene,geo,collision,lite,town=null){
         const t=(i+.5)*d/n, offset=side*(half+.72)
         const [px,pz]=point(t,offset)
         if(!clear(px,pz))continue
-        if(!inTown(px,pz))put(kerb,...point(t,side*half),yaw+(side<0?Math.PI:0),1,d/n+.01,geo.groundAt(px,pz))
+        if(!inTown(px,pz)&&!wild)put(kerb,...point(t,side*half),yaw+(side<0?Math.PI:0),1,d/n+.01,geo.groundAt(px,pz))
         const r=(seed+13*i+(side>0?6:0))%17
         const [hx,hz]=point(t,side*(half+1.48))
         if(onGateRiverRide(hx,hz)&&r%3!==0&&open(hx,hz,.42))put(hedges,hx,hz,yaw,.78,Math.min(2.6,d/n*.31))
+        if(!lived(px,pz))continue
         if(r<6&&open(px,pz,.27)){
           put(pot,px,pz,yaw+r*1.61,.69+r*.1)
           if(r===2&&open(...point(t+.75,offset),.24))put(pot,...point(t+.75,offset),yaw,.74)

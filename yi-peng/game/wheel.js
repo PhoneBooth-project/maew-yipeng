@@ -38,7 +38,8 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     for(let i=0;i<=n;i++)rings.push([(half-radius)*(1-2*i/n),0,radius])
     for(const f of [1,-1])for(const r of [1,-1])rings.push([f*(half-c),r*(radius-c),c])
   }
-  let clock=0
+  // under: the height of the road below the axles in the step before.
+  let clock=0,under=null
   const car={kind,x,y,z,yaw,vx:sin(yaw)*speed,vz:cos(yaw)*speed,vy:0,steer:0,pitch:0,roll:0,way:0,lamps:0,air:false,height:0,free:true,slide:0,hit:0,wet:false}
   const ahead=()=>car.vx*sin(car.yaw)+car.vz*cos(car.yaw)
   const beside=()=>-car.vx*cos(car.yaw)+car.vz*sin(car.yaw)       // to the right
@@ -125,6 +126,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     // Never further in one go than a third of a metre: no wall is that thin.
     const n=max(1,ceil(dt*90),ceil(hypot(car.vx,car.vz)*dt/.33)),t=dt/n
     if(flies)car.lamps+=((up?1:car.air?(down?.25:.62):0)-car.lamps)*(1-exp(-dt*2.6))
+    const begun=[car.x,car.z]
     for(let i=0;i<n;i++){
       const from={x:car.x,z:car.z,y:car.y,yaw:car.yaw}
       if(car.air)glide(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else if(boat)row(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else roll(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1),hand:hand&&!flies})
@@ -135,9 +137,9 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
         continue
       }
       stand(from)
-      const under=floor(car.x,car.z,car.y+1.1)
+      const below=floor(car.x,car.z,car.y+1.1)
       // Water stops it at the edge, and so does a step higher than a kerb.
-      if(under===null||under>from.y+.55){car.wet=under===null;car.hit=max(car.hit,car.wet?0:hypot(car.vx,car.vz)*.6);car.x=from.x;car.z=from.z;car.vx*=-.18;car.vz*=-.18;break}
+      if(below===null||below>from.y+.55){car.wet=below===null;car.hit=max(car.hit,car.wet?0:hypot(car.vx,car.vz)*.6);car.x=from.x;car.z=from.z;car.vx*=-.18;car.vz*=-.18;break}
     }
     if(flies&&!car.air&&up&&car.lamps>.55){car.air=true;car.vy=.6}
     let f={}
@@ -148,18 +150,22 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
       car.pitch+=(.007*sin(clock*1.1)-.004*v-car.pitch)*k;car.roll+=(.011*sin(clock*.8+1)+car.steer*v*.009-car.roll)*k
       return car
     }
-    if(car.air)hover(dt,up,down)
+    if(car.air){hover(dt,up,down);under=null}
     else{
       f=level();car.height=0
       if(f.mid!==null){
-        if(car.y>f.mid+.06){car.vy-=FALL*dt;car.y=max(f.mid,car.y+car.vy*dt)}else{car.vy=0;car.y+=(f.mid-car.y)*(1-exp(-dt*20))}
-      }
+        // It stands on its axles. A slope lifts and lowers it at once, so that it neither sinks in uphill nor hangs in the air downhill; only a kerb is a step.
+        const rest=f.front!==null&&f.back!==null&&abs(f.front-f.back)<h.base*.6?(f.front+f.back)/2:f.mid,moved=hypot(car.x-begun[0],car.z-begun[1])
+        if(under!==null&&abs(rest-under)<=.5*moved+.002)car.y+=rest-under
+        under=rest
+        if(car.y>rest+.06){car.vy-=FALL*dt;car.y=max(rest,car.y+car.vy*dt)}else{car.vy=0;car.y+=(rest-car.y)*(1-exp(-dt*20))}
+      }else under=null
     }
     const calm=1-exp(-dt*9),v=ahead(),s=beside(),lift=car.air?0:1
     const nose=lift*Math.atan2((f.back??car.y)-(f.front??car.y),h.base),lean=lift*Math.atan2((f.left??car.y)-(f.right??car.y),radius*1.6)
     // It dips when it brakes and leans out of a bend; in the air it leans into it.
-    car.pitch+=(clamp(nose,-.3,.3)+(car.air?v*.005-car.vy*.012:-clamp(gas,-1,1)*.02*(abs(v)<h.top*.9?1:0))-car.pitch)*calm
-    car.roll+=(clamp(lean,-.25,.25)+(car.air?car.steer*.24:kind==='scooter'?clamp(v*v/h.base*tan(car.steer)/FALL,-.5,.5):-v*v/h.base*tan(car.steer)*.0042)-car.roll)*calm
+    car.pitch+=(clamp(nose,-.5,.5)+(car.air?v*.005-car.vy*.012:-clamp(gas,-1,1)*.02*(abs(v)<h.top*.9?1:0))-car.pitch)*calm
+    car.roll+=(clamp(lean,-.35,.35)+(car.air?car.steer*.24:kind==='scooter'?clamp(v*v/h.base*tan(car.steer)/FALL,-.5,.5):-v*v/h.base*tan(car.steer)*.0042)-car.roll)*calm
     car.slide=car.air?0:abs(s)
     return car
   }

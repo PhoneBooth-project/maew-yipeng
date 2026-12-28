@@ -4,11 +4,13 @@ A small Siamese kitten and two grannies in Chiang Mai on the night of the lanter
 
 **Play: https://phonebooth-project.github.io/maew-yipeng/play/** · landing page: https://phonebooth-project.github.io/maew-yipeng/ · make the kitten yourself: https://phonebooth-project.github.io/maew-yipeng/lesson/
 
-Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, take a small aircraft from the airport, row a scorpion-tail boat down the River Ping, send up a drone, find thirty lanterns in six places. The city is the real one: 117,289 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
+Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, take a small aircraft from the airport, row a scorpion-tail boat down the River Ping, send up a drone, find thirty lanterns in six places. The city is the real one: 136,220 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
 
 **The old town as it is today.** Inside the moat every street has the width that was measured between its houses, with footpaths, kerbs, crossings, traffic lights and name boards where the map has them. Shops are of the kind that is there today; their signs say what they sell and never whose they are. 171 temples, the square of the Three Kings, Tha Phae Gate. What the fronts look like is drawn, not photographed. How it is made: `yi-peng/city/tools/README.md`.
 
-**Take me there.** Press J, or a place on the map: whoever is played walks there by itself, or a tuk-tuk comes and drives, over the real streets, with every turn announced. 49 places and six tours. A robot (`yi-peng/game/guide-check.js`) tries all of them, on foot and by car.
+**Take me there.** Press J, or a place on the map: whoever is played walks there by itself, or a tuk-tuk comes and drives, over the real streets, with every turn announced. 58 places and seven tours. A robot (`yi-peng/game/guide-check.js`) tries all of them, on foot and by car; those on the mountain by car only.
+
+**The mountain.** The road up Doi Suthep is the real one, bend by bend: past Wat Pha Lat, the viewpoint and the temple to Phuphing, the Hmong village of Doi Pui and Khun Chang Khian, 30 km from the gate, with the houses that stand there and guard rails where the slope falls away. One function says how high the ground is, and asphalt, grass, wheels and paws all ask it, so nothing sinks in. The forest stands where the satellite sees one; the single trees are invented. The wild cherries of Khun Chang Khian bloom in January and February; in the game they already do.
 
 **The map** shows streets and names, the picture from the satellite, or both. **The airport** lies where it lies; its airlines and timetable are invented.
 

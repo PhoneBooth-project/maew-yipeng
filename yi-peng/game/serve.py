@@ -20,7 +20,7 @@ LATER = {"city/airport.json", "city/satellite.jpg", "city/satellite-west.jpg", "
 ALLOWED = {
     "game/index.html", "game/style.css", "game/bundle.js", "game/texts.th.json", "game/app.json", "game/icon.png",
     "world.json", "city/city.json", "city/hill.json", "city/hill.bin",
-    "city/buildings.bin", "city/coast.json", "city/engine.wasm", "city/oldtown.json", "city/roofs.bin", "city/green.bin", "city/shops.json", "city/temples.json", "city/lanna/lanna.json",
+    "city/buildings.bin", "city/coast.json", "city/engine.wasm", "city/oldtown.json", "city/roofs.bin", "city/green.bin", "city/woods.bin", "city/shops.json", "city/temples.json", "city/lanna/lanna.json",
     "city/signs/signs.json", "city/signs/shops.webp", "city/signs/streets.webp", "city/facades/colour.webp", "city/facades/light.webp", "city/facades/colour-half.webp", "city/facades/light-half.webp", "city/facades/mask-half.webp", "city/facades/depth-half.webp", "city/facades/parts.glb",
     "city/places.json", "city/paths.json", "lib/look.json", "city/maplabels.json",
     *LATER,

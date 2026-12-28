@@ -362,7 +362,7 @@ export function friends(people,world,camera,talk=null,kitten=null){
         const yaw=Math.atan2(ride.hx,ride.hz)
         grannies.forEach(c=>{
           const [x,y,z,a]=(SEATS[ride.kind]??SEATS.songthaew)[c.i]
-          c.foot.at.set(ride.x+x*ride.hz+z*ride.hx,ride.y+y,ride.z-x*ride.hx+z*ride.hz)
+          c.foot.at.set(ride.x+x*ride.hz+z*ride.hx,ride.y+y+(ride.rise??0)*z,ride.z-x*ride.hx+z*ride.hz)
           c.foot.yaw=yaw+a
           c.figure.show(ride.open)
           c.figure.thin(!photo)

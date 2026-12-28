@@ -5,7 +5,7 @@ import {readBuildings} from './buildings.js'
 import {createHouses,readRoofs} from './houses.js'
 import {createNear,plainParts} from './houses-near.js'
 import {createCitySkin,greenery,kitTree} from './city.js'
-import {createTraffic,MOUNTAIN_ROAD,SOUTHERN_ROAD,ROOF_HEIGHT,SEAT_BACK} from './traffic.js'
+import {createTraffic,SOUTHERN_ROAD,ROOF_HEIGHT,SEAT_BACK} from './traffic.js'
 import {CollisionWorld} from './collision.js'
 import {createKitten,BODIES,DASH} from './kitten.js'
 import {furCoat} from '../kitten/fur.js'
@@ -15,6 +15,9 @@ import {marketMirror} from './market-mirror.js'
 import {createPuddleBounds} from './puddle-bounds.js'
 import {makeSurface} from './surfaces.js'
 import {makeTerrain} from './terrain.js'
+import {createHillRoads,railing} from './hillroads.js'
+import {HILLS} from './beds.js'
+import {createForest,woods} from './forest.js'
 import {json,readPlaces,mountPlaces} from './places.js'
 import {lanternSky} from './lanterns.js'
 import {createAudio,wakeSound} from './audio.js'
@@ -109,9 +112,9 @@ const sheet=(name,colour=true)=>new T.TextureLoader().loadAsync('./city/'+name+'
   t.flipY=false;t.anisotropy=lite?2:8;if(colour)t.colorSpace=T.SRGBColorSpace
   return t
 })
-const [world,city,coast,hill,grid,binary,look,town,seenRoofs,shops,walls,lamps,plaster,rooms,signs,plates,leafy,boards,holy,lanna,parts,tracks]=await Promise.all([
+const [world,city,coast,hill,grid,binary,look,town,seenRoofs,shops,walls,lamps,plaster,rooms,signs,plates,leafy,boards,holy,lanna,parts,tracks,wooded]=await Promise.all([
   json('./world.json'),json('./city/city.json'),json('./city/coast.json'),json('./city/hill.json'),
-  bytes('hill'),bytes('buildings'),json('./lib/look.json',true),json('./city/oldtown.json'),bytes('roofs'),json('./city/shops.json'),sheet('facades/colour'+(lite?'-half':'')),sheet('facades/light'+(lite?'-half':'')),sheet('facades/mask-half',false),lite?null:sheet('facades/depth-half',false),json('./city/signs/signs.json'),sheet('signs/streets'),bytes('green'),sheet('signs/shops'),json('./city/temples.json'),json('./city/lanna/lanna.json'),new GLTFLoader().loadAsync('./city/facades/parts.glb').then(g=>g.scene,()=>null),json('./city/paths.json')
+  bytes('hill'),bytes('buildings'),json('./lib/look.json',true),json('./city/oldtown.json'),bytes('roofs'),json('./city/shops.json'),sheet('facades/colour'+(lite?'-half':'')),sheet('facades/light'+(lite?'-half':'')),sheet('facades/mask-half',false),lite?null:sheet('facades/depth-half',false),json('./city/signs/signs.json'),sheet('signs/streets'),bytes('green'),sheet('signs/shops'),json('./city/temples.json'),json('./city/lanna/lanna.json'),new GLTFLoader().loadAsync('./city/facades/parts.glb').then(g=>g.scene,()=>null),json('./city/paths.json'),bytes('woods')
 ])
 // The way to the airport's terminal is a street like the others. Its trees are planted with those of the city.
 city.roads.push(...site.roads)
@@ -136,11 +139,13 @@ const canopy=pondLeaves(scene,places,{lite})
 candleNiche(place('doisuthep'))
 const warmKitten=lampBounce(scene,places)
 await gate.step('streets')
-const trafficPromise=createTraffic(scene,{...geo,city,world,lite,stops,collision,light:light.u,signals:town.signals})
+// Cars that pass the temple on the mountain drive on its own road, which lies a little higher than the hill in the bend.
+const roadLevel=(x,z)=>{const g=geo.groundAt(x,z),f=x<HILLS&&geo.ownFloor(x,z)?collision.floorHeight(x,z,g+2.5):null;return f&&f.y>g-1?f.y:g}
+const trafficPromise=createTraffic(scene,{...geo,groundAt:roadLevel,city,world,lite,stops,collision,light:light.u,signals:town.signals})
 const tiles=makeTerrain(scene,city,geo,surface),old=createOldTown(town,scene,{lite})
 await gate.step('trees')
 const buildings=createHouses(outlines,scene,{...geo,insideCut:taken,lite,roofs:readRoofs(seenRoofs,outlines.n),shops,skip:new Set(holy.skip),streets:geo.nearbyStreets,sheet:walls,light:lamps,mask:plaster,depth:rooms})
-const beyond=[MOUNTAIN_ROAD,SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,keep:true})),roads=[...city.roads,...beyond]
+const beyond=[SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,keep:true})),roads=[...city.roads,...beyond]
 // The temples come a moment later: nobody has to wait for them.
 let temples=null
 new GLTFLoader().loadAsync('./city/lanna/lanna.glb').then(({scene:models})=>{temples=createTemples(scene,{file:holy,sizes:lanna.models,models,groundAt:geo.groundAt,insideCut:geo.insideCut,lite})}).catch(console.warn)
@@ -149,6 +154,10 @@ const near=createNear(buildings,scene,{parts:parts??plainParts(),signs,plates:bo
 // In the old town every tree of the map stands, the rows along the moat too.
 const inTown=([x,z])=>x>town.box[0]&&x<town.box[2]&&z>town.box[1]&&z<town.box[3],trees=[...city.trees.filter(t=>!inTown(t)),...town.trees]
 const skin=createCitySkin({...city,roads,trees},scene,{...geo,insideCut:geo.crowded,lite,green:greenery(leafy),town:town.box,isWater:geo.wet,buildings:outlines,treeModel:kitTree(places),bare:site.covers,planted:site.trees})
+// The roads of the mountain and the ground they lie in, as fine as somebody near can see.
+const hills=createHillRoads(scene,geo,{tiles,land:tiles.material,tar:skin.roads.children[0].material,paint:skin.lanes.children[0].material,water:surface('POND'),lite})
+// The forest up there. No tree within a few steps of a house.
+const forest=createForest(scene,geo,woods(wooded),{near:(x,z)=>collision.nearbyPolygons(x,z,3.5).length>0,kit:skin.trees.near,lite})
 const kerbs=streetLife(scene,{...geo,crowded:(x,z)=>geo.crowded(x,z)||site.covers(x,z)},collision,lite,{box:town.box,raised})
 const traffic=await trafficPromise
 const corners=createCrossings({town,signs,plates,plan:traffic.crossings},scene,{raised,groundAt:geo.groundAt,streets:city.roads,lite})
@@ -223,12 +232,13 @@ if(!query.has('inspect')) try{store=localStorage}catch{}
 const floorAt=(x,z,y)=>collision.floorHeight(x,z,y)
 const trip=errand(),ring=rings(scene),paws=pawPrints(scene,floorAt)
 // What stands over the ground beside houses: trees, and the aircraft at the airport.
-const tall={over:(x,z,y)=>Math.max(skin.trees?.over(x,z,y)??-Infinity,port.over(x,z))}
+const tall={over:(x,z,y)=>Math.max(skin.trees?.over(x,z,y)??-Infinity,forest.over(x,z,y),port.over(x,z))}
 const drone=createDrone(scene,camera,collision,geo,traffic,tall)
 // What a car in hand asks of the city, see wheel.js.
 const roofs=skyline(collision,geo,tall),LIMITS=EDGE.map(v=>v-Math.sign(v)*400)
 const posts=postIndex([...skin.trees.spots.map(([x,z])=>[x,z,.34]),...Array.from({length:skin.lamps.spots.length/3},(_,i)=>[skin.lamps.spots[3*i],skin.lamps.spots[3*i+2],.1]),...corners.posts.map(p=>[p.x,p.z,.14])])
-const city3={edge:LIMITS,top:(x,z,y)=>Math.max(roofs(x,z,y),temples?.top(x,z)??-Infinity),aside:(p,r)=>{const q=collision.pushOut(p,r);return p.y-geo.groundAt(p.x,p.z)<2.4?posts(q,r):q},
+const rails=railing(geo)
+const city3={edge:LIMITS,top:(x,z,y)=>Math.max(roofs(x,z,y),temples?.top(x,z)??-Infinity),aside:(p,r)=>{const q=collision.pushOut(p,r);return p.y-geo.groundAt(p.x,p.z)<2.4?forest.aside(rails(posts(q,r),r),r):q},
   floor(x,z,y){const f=collision.floorHeight(x,z,y);return f&&(f.scene||!geo.isWater(x,z))?f.y:null}}
 // And what the boat asks. The river ends where a bridge is too low for its roof.
 const afloat=(x,z)=>geo.wet(x,z)&&!geo.onRoad(x,z,4)
@@ -520,6 +530,7 @@ function arrive(p){
   quality.offer(innerWidth)
   say(p.root?words.places[p.id]:words.coming)
   // Asked for during the ride: from here on.
+  $('blink').classList.remove('shut')
   if(afterRide){const go=afterRide;afterRide=null;go()}
 }
 function travel(origin,destination){
@@ -754,10 +765,10 @@ for(let i=0;i<15&&buildings.pending;i++){
 }
 let westward=false,wide=0
 let last=performance.now(),nearWater=null,waterCheck=0,active=0,hinted=false,offered=false,called=false,moored=false,showed=false
-const qa=query.has('inspect')?{scene,camera,kitten,granny:people.pair[0],people,crew,talk,canopy,quality,places,geo,old,traffic,drone,mini,meter,gate,collision,buildings,light,renderer,tiles,sky,keys,skin,hunt,port,satellite,ui,key,travel,arrive,audio,
+const qa=query.has('inspect')?{scene,camera,kitten,granny:people.pair[0],people,crew,talk,canopy,quality,places,geo,old,hills,forest,traffic,drone,mini,meter,gate,collision,buildings,light,renderer,tiles,sky,keys,skin,hunt,port,satellite,ui,key,travel,arrive,audio,
   online:visitors,crowd:others, // online
   get elapsed(){return elapsed},get active(){return active},get mode(){return mode},
-  setHour,guide:lead,tours,chauffeur,film,way,sights,nets,view,become,call,lookFrom,trip,paws, face(angle){view.yaw=angle},
+  setHour,travel,guide:lead,tours,chauffeur,film,way,sights,nets,view,become,call,lookFrom,trip,paws, face(angle){view.yaw=angle},
   setView(eye,target){start();mode='fixed';camera.position.set(...eye);camera.lookAt(...target)},
   walk(x,y,z,angle){start();mode='walk';waterCheck=0;kitten.setPosition(x,y,z,angle);if(angle!==undefined)view.yaw=angle},
   tick(ms=16.667){frame(last+ms)}, seek(t){elapsed=t;waterCheck=0},start}:null
@@ -768,8 +779,8 @@ let waits=-1
 // The floor of the car under the kitten. It sits 1.1 m behind the middle of a red truck's roof.
 function under(pose){
   const kind=pose.kind??(pose.index===undefined?'songthaew':traffic.fleet[pose.index].kind),open=kind in SEAT_BACK&&kind!=='scooter',back=SEAT_BACK[kind]??0
-  const at=pose.floor??{x:pose.x+back*pose.hx,y:pose.y-ROOF_HEIGHT[kind],z:pose.z+back*pose.hz}
-  return {...at,hx:pose.hx,hz:pose.hz,open,kind}
+  const rise=pose.car?pose.car.air?0:-Math.tan(pose.car.pitch):pose.rise??0,at=pose.floor??{x:pose.x+back*pose.hx,y:pose.y-ROOF_HEIGHT[kind]+back*rise,z:pose.z+back*pose.hz}
+  return {...at,hx:pose.hx,hz:pose.hz,rise,open,kind}
 }
 function frame(now){
   if(!manual) requestAnimationFrame(frame)
@@ -869,6 +880,8 @@ function frame(now){
         else if(!pose)dismount()
         else if(truck&&!pose.active)arrive(rideDestination)
         else{
+          // A cut in the film of the ride: dark for a moment.
+          if(truck){if(pose.leapt){rideCam=chase(camera,collision);hills.finish(pose.x,pose.z)}$('blink').classList.toggle('shut',pose.gap!==null&&pose.gap<.42)}
           kitten.setRidePose(pose,Math.atan2(pose.hx,pose.hz))
           kitten.animate(dt)
           rideCam(dt*(lead.leads&&!truck?Math.min(3,lead.pace):1),pose,truck,traffic.mine)
@@ -1031,6 +1044,7 @@ function drawWorld(now){
     if(p.ring) p.ring.position.y=p.pos.y+.15+.08*Math.sin(elapsed*2)
   }
   if(elapsed>toastUntil) $('toast').textContent=''
+  const underEye=geo.groundAt(camera.position.x,camera.position.z);hills.update(camera,underEye);forest.update(camera,underEye)
   buildings.update(camera,light.u.day.value>.7&&satellite.photoOn.value>=1?6200:undefined)
   // Evening, night, early morning, day: how many of the lamps in the houses burn.
   const late=[1,.8,.3,0]

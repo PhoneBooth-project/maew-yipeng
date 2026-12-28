@@ -4,7 +4,9 @@ import { flyer } from "./wings.js";
 import { bunch } from "./bunch.js";
 import { wake } from "./wake.js";
 import { UNSEEN, sight } from "./sight.js";
-import mountain from "../zones/doisuthep/site.json" with {type:"json"};
+import { HILLS } from "./beds.js";
+// West of this line the ride by red truck is on the mountain.
+const STEEP = -4250;
 import streets from "./shut-streets.json" with {type:"json"};
 import { signalClock, signalPlan } from "./crossings.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -22,11 +24,6 @@ export const LITE_TRAFFIC = 600;
 export const LEFT_LANE_OFFSET = LANE;
 export const RIDE_LANE_OFFSET = 2.05;
 
-const DOI_CITY_EDGE = [-5258.9, -1744.2];
-const huayKaew = mountain.roads.find(road => road.name && road.kind === "secondary");
-const sitePoint = ([x,y]) => [mountain.at_city[0]+x, mountain.at_city[1]-y];
-const hillRoad = huayKaew.line.map(sitePoint).reverse();
-const DOI_SCENE_JOIN = sitePoint(mountain.joins.find(j => j.name === huayKaew.name).at);
 const SEA_CITY_EDGE = [-2280.1, 4237.5];
 const SEA_SCENE_JOIN = [-2285.1, 4240];
 const COLOURS = [0xf4ead5, 0x486278, 0xb5483f, 0xd7a943, 0x668a67, 0xa7b1b2];
@@ -73,13 +70,6 @@ export function smoothConnector(a, b, samples = 36, bend = 0.09) {
   });
 }
 
-// Approach from the south, then turn east along the mapped Huay Kaew approach.
-const bend = [hillRoad[0][0]-105, hillRoad[0][1]+80];
-export const MOUNTAIN_ROAD = [
-  ...smoothConnector(DOI_CITY_EDGE, bend, 160, -0.16),
-  ...smoothConnector(bend, hillRoad[0], 24, -0.22).slice(1,-1),
-  ...hillRoad.slice(0,-1), DOI_SCENE_JOIN, hillRoad.at(-1),
-];
 export const SOUTHERN_ROAD = smoothConnector(SEA_CITY_EDGE, SEA_SCENE_JOIN, 24, 0.025);
 
 export function nearestRoadNode(nodes, x, z) {
@@ -357,12 +347,20 @@ export async function createTraffic(scene, {
     attribute.needsUpdate = true;
   };
 
-  function setVehicleMatrix(x, y, z, hx, hz) {
-    const e = matrix.elements;
+  // rise: metres up for every metre ahead.
+  function setVehicleMatrix(x, y, z, hx, hz, rise = 0) {
+    const e = matrix.elements, c = 1 / Math.sqrt(1 + rise * rise), s = rise * c;
     e[0] = hz; e[1] = 0; e[2] = -hx; e[3] = 0;
-    e[4] = 0; e[5] = 1; e[6] = 0; e[7] = 0;
-    e[8] = hx; e[9] = 0; e[10] = hz; e[11] = 0;
+    e[4] = -hx * s; e[5] = c; e[6] = -hz * s; e[7] = 0;
+    e[8] = hx * c; e[9] = s; e[10] = hz * c; e[11] = 0;
     e[12] = x; e[13] = y; e[14] = z; e[15] = 1;
+  }
+  // On the mountain a car stands on its axles: how high its middle is, and how much the road rises under it.
+  const AXLE = { car: 1.36, truck: 2.15, bus: 2.95, songthaew: 1.5, scooter: .62 }, stand = { y: 0, rise: 0 };
+  function standing(x, z, hx, hz, kind) {
+    if (x > HILLS) { stand.y = groundAt(x, z); stand.rise = 0; return stand; }
+    const a = AXLE[kind] ?? 1.4, front = groundAt(x + hx * a, z + hz * a), back = groundAt(x - hx * a, z - hz * a);
+    stand.y = (front + back) / 2; stand.rise = (front - back) / (2 * a); return stand;
   }
 
   // Any car is faster than a cat. When somebody runs after one, its driver sees that in the mirror, stops and waits.
@@ -440,7 +438,7 @@ export async function createTraffic(scene, {
   function lightRide() {
     const { x, y, z } = rideTruck.position, { hx, hz } = driverTruck;
     shine.add("songthaew", x, y, z, hx, hz);
-    ground.add("songthaew", DIMENSIONS.songthaew, x, y, z, hx, hz, 1, 1, (groundAt(x + hx * 8, z + hz * 8) - groundAt(x - hx * 2, z - hz * 2)) / 10);
+    ground.add("songthaew", DIMENSIONS.songthaew, x, y, z, hx, hz, 1, 1, standing(x, z, hx, hz, "songthaew").rise);
   }
   function rideHeading() {
     const q = rideTruck.quaternion;
@@ -464,7 +462,7 @@ export async function createTraffic(scene, {
       return;
     }
     const far = eye ? Math.hypot(car.x - eye.x, car.y - eye.y, car.z - eye.z) : 0, low = car.air ? Math.max(0, 1 - car.height / 14) : 1;
-    shine.add(kind, car.x, car.y + 0.035, car.z, car.hx, car.hz, 1, far, o !== mine && o.wait > .5 && !car.air && hours % .9 < .45);
+    shine.add(kind, car.x, car.y + 0.035, car.z, car.hx, car.hz, 1, far, o !== mine && o.wait > .5 && !car.air && hours % .9 < .45, car.air ? 0 : -Math.tan(car.pitch));
     ground.add(kind, DIMENSIONS[kind], car.x, car.y - (car.air ? car.height : 0) + 0.035, car.z, car.hx, car.hz, low, car.height > 1 ? 0 : 1, car.air ? 0 : -Math.tan(car.pitch));
   }
   // The one in the player's hands moves after all the others. Its place in this picture is written once more.
@@ -566,6 +564,8 @@ export async function createTraffic(scene, {
       localEyeX = eye.x; localEyeZ = eye.z;
       localRadius = 32;
     }
+    // How far a car is counts from the ground under the eye: on the mountain one stands beside it, a kilometre above the town.
+    const up = eye ? Math.max(0, eye.y - groundAt(eye.x, eye.z)) : 0;
     for (let fleetIndex=0;fleetIndex<activeLimit;fleetIndex++) {
       const vehicle=fleet[fleetIndex]
       const id = vehicle.id;
@@ -577,8 +577,8 @@ export async function createTraffic(scene, {
         hx = hx * (1 - k) + Math.sin(from.yaw) * k; hz = hz * (1 - k) + Math.cos(from.yaw) * k;
         const long = Math.hypot(hx, hz) || 1; hx /= long; hz /= long;
       }
-      const distance2 = eye ? (x-eye.x)**2 + (z-eye.z)**2 + eye.y**2 : 0;
-      if (eye && distance2 <= localRadius ** 2 + eye.y ** 2) localVehicleIds[localVehicleCount++] = id;
+      const distance2 = eye ? (x-eye.x)**2 + (z-eye.z)**2 + up**2 : 0;
+      if (eye && distance2 <= localRadius ** 2 + up ** 2) localVehicleIds[localVehicleCount++] = id;
       // The accelerated cinematic truck is outside the wasm fleet. Reserve its
       // immediate lane and chase-camera space so the two simulations never overlap.
       if (rideTruck.visible && (x-rideTruck.position.x)**2+(z-rideTruck.position.z)**2<9**2) continue;
@@ -587,8 +587,8 @@ export async function createTraffic(scene, {
       if (distance2 > limit2 || inView && inView.far(x, z, drawLimit, 12) < 0) continue;
       const far = distance2 > near2, kind = vehicle.kind;
       const mesh = far ? farMeshes[kind] : distance2 < close2 && closeMeshes[kind].count < CLOSE_UP ? closeMeshes[kind] : meshes[kind];
-      const y = groundAt(x, z) + 0.035;
-      setVehicleMatrix(x, y, z, hx, hz);
+      const at = far ? null : standing(x, z, hx, hz, kind), y = (at ? at.y : groundAt(x, z)) + 0.035, rise = at?.rise ?? 0;
+      setVehicleMatrix(x, y, z, hx, hz, rise);
       if (!far) mesh.geometry.attributes.roll.array[mesh.count] = rolls[id] = rolled(rolls[id], drivers.speed[id] * frame, WHEEL[kind]);
       mesh.setColorAt(mesh.count, vehicle.color);
       mesh.setMatrixAt(mesh.count++, matrix);
@@ -599,8 +599,8 @@ export async function createTraffic(scene, {
         continue;
       }
       const part = 1 - veil.part(id);
-      shine.add(kind, x, y, z, hx, hz, part, Math.sqrt(distance2), blinking && id === guest);
-      ground.add(kind, DIMENSIONS[kind], x, y, z, hx, hz, part);
+      shine.add(kind, x, y, z, hx, hz, part, Math.sqrt(distance2), blinking && id === guest, rise);
+      ground.add(kind, DIMENSIONS[kind], x, y, z, hx, hz, part, 1, rise);
     }
     // The trucks that wait at their stops have no lights on.
     for (let i = 0; i < stopMatrices.length; i++) {
@@ -682,17 +682,19 @@ export async function createTraffic(scene, {
     const x = drivers.X[index], z = drivers.Z[index];
     const offset = fleet[index].kind === "songthaew" ? 1.1 : 0;
     const rx = x - offset * drivers.HX[index], rz = z - offset * drivers.HZ[index];
-    return { x: rx, y: groundAt(rx, rz) + .035 + ROOF_HEIGHT[fleet[index].kind], z: rz, hx: drivers.HX[index], hz: drivers.HZ[index], index };
+    const at = standing(x, z, drivers.HX[index], drivers.HZ[index], fleet[index].kind);
+    return { x: rx, y: at.y - offset * at.rise + .035 + ROOF_HEIGHT[fleet[index].kind], z: rz, hx: drivers.HX[index], hz: drivers.HZ[index], rise: at.rise, index };
   }
 
   function pose(index) {
     if (index >= OWN) {
       const o = own.find(o => o.id === index);
-      return o ? { x: o.car.x, y: o.car.y + .035, z: o.car.z, hx: o.car.hx, hz: o.car.hz, speed: o.car.speed, kind: o.kind, length: DIMENSIONS[o.kind][0] } : null;
+      return o ? { x: o.car.x, y: o.car.y + .035, z: o.car.z, hx: o.car.hx, hz: o.car.hz, rise: o.car.air ? 0 : -Math.tan(o.car.pitch), speed: o.car.speed, kind: o.kind, length: DIMENSIONS[o.kind][0] } : null;
     }
     if (index < 0 || index >= activeLimit || !drivers.ON[index]) return null;
     const kind = fleet[index].kind, x = drivers.X[index], z = drivers.Z[index];
-    return { x, y: groundAt(x, z) + .035, z, hx: drivers.HX[index], hz: drivers.HZ[index], speed: drivers.speed[index], kind, length: DIMENSIONS[kind][0] };
+    const at = standing(x, z, drivers.HX[index], drivers.HZ[index], kind);
+    return { x, y: at.y + .035, z, hx: drivers.HX[index], hz: drivers.HZ[index], rise: at.rise, speed: drivers.speed[index], kind, length: DIMENSIONS[kind][0] };
   }
 
   function settle(seconds) {
@@ -744,15 +746,12 @@ export async function createTraffic(scene, {
     const place = typeof destination === "string" ? (world[destination] || stop) : destination;
     if (!place) return polylineMetrics([]);
     const target = stop ? stopPosition(stop) : (place.at || [place.x, place.z]);
-    const fromDoi = Math.hypot(from[0] + 6780, from[1] + 1840) < 700;
     const fromSea = Math.hypot(from[0] + 2360, from[1] - 4400) < 700;
-    const cityFrom = fromDoi ? DOI_CITY_EDGE : fromSea ? SEA_CITY_EDGE : from;
-    const cityTo = id === "doisuthep" ? DOI_CITY_EDGE : id === "sea" ? SEA_CITY_EDGE : target;
+    const cityFrom = fromSea ? SEA_CITY_EDGE : from;
+    const cityTo = id === "sea" ? SEA_CITY_EDGE : target;
     let points = graphRoute(graph, engine, cityFrom, cityTo);
-    if (fromDoi) points = prependConnector(MOUNTAIN_ROAD, points);
-    else if (fromSea) points = prependConnector(SOUTHERN_ROAD, points);
-    if (id === "doisuthep") points = withConnector(points, MOUNTAIN_ROAD);
-    else if (id === "sea") points = withConnector(points, SOUTHERN_ROAD);
+    if (fromSea) points = prependConnector(SOUTHERN_ROAD, points);
+    if (id === "sea") points = withConnector(points, SOUTHERN_ROAD);
     if (points.length && Math.hypot(points[0][0] - from[0], points[0][1] - from[1]) > 0.25) points.unshift([...from]);
     if (points.length && Math.hypot(points.at(-1)[0] - target[0], points.at(-1)[1] - target[1]) > 2) points.push([...target]);
     return polylineMetrics(offsetRouteLeft(points));
@@ -774,6 +773,10 @@ export async function createTraffic(scene, {
     }
     const destinationIndex = stops.findIndex((stop) => stop.id === id);
     ride = { route, speed: Math.max(1, Math.min(130, speed)), distance: 0, active: route.length > 0, destination, originIndex, destinationIndex, originRestored: false };
+    // Up the mountain it is eleven kilometres of bends. The ride shows the way out of the town and the last bends, and leaves out what lies between, as a film does.
+    const hill = route.points.map(([x], i) => x < STEEP ? route.cumulative[i] : null).filter((d) => d !== null);
+    if (hill.length && hill.at(-1) - hill[0] > 2600) ride.skip = route.points.at(-1)[0] < STEEP ? { from: hill[0] + 60, to: hill.at(-1) - 900 } : { from: hill[0] + 900, to: hill.at(-1) - 60 };
+    ride.pace = ride.speed;
     setParkedHidden([originIndex, destinationIndex]);
     rideTruck.userData.initialized = false;
     return ride;
@@ -781,16 +784,22 @@ export async function createTraffic(scene, {
 
   function updateRide(dt) {
     if (!ride) return null;
+    let leapt = false;
     if (ride.active) {
-      ride.distance = Math.min(ride.route.length, ride.distance + Math.max(0, dt) * ride.speed);
-      rideRoll.value = rolled(rideRoll.value, Math.max(0, dt) * ride.speed, WHEEL.songthaew);
+      // Slower where the road winds.
+      ride.pace += (Math.min(ride.speed, rideTruck.position.x < STEEP && rideTruck.userData.initialized ? 24 : ride.speed) - ride.pace) * (1 - Math.exp(-Math.max(0, dt) * 1.1));
+      ride.distance = Math.min(ride.route.length, ride.distance + Math.max(0, dt) * ride.pace);
+      rideRoll.value = rolled(rideRoll.value, Math.max(0, dt) * ride.pace, WHEEL.songthaew);
+      if (ride.skip && ride.distance >= ride.skip.from) { ride.distance = ride.skip.to; ride.skip = null; ride.pace = Math.min(ride.speed, 24); rideTruck.userData.initialized = false; leapt = true; }
       if (ride.distance >= ride.route.length) ride.active = false;
     }
     const routePose = sampleRoute(ride.route, ride.distance);
     const targetPosition = new THREE.Vector3(routePose.x, groundAt(routePose.x, routePose.z) + 0.035, routePose.z);
     const destinationStop = stops[ride.destinationIndex], remaining = ride.route.length - ride.distance;
     const targetYaw = destinationStop && remaining < 8 ? (destinationStop.yaw || 0) : Math.atan2(routePose.hx, routePose.hz);
-    const targetQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), targetYaw);
+    const on = standing(routePose.x, routePose.z, Math.sin(targetYaw), Math.cos(targetYaw), "songthaew");
+    const targetQuaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan(on.rise), targetYaw, 0, "YXZ"));
+    targetPosition.y = on.y + 0.035;
     rideTruck.visible = true;
     if (!rideTruck.userData.initialized) {
       rideTruck.position.copy(targetPosition); rideTruck.quaternion.copy(targetQuaternion); rideTruck.userData.initialized = true;
@@ -803,7 +812,7 @@ export async function createTraffic(scene, {
     }
     if (rideLit) { rideHeading(); for (const list of [shine, ground]) list.rewind(); lightRide(); for (const list of [shine, ground]) list.resume(); }
     const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(rideTruck.quaternion);
-    const pose = { x: rideTruck.position.x-forward.x*1.1, y: rideTruck.position.y + ROOF_HEIGHT.songthaew, z: rideTruck.position.z-forward.z*1.1, hx: forward.x, hz: forward.z, progress: routePose.progress, active: ride.active || rideTruck.position.distanceTo(targetPosition) > 0.2 };
+    const pose = { x: rideTruck.position.x-forward.x*1.1, y: rideTruck.position.y + ROOF_HEIGHT.songthaew, z: rideTruck.position.z-forward.z*1.1, hx: forward.x, hz: forward.z, leapt, gap: ride.skip ? (ride.skip.from - ride.distance) / ride.pace : null, progress: routePose.progress, active: ride.active || rideTruck.position.distanceTo(targetPosition) > 0.2 };
     return pose;
   }
 

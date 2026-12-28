@@ -1,3 +1,5 @@
+import {HILLS,roadBeds} from './beds.js'
+
 // Blender site coordinates are east/north. GLTF export has already converted Y to -Z.
 export function cityRect({at: [x, z], cut: [l, b, r, t]}) {
   return [x + l, z - t, x + r, z - b]
@@ -18,11 +20,13 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(v, b))
 export const mix = (a, b, t) => a + (b - a) * t
 export const smooth = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t))
 
+// Between four points of the grid the land is two triangles, cut from north-east to south-west: the very ones that terrain.js draws.
 export function elevation({x0, z0, nx, nz, step, unit}, grid) {
   return (x, z) => {
     const u = clamp((x-x0)/step, 0, nx-1), v = clamp((z-z0)/step, 0, nz-1)
-    const i = Math.min(nx-2, Math.floor(u)), j = Math.min(nz-2, Math.floor(v)), k = i+j*nx
-    return unit * mix(mix(grid[k], grid[k+1], u-i), mix(grid[k+nx], grid[k+nx+1], u-i), v-j)
+    const i = Math.min(nx-2, Math.floor(u)), j = Math.min(nz-2, Math.floor(v)), k = i+j*nx, p = u-i, q = v-j
+    const a = grid[k], b = grid[k+1], c = grid[k+nx], e = grid[k+nx+1]
+    return unit * (p+q <= 1 ? a+(b-a)*p+(c-a)*q : e+(c-e)*(1-p)+(b-e)*(1-q))
   }
 }
 
@@ -116,11 +120,16 @@ export function geography(city, coast, hill, {cuts=[],own=[],busy=[]}={}) {
     water.add(w,Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs))
   }
   const inland = (x,z) => x>-4950 && x<4900 && z>-6600 && z<4200
-  const groundAt = (x,z) => {
-    if(inland(x,z)) return x>=-3600 ? 0 : hill(x,z)
+  // The land as the grid has it, and with the beds of the mountain roads.
+  const natural = (x,z) => {
+    if(inland(x,z)) return x>=HILLS ? 0 : hill(x,z)
     const d=shore(x,z)
     return beach(d)+hill(x,z)*smooth(d/18)
   }
+  // Through the temple on the mountain the road goes on; no other modelled place has a street that cars and walkers may use.
+  for(const road of city.roads) if(road.p.some(p=>p[0]<HILLS)) road.keep=true
+  const beds = roadBeds(city.roads,natural,{width:roadWidth,places:cuts,ponds:city.water})
+  const groundAt = (x,z) => x>=HILLS ? natural(x,z) : beds.at(x,z,natural(x,z))
   const wet = (x,z) => water.get(x,z)?.some(p=>inPolygon(x,z,p)) || false
   const isWater = (x,z) => {
     if (insideCut(x,z)) return false
@@ -139,5 +148,5 @@ export function geography(city, coast, hill, {cuts=[],own=[],busy=[]}={}) {
     }
     return null
   }
-  return {...streets,groundAt, insideCut, ownFloor, crowded, isWater, wet, cuts, shore, proximity, hill}
+  return {...streets,groundAt, natural, beds, insideCut, ownFloor, crowded, isWater, wet, cuts, shore, proximity, hill}
 }

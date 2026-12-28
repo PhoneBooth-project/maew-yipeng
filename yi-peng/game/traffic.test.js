@@ -2,13 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { Matrix4, PerspectiveCamera, Scene, Vector3 } from "three";
 import { CollisionWorld } from "./collision.js";
 import { RIVER } from "./wheel.js";
-import { MOUNTAIN_ROAD, RIDE_LANE_OFFSET, SOUTHERN_ROAD, createTraffic, trafficOcclusion, leftLanePoint, nearestRoadNode, offsetRouteLeft, polylineMetrics, sampleRoute, smoothConnector } from "./traffic.js";
+import { RIDE_LANE_OFFSET, SOUTHERN_ROAD, createTraffic, trafficOcclusion, leftLanePoint, nearestRoadNode, offsetRouteLeft, polylineMetrics, sampleRoute, smoothConnector } from "./traffic.js";
 
 describe("traffic route maths", () => {
   test("connectors meet city and scene roads exactly", () => {
-    expect(MOUNTAIN_ROAD[0]).toEqual([-5258.9, -1744.2]);
-    expect(MOUNTAIN_ROAD.at(-2)[0]).toBeCloseTo(-6990, 8);
-    expect(MOUNTAIN_ROAD.at(-2)[1]).toBeCloseTo(-1792.3, 8);
     expect(SOUTHERN_ROAD[0]).toEqual([-2280.1, 4237.5]);
     expect(SOUTHERN_ROAD.at(-1)[0]).toBeCloseTo(-2285.1, 8);
     expect(SOUTHERN_ROAD.at(-1)[1]).toBeCloseTo(4240, 8);

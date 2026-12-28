@@ -62,7 +62,11 @@ None of these organisations made, checked or endorses this project.
 `oldtown.json`, `shops.json`, `temples.json` and `signs/signs.json` are databases derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of
 27 December 2026, 21:18 UTC, and from the outlines above. `buildings.bin` and `city.json` differ from the public ones: streets have the width that was measured between
 the houses, and houses that reached into a street were cut back. `tools/README.md` says what is from the map, what was measured and what is assumed.
-`roofs.bin` (the colour of every roof) and `green.bin` (where it is green) were read from the picture below: contains modified Copernicus Sentinel data 2026.
+`roofs.bin` (the colour of every roof), `green.bin` (where it is green) and `woods.bin` (where the mountain is wooded) were read from the pictures below: contains modified
+Copernicus Sentinel data 2026.
+
+The land around that first box, up to the shore of the game, came later: 1,439 roads, 109 lakes and ponds and the names of the mountain from OpenStreetMap, state of 28 December
+2026; 19,053 houses from Overture Maps, release 2026-12-16.0, with heights from Google Open Buildings 2.5D Temporal, year 2023. `region` in `city.json` says from which number on.
 
 ## Two temples: CC BY 4.0
 

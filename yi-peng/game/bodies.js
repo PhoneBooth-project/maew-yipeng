@@ -418,10 +418,11 @@ export function lamplight(cars){
   list.mesh.name='TRAFFIC_lamplight';list.mesh.renderOrder=.6
   // `part`: how much of the car is there, see veil.js. `far`: from the eye; the lamps of far cars are drawn larger than they are.
   // `blink`: the orange ones are on too.
-  list.add=(kind,x,y,z,hx,hz,part=1,far=0,blink=false)=>{
+  // `rise`: metres up for every metre ahead.
+  list.add=(kind,x,y,z,hx,hz,part=1,far=0,blink=false,rise=0)=>{
     for(let i=0;i<(blink?4:2);i++){
       const [side,up,ahead]=LAMPS[kind][i],r=[.2,.13,.21,.21][i]+far*[.0012,.0006,.001,.001][i],s=i&1?-1:1
-      for(const k of [side,-side])list.put([x+hx*ahead+hz*k,y+up,z+hz*ahead-hx*k,r],[hx*s,hz*s,part,Math.min(i,2)])
+      for(const k of [side,-side])list.put([x+hx*ahead+hz*k,y+up+rise*ahead,z+hz*ahead-hx*k,r],[hx*s,hz*s,part,Math.min(i,2)])
     }
   }
   // A paper lantern shines to all sides.

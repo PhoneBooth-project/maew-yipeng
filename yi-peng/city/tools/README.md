@@ -18,6 +18,26 @@ $U city/tools/oldtown.py osm-old-town.json <new folder> world.json city/oldtown.
 | `clear-streets.py` | measures the room between the houses along every small street, moves its line into the middle, writes its width as `w`, cuts back houses that reach into it |
 | `oldtown.py` | makes the ground of the old town as polygons and lines; `game/oldtown.js` draws them |
 
+```bash
+# the land around the town: roads, houses with heights, lakes, names, woods (see region.py for the folder raw/)
+Q() { curl -A map-reader/1.0 --data-urlencode "data=[out:json][timeout:100];($1);out body geom;" https://overpass-api.de/api/interpreter -o "$2"; }
+#   ways.json    way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|track)(_link)?$"] around the first box: 18.7352,98.8391,18.8723,99.0418 without 18.750,98.937,18.850,99.036
+#   grounds.json way["amenity"="place_of_worship"], way["landuse"="religious"], way["natural"="water"];  lakes.json relation["natural"="water"];  foot.json way["highway"~"^(footway|path|steps|pedestrian)$"]
+#   names.json   node["place"], nwr["tourism"~"viewpoint|attraction|museum|zoo"], nwr["amenity"="place_of_worship"], nwr["natural"~"peak|waterfall"], with "out center tags"
+uvx overturemaps download --bbox=98.8391,18.7352,99.0416,18.8723 -f geojsonseq --type=building -o raw/overture.geojsonl
+uv run --no-project --with rasterio --with numpy python -I tools/heights.py 18.7352 98.8391 18.8723 98.9375 raw/west/   # of the public repo; the same for the north, south and east rims
+U="uv run --no-project --with shapely --with numpy --with pillow --with rasterio python -I"
+$U city/tools/region.py city raw <new folder>              # once; then copy city.json, buildings.bin and roofs.bin into city/
+$U city/tools/woods.py city                                # city/woods.bin
+$U city/tools/region-names.py raw/names.json raw/lakes.json city/maplabels.json
+```
+
+| file | what it does |
+|---|---|
+| `region.py` | the real roads (234 km), houses (19,053) and lakes between the first box and the shore of the game, joined to the streets of the town |
+| `woods.py` | where the mountain is wooded, from the satellite pictures |
+| `region-names.py` | villages, peaks, waterfalls and lakes for the maps |
+
 **From the map:** the lines and names of all streets, lanes, one-way streets, turning lanes, marked crossings, signals, footways, yards, temple grounds, lawns, trees, lamps, the remains of the town wall.
 **Measured:** the width of small streets, from the houses on both sides.
 **Assumed:** the width of footpaths (2.0 m beside primary and secondary streets, 1.7 m beside tertiary ones), the colours of the kerbs (red and white near corners of main streets, yellow and white along the moat),

@@ -49,6 +49,12 @@ On touchscreens the left pad walks and its rim runs. The right pad turns the cam
 
 `game.ui.atlas` in an inspected page has `view`, `dress('map'|'sat'|'hybrid')`, `choose(sign)`, `mark([x, z])`, `find(text)` and `cost`, the milliseconds of the last names and squares.
 
+## The mountain
+
+One function says how high the ground is, `groundAt` of `geography.js`, and everything asks it: grass, asphalt, paint, posts, wheels and paws. Between the points of the 40 m grid the land is two triangles, the very ones that are drawn. `beds.js` lays a bed for every road west of x = -3600: level from edge to edge, smooth along its way, with banks that go over into the hill; ponds up there get a level and a shore. `hillroads.js` draws it: near the camera squares of land down to 1.25 m, asphalt, paint and guard rails, farther off a ribbon over the coarse land. `forest.js` plants trees where the satellite sees crowns (`city/woods.bin`); the same place always has the same trees, and below a big road the forest is thin, so that one sees the town.
+
+`bun test beds.test.js forest.test.js` measures all this: no road askew, no hole between squares, no grass on the asphalt.
+
 ## The airport
 
 Chiang Mai airport lies where it lies: runway 18/36, the taxiways, the stands and the buildings are open data (`city/airport.json`), the hall one can walk into is made up. `airport.js` fetches it when somebody comes near, flies high, or has played for twelve seconds, and builds it in small steps. `airfield.js` is the made-up timetable: somebody lands and somebody takes off every few minutes, and whoever stands on the runway sends a landing one round again. `wings.js` is the small aircraft in the player's hands, and `photo.js` lays the satellite picture (`city/satellite.jpg`) over the land seen from above.

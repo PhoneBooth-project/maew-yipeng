@@ -9,7 +9,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {bareCity} from '../../game/bare-city.js'
 import {findWay,lengthOf,stepper} from '../../game/footing.js'
 import {feet,laneOf,packPath,readPaths,wheels} from '../../game/route.js'
-import {MOUNTAIN_ROAD,SOUTHERN_ROAD} from '../../game/traffic.js'
+import {SOUTHERN_ROAD} from '../../game/traffic.js'
 import {cityRect,contains,inPolygon} from '../../game/geography.js'
 import {buildWorld} from '../src/world.js'
 import streets from '../../game/shut-streets.json'
@@ -45,7 +45,7 @@ for(const e of all.values()){
   end()
 }
 // Pieces that hang together with no street are of no use: keep what the network reaches from Tha Phae Gate.
-const extra=[MOUNTAIN_ROAD,SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,n:'',keep:true})),roads=[...city.roads,...extra]
+const extra=[SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,n:'',keep:true})),roads=[...city.roads,...extra]
 function reached(net,start){
   const seen=new Uint8Array(net.X.length),todo=[start];seen[start]=1
   while(todo.length){const n=todo.pop();for(let i=net.first[n];i<net.first[n+1];i++){const b=net.B[net.out[i]];if(!seen[b]){seen[b]=1;todo.push(b)}}}
@@ -62,10 +62,11 @@ const zones=[]
     const hub={x:place.spawn.x,y:place.spawn.y,z:place.spawn.z},doors=[]
     for(let n=0;n<net.X.length;n++){
       const x=net.X[n],z=net.Z[n]
-      // Of a road that runs through only its end counts.
-      if(!live[n]||net.meet[n]>1&&place.id==='doisuthep'||!within(x,z,30)||net.meet[n]>1&&!within(x,z,beside))continue
-      if(!within(x,z,beside+2)&&net.meet[n]!==1)continue
-      if(doors.some(d=>hypot(d.x-x,d.z-z)<(place.own?24:7)))continue
+      // The road to the temple on the mountain runs through its forecourt: there one gets off.
+      const past=place.id==='doisuthep'&&within(x,z,0)
+      if(!live[n]||!past&&(!within(x,z,30)||net.meet[n]>1&&!within(x,z,beside)))continue
+      if(!past&&!within(x,z,beside+2)&&net.meet[n]!==1)continue
+      if(doors.some(d=>hypot(d.x-x,d.z-z)<(place.own?24:past?18:7)))continue
       doors.push({x,z})
     }
     const got=[]
@@ -176,6 +177,7 @@ for(const it of list.places){
     const from=foot.near(door[0],door[1],60).find(s=>alive[foot.A[s.edge]]&&clear(s.x,s.z,.3)),way=from&&findWay(collision,{x:from.x,z:from.z,y:collision.floorHeight(from.x,from.z,geo.groundAt(from.x,from.z)+2)?.y??0},{x:door[0],z:door[1]},{reach:140,most:60000})
     if(way){tail=way.map(p=>[r1(p.x),r1(p.z)]);tail[tail.length-1]=door}else console.warn('no last steps to',it.id)
   }
+  if(!door){console.warn('NO WAY to',it.id,'kerb',kerb?.join(','),'left out');continue}
   const o={id:it.id,n:it.n,en:it.en,kind:it.kind,at,door,kerb,...it.front?{front:it.front}:{},zone:it.zone??null,...tail?{tail}:{},...it.high?{high:it.high}:{},...it.look||hall?{look:look.map(r1)}:{},...it.fact?{fact:it.fact,...it.src?{src:it.src}:{}}:{}}
   out.push(o)
   console.log(it.id.padEnd(15),'at',at.join(','),'door',door?.join(','),door?round(hypot(door[0]-look[0],door[1]-look[1]))+'m':'','kerb',kerb?.join(','),name,kerb?round(hypot(kerb[0]-door[0],kerb[1]-door[1]))+'m to the door':'')

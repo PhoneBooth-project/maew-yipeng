@@ -355,6 +355,8 @@ export function createHouses(data,scene,options={}){
       for(const t of tiles){
         const d=Math.hypot(Math.max(0,Math.abs(t.x-eyeX)-TILE/2),Math.max(0,Math.abs(t.z-eyeZ)-TILE/2)),{mesh}=t
         mesh.visible=(high>120||d<(lite?1200:1600))
+        // A handful of houses seven kilometres away is less than a dot each. From high up they are still the lights of a village.
+        if(d>7000&&high<700&&t.rows.length<400)mesh.visible=false
         const e=high>700?Math.hypot(d,high)/bare:0
         if(e>GONE)mesh.visible=false
         // The houses farther off are behind these in every reflection.

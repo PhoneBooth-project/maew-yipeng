@@ -608,6 +608,8 @@ function shadows(scene,u){
       }else if(o.name==='AIRPORT'){
         // Its squares are 260 m wide, with their middle and their reach in the shape.
         for(const m of o.children)if(m.visible&&m.name==='AIRPORT_HOUSES'&&near(m.geometry.boundingSphere.center,m.geometry.boundingSphere.radius))out.push(m)
+      }else if(o.name==='FOREST'){for(const m of o.children)if(m.count&&(kind==='near'||/^FOREST_(PLAIN|THIN)$/.test(m.name)))out.push(m)
+      }else if(o.name==='HILL_ROADS'){if(kind==='near')for(const m of o.children)if(m.visible&&m.name==='HILL_RAILS'&&near(m.geometry.boundingSphere.center,120))out.push(m)
       }else if(o.name==='PhanTaoLeafCards')out.push(...o.children)
       else if(kind==='near'&&o.name.startsWith('TRAFFIC_'))for(const m of o.children)if(m.name==='TRAFFIC_RIDE_stops')out.push(m)
     }
@@ -615,7 +617,7 @@ function shadows(scene,u){
   // Houses that are still being built and trees that were packed anew ask for a new picture.
   let watched=null
   function stamp(){
-    watched??=['CITY_BUILDINGS','CITY_TREE_LEAVES','CITY_KIT_RAIN_TREES'].map(name=>scene.getObjectByName(name))
+    watched??=['CITY_BUILDINGS','CITY_TREE_LEAVES','CITY_KIT_RAIN_TREES','FOREST_FULL'].map(name=>scene.getObjectByName(name))
     const [houses,...trees]=watched
     return (houses?.children.length??0)+trees.reduce((sum,m)=>sum*4096+(m?.instanceMatrix.version??0),0)
   }

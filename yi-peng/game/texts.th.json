@@ -126,6 +126,7 @@
    {"id": "moat", "n": "รอบคูเมือง ห้าประตู สี่แจ่ง", "how": "car", "until": "kerb", "round": true, "stops": ["thaphae", "siphum", "changphueak", "hualin", "suandokgate", "kuhueang", "saenpung", "chiangmaigate", "katam"]},
    {"id": "evening", "n": "เย็นวันถนนคนเดิน", "how": "walk", "hour": 1, "stops": ["thaphae", "street", "phantao", "mangraishrine", "threekings"]},
    {"id": "elephant", "n": "ตามรอยช้างเผือกขึ้นดอย", "how": "car", "stops": ["suandok", "changphueak", "doisuthep"]},
+   {"id": "doi", "n": "ขึ้นดอยไปดูซากุระ", "how": "car", "stops": ["phalat", "viewpoint", "doisuthep", "phuphing", "doipui", "khunchangkhian"]},
    {"id": "river", "n": "จากท่าแพไปริมปิง", "how": "walk", "stops": ["buppharam", "saenfang", "warorot", "ketkaram", "ping"]},
    {"id": "planes", "n": "ขับไปดูเครื่องบิน", "how": "car", "stops": ["sisuphan", "airport"]}
   ],

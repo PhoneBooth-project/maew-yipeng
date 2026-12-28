@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {beach,contains,smooth} from './geography.js'
+import {contains} from './geography.js'
+import {HILLS} from './beds.js'
 import {UNSEEN} from './sight.js'
 
 function geometry(points,indices){
@@ -32,7 +33,8 @@ export function seaPlane(cut){
 }
 
 export function makeTerrain(scene,city,geo,surface){
-  const land=surface('LAND')
+  // The waters of the plain are cut out of the land as one sees it from anywhere. A mountain in front of them must not get their holes: its land knows nothing of them.
+  const land=surface('LAND'),hill=surface('LAND')
   Object.assign(land,{stencilWrite:true,stencilFunc:T.NotEqualStencilFunc,stencilRef:1,stencilWriteMask:0})
   const add=(geo,mat,order=0)=>{
     const mesh=new T.Mesh(geo,mat)
@@ -43,12 +45,11 @@ export function makeTerrain(scene,city,geo,surface){
   // Refine shore cells to resolve both sides of the 32 m tidal strip.
   const tiles=[]
   for(let tx=-16000; tx<6400; tx+=1600) for(let tz=-9600;tz<6400;tz+=1600){
-    const vertices=[],indices=[],ids=new Map()
+    const vertices=[],indices=[],ids=new Map(),squares=new Uint32Array(3200)
     function vertex(x,z){
       const key=x*50000+z
       if(ids.has(key)) return ids.get(key)
-      const d=geo.shore(x,z), y=beach(d)+geo.hill(x,z)*smooth(d/18)
-      const id=vertices.length/3
+      const y=geo.natural(x,z), id=vertices.length/3
       vertices.push(x,y,z)
       ids.set(key,id)
       return id
@@ -64,18 +65,22 @@ export function makeTerrain(scene,city,geo,surface){
       const a=vertex(x,z),b=vertex(x+w,z),c=vertex(x,z+w),e=vertex(x+w,z+w)
       indices.push(a,c,b,b,c,e)
     }
-    for(let x=tx;x<tx+1600;x+=40)for(let z=tz;z<tz+1600;z+=40)cell(x,z,40)
+    // hillroads.js takes single squares away where it lays finer ones.
+    for(let i=0;i<40;i++)for(let j=0;j<40;j++){squares[80*i+2*j]=indices.length;cell(tx+40*i,tz+40*j,40);squares[80*i+2*j+1]=indices.length}
     if(!indices.length)continue
-    const tile=add(geometry(vertices,indices),land)
+    const steep=squares[80*Math.min(40,Math.max(0,(HILLS-tx)/40))]??indices.length,tile=add(geometry(vertices,indices),steep>=indices.length?hill:steep?[hill,land]:land)
+    if(Array.isArray(tile.material)){tile.geometry.addGroup(0,steep,0);tile.geometry.addGroup(steep,indices.length-steep,1)}
+    tile.userData.at=[tx,tz];tile.userData.squares=squares
     // Only hills rise into a reflection.
     if(!vertices.some((v,i)=>i%3===1&&v>12))tile.layers.set(UNSEEN)
     tiles.push(tile)
   }
 
   // Stencil only the actual bank openings. Depth then reveals the river at -1.4 m.
-  const positions=[],banks=[],indices=[]
+  const positions=[],banks=[],indices=[],high=new Set(geo.beds.pools.filter(o=>o.level!==null).map(o=>o.p))
   for(const polygon of city.water) {
-    if(polygon.length<3) continue
+    // The ponds on the mountain have a level of their own and are drawn by hillroads.js.
+    if(polygon.length<3||high.has(polygon)) continue
     const shape=polygon.map(([x,z])=>new T.Vector2(x,z))
     const triangles=T.ShapeUtils.triangulateShape(shape,[])
     const start=positions.length/3
@@ -109,5 +114,6 @@ export function makeTerrain(scene,city,geo,surface){
   sea.position.y=-2
   sea.renderOrder=1
   sea.layers.set(UNSEEN)
+  tiles.material=hill
   return tiles
 }
