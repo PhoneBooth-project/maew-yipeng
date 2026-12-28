@@ -77,6 +77,8 @@ game.tick(35)
 
 The places stand in `city/places.json`: door for feet, kerb for cars, one sentence with its source. Names, entrances and sentences are written by hand in `city/tools/places-list.json`; `bun city/tools/places.mjs <Overpass answers>` works out the rest from the map and from the houses and walls of the game. Run it again when streets or houses change.
 
+At the wheel the guide overtakes as a driver does: it looks whether the lane beside is free for as long as it needs, whether anybody comes the other way, whether the one in front is about to turn and whether the street is wide enough; it goes by with room to spare and comes back in, or falls back when somebody comes after all (`overtake`, `passing` in `guide.js`, scenes in `pass.test.js`).
+
 `bun guide-check.js walk|car gate|random [ids]` sends a robot to every place through the real city and its traffic, without a picture, and writes down whether it arrives and where it was stuck.
 
 ## For any web space

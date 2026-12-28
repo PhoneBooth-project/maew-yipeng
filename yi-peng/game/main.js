@@ -443,6 +443,7 @@ const sawRed=traffic.crossings?redWatch(traffic.crossings):()=>false
 let halting=false,shaken=0,angry=null,lowAt=0
 const told=new Set()
 const once=(name,seconds)=>{if(!told.has(name)){told.add(name);say(words.drive[name+(touchscreen?'_touch':'')],seconds)}}
+let passed=false,passTold=0
 function drive(dt,input){
   const idle=drone.on||ui.open,asked=!idle&&Boolean(input.x||input.z),led=lead.leads&&lead.stage==='drive'
   if(!traffic.mine){
@@ -460,6 +461,8 @@ function drive(dt,input){
   car.x=clamp(car.x,LIMITS[0],LIMITS[2]);car.z=clamp(car.z,LIMITS[1],LIMITS[3])
   traffic.follow(camera.position)
   if(car.air&&!was)talk.tell(plane?'fly':'lift',-1,2)
+  // When the granny at the wheel passes somebody, she says so. Not every time.
+  const passes=led&&lead.passing;if(passes&&!passed&&elapsed>passTold){passTold=elapsed+40;talk.tell('pass',-1,1)}passed=passes
   if(plane){
     if(!car.air&&car.speed>WINGS.lift&&!high)once('plane_up',3)
     if(car.held&&elapsed>lowAt){lowAt=elapsed+6;say(words.drive.no_strip,3)}

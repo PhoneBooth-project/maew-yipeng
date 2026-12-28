@@ -184,8 +184,9 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     const a=sin(car.yaw),b=cos(car.yaw),w=radius+more,l=half+more
     return [[w,0],[w,-l*.6],[-w,0],[-w,-l*.6],[0,-l],[0,l]].map(([left,on])=>({x:car.x+b*left+a*on,z:car.z-a*left+b*on}))
   }
-  // Whom the others see: nose, middle and tail, and a spot in front as far as it goes in the next moment.
-  car.seen=()=>boat||car.air&&car.height>2.5?[]:[half,0,-half,half+2+max(0,ahead())*.7].map(o=>({x:car.x+sin(car.yaw)*o,z:car.z+cos(car.yaw)*o,r:radius}))
+  // Whom the others see: nose, middle and tail, and a spot in front as far as it goes in the next moment. `by`: that spot is only where it will be. One that
+  // drives in front of it must not brake for that.
+  car.seen=()=>boat||car.air&&car.height>2.5?[]:[half,0,-half,half+2+max(0,ahead())*.7].map((o,i)=>({x:car.x+sin(car.yaw)*o,z:car.z+cos(car.yaw)*o,r:radius,...i===3?{by:car}:{}}))
   return car
 }
 

@@ -42,7 +42,7 @@ export async function rehearsal({cars=1500,seed=7}={}){
       game.lines++;if(traffic.lights.halt(f.node.id,a.edge.id,a.ux,a.uz)>=0){game.reds++;game.log.push('red at '+[f.x,f.z].map(v=>v.toFixed(0)))}
     }
   }
-  game.lines=game.reds=0
+  game.lines=game.reds=game.bumps=0
   game.frame=(dt=1/60)=>{
     game.t+=dt;const p=kitten.position
     traffic.walkers=game.mode==='walk'?[p]:[];traffic.runner=null;camera.position.set(p.x,p.y+2,p.z-4)
@@ -53,7 +53,7 @@ export async function rehearsal({cars=1500,seed=7}={}){
       kitten.update(dt,{x:-(w?.x??0),z:w?.z??0,run:w?.run,cameraYaw:0},collision)
     }else{
       const car=traffic.mine??traffic.takeWheel(room)
-      for(let i=0;i<(g.leads?g.pace:1)&&car;i++){const hand=g.drive(dt,car);car.step(dt,hand??{hand:true});if(car.hit>4){const n=traffic.nearestVehicle(car.x+car.hx*2,car.z+car.hz*2,2.6);game.log.push('hit '+car.hit.toFixed(1)+' '+(n?n.kind:'wall')+' at '+[car.x,car.z].map(v=>v.toFixed(0))+(car.air?' in the air':''))}game.hit=Math.max(game.hit??0,car.hit);watch(car)}
+      for(let i=0;i<(g.leads?g.pace:1)&&car;i++){const hand=g.drive(dt,car);car.step(dt,hand??{hand:true});if(car.hit>1.5&&game.t-(game.bumped??-9)>1&&traffic.nearestVehicle(car.x+car.hx,car.z+car.hz,3)){game.bumps++;game.bumped=game.t}if(car.hit>4){const n=traffic.nearestVehicle(car.x+car.hx*2,car.z+car.hz*2,2.6);game.log.push('hit '+car.hit.toFixed(1)+' '+(n?n.kind:'wall')+' at '+[car.x,car.z].map(v=>v.toFixed(0))+(car.air?' in the air':''))}game.hit=Math.max(game.hit??0,car.hit);watch(car)}
       const pose=traffic.riderPose();if(pose)kitten.setRidePose(pose,Math.atan2(pose.hx,pose.hz))
     }
     traffic.hang(dt,game.t)
@@ -72,13 +72,13 @@ if(import.meta.main){
   for(let i=0;i<shard*3;i++)spot()
   for(const p of list){
     const start=from==='gate'?[800.8,61.1]:from==='random'?spot():from.split(',').map(Number);game.put(...start)
-    game.log.length=0;game.said=null;game.hit=game.lines=game.reds=0;g.stop();g.pace=+(process.env.PACE??1);const c0={...g.counts},t0=game.t;let still=0,worst=0,far=0,last=kitten.position.clone(),slow=0,where=''
+    game.log.length=0;game.said=null;game.hit=game.lines=game.reds=game.bumps=0;g.stop();g.pace=+(process.env.PACE??1);const c0={...g.counts},t0=game.t;let still=0,worst=0,far=0,last=kitten.position.clone(),slow=0,where=''
     const began=performance.now(),ok=g.go(p,how),planned=g.left()?.metres??0
     while(ok&&g.on&&game.t-t0<limit){
       game.frame();const d=Math.hypot(kitten.position.x-last.x,kitten.position.z-last.z);far+=d;last.copy(kitten.position)
       if(g.stage!=='call')still=d<.004*g.pace?still+1/60:0;if(still>worst){worst=still;where=[last.x,last.z].map(v=>v.toFixed(0)).join()+' '+g.stage}
     }
     const c=g.counts,miss=Math.hypot(kitten.position.x-p.door[0],kitten.position.z-p.door[1])
-    console.log([game.said==='there'&&miss<2.5?'arrived':ok?'FAILED '+game.said+' at '+[last.x,last.z].map(v=>v.toFixed(0))+' '+g.stage:'NO WAY',how,p.id.padEnd(14),'from',start.map(v=>v.toFixed(0)).join(),'planned',planned.toFixed(0),'went',far.toFixed(0)+'m',(game.t-t0).toFixed(0)+'s','longest stop',worst.toFixed(1)+'s',worst>6?'('+where+')':'','hops',c.hops-c0.hops,'lifts',c.lifts-c0.lifts,'replans',c.replans-c0.replans,how==='car'?'hit '+game.hit.toFixed(1)+' lights '+game.lines+' red '+game.reds:'',game.log.slice(0,4).join('; '),((performance.now()-began)/1000).toFixed(0)+'s of work'].join(' '))
+    console.log([game.said==='there'&&miss<2.5?'arrived':ok?'FAILED '+game.said+' at '+[last.x,last.z].map(v=>v.toFixed(0))+' '+g.stage:'NO WAY',how,p.id.padEnd(14),'from',start.map(v=>v.toFixed(0)).join(),'planned',planned.toFixed(0),'went',far.toFixed(0)+'m',(game.t-t0).toFixed(0)+'s','longest stop',worst.toFixed(1)+'s',worst>6?'('+where+')':'','hops',c.hops-c0.hops,'lifts',c.lifts-c0.lifts,'replans',c.replans-c0.replans,how==='car'?'hit '+game.hit.toFixed(1)+' bumps '+game.bumps+' passed '+(c.passes-c0.passes)+' shy '+(c.shies-c0.shies)+' lights '+game.lines+' red '+game.reds:'',game.log.slice(0,4).join('; '),((performance.now()-began)/1000).toFixed(0)+'s of work'].join(' '))
   }
 }

@@ -344,6 +344,16 @@ export function createDrivers(graph, fleet, random, hidden = null, lights = null
     return true;
   }
 
+  // Nobody changes into the car that a player drives, nor into anybody on foot.
+  function beside(i, l, walkers) {
+    const k = edge[i], goal = left[k] - pitch[k] * l;
+    for (const w of walkers) {
+      const dx = w.x - X[i], dz = w.z - Z[i], r = w.r ?? .55;
+      if (Math.abs(dx * HX[i] + dz * HZ[i]) < half[i] + r + 3 + speed[i] * .5 && Math.abs(dxSide(w.x, w.z, k) - goal) < width[i] + r + .5) return true;
+    }
+    return false;
+  }
+
   function changeLane(i, l) {
     from[i] = lane[i]; lane[i] = l; change[i] = 0; cooldown[i] = now + 3;
   }
@@ -423,9 +433,9 @@ export function createDrivers(graph, fleet, random, hidden = null, lights = null
       }
     } else if (waiting[i] >= 0) dequeue(i);
     if (lanes[edge[i]] > 1 && now >= cooldown[i] && from[i] < 0 && speed[i] > 4 && !pull[i]) {
-      if (lead >= 0 && gap < 32 && speed[lead] + 1.2 < v && canChange(i, lane[i] + 1)) {
+      if (lead >= 0 && gap < 32 && speed[lead] + 1.2 < v && canChange(i, lane[i] + 1) && !beside(i, lane[i] + 1, walkers)) {
         changeLane(i, lane[i] + 1);
-      } else if (lane[i] && canChange(i, lane[i] - 1)) changeLane(i, lane[i] - 1);
+      } else if (lane[i] && canChange(i, lane[i] - 1) && !beside(i, lane[i] - 1, walkers)) changeLane(i, lane[i] - 1);
     }
     if (lead >= 0) v = Math.min(v, follow(gap, speed[lead]));
     if (zipper >= 0) {
@@ -461,6 +471,8 @@ export function createDrivers(graph, fleet, random, hidden = null, lights = null
       const w = walkers[j], dx = w.x - X[i], dz = w.z - Z[i];
       const along = dx * HX[i] + dz * HZ[i], r = w.r ?? .55;
       if (along < 0 || along > 40 || Math.abs(dx * HZ[i] - dz * HX[i]) > width[i] + r + .45) continue;
+      // The spot where a car behind this one will be in a moment is no reason to brake.
+      if (w.by && (w.by.x - X[i]) * HX[i] + (w.by.z - Z[i]) * HZ[i] < 0 && w.by.hx * HX[i] + w.by.hz * HZ[i] > .5) continue;
       const space = Math.max(0, along - half[i] - r - 1.5);
       pedestrian[i] = 1;
       brakeAt[i] = Math.min(brakeAt[i], odometer[i] + space);
@@ -631,7 +643,19 @@ export function createDrivers(graph, fleet, random, hidden = null, lights = null
       else stopped[i] += dt;
     }
   }
-  return {X, Z, HX, HZ, speed, ON, respawns, edge, lane, distance, step, remove, rejoin,
+  // Does this one turn off within `far` metres? 1: to the right, -1: to the left, 0: no. Whoever wants to pass it has to know.
+  function turns(i, far) {
+    let d = -distance[i];
+    for (let t = 0; t + 1 < count[i]; t++) {
+      const k = at(i, t), b = at(i, t + 1);
+      d += len[k];
+      if (d > far) break;
+      if (ux[k] * ux[b] + uz[k] * uz[b] < .8) return ux[k] * uz[b] - uz[k] * ux[b] > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
+  return {X, Z, HX, HZ, speed, ON, respawns, edge, lane, distance, step, remove, rejoin, turns,
     // Starts again somewhere else, out of sight.
     again(i, eye, drawLimit = 0) { spawn(i, eye, drawLimit); return Boolean(ON[i]); },
     // Car i stops and waits for `who`, a moving {x, z}. -1: nobody waits.
