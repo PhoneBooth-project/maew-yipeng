@@ -10,6 +10,10 @@ from pathlib import Path
 from serve import ALLOWED, ROOT, start_files
 
 SITE = "https://maew-yipeng.pages.dev/"
+# The picture of a shared link, 1200 x 630, in docs/media of the public repository. A new picture gets a new name: Facebook, LINE and X keep
+# the old one under its address.
+SHARE = "share-play.jpg"
+SHOWN = "แหมวน้อยกอดโคมสว่างหน้าประตูท่าแพ ยายสายยกมือถือถ่าย ยายศรีโบกพัด ข้างรถแดง"
 RULES = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
          "style-src 'self' 'unsafe-inline'; connect-src 'self' blob:")
 
@@ -23,7 +27,10 @@ def head(page):
   <meta name="description" content="{words}">
   <meta property="og:title" content="{title}"><meta property="og:description" content="{words}">
   <meta property="og:type" content="website"><meta property="og:url" content="{SITE}play/">
-  <meta property="og:image" content="{SITE}media/share.jpg"><meta name="twitter:card" content="summary_large_image">
+  <meta property="og:site_name" content="{title}"><meta property="og:locale" content="th_TH">
+  <meta property="og:image" content="{SITE}media/{SHARE}"><meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{SHOWN}">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{SITE}media/{SHARE}">
   """
     page = page.replace('<html lang="th">', '<html lang="th" data-alone>').replace('<link rel="icon" href="data:,">', '<link rel="icon" href="./game/icon.png">')
     return page.replace('<link rel="manifest"', more + '<link rel="manifest"', 1)
