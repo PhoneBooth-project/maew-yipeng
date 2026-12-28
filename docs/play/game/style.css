@@ -136,6 +136,8 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 .touch #new-card{top:calc(var(--top) + 52px);right:var(--east)}
 .touch #action,.touch.riding #action{left:auto;translate:none;right:var(--east);bottom:calc(var(--low) + var(--pad) + 80px)}
 .touch #toast{top:calc(var(--top) + 182px);bottom:auto;white-space:normal;width:max-content;max-width:94%}
+/* Below the switch of who drives. */
+@media (orientation:portrait){.touch.riding:not(.flying,.guided) #toast{top:calc(var(--top) + 224px)}}
 .touch #photo{bottom:auto;top:var(--top)}
 @media(orientation:landscape) and (max-height:520px){
   .bubble{font-size:13px;line-height:1.45;max-width:230px;padding:5px 12px 6px}

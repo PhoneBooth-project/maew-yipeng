@@ -1,4 +1,5 @@
 import {describe,expect,test} from 'bun:test'
+import {readFileSync} from 'node:fs'
 import {PerspectiveCamera,Vector3} from 'three'
 import {CollisionWorld,pointInPolygon} from './collision.js'
 import {conductor,roaming,reading,showing,viewpoint} from './tours.js'
@@ -71,6 +72,11 @@ describe('a ride without an end',()=>{
     const all=roaming(places,{x:0,z:0,hx:0,hz:1});expect(new Set(all).size).toBe(all.length);expect(all).not.toContain('s');expect(all).not.toContain('m')
     // Too far for a next stop, but better than none at the start.
     expect(all).not.toContain('e');expect(roaming(places,{x:9000,z:900,hx:0,hz:0})[0]).toBe('e')
+  })
+  test('on the mountain it stays on the mountain, up to the last village',()=>{
+    const real=JSON.parse(readFileSync(new URL('../city/places.json',import.meta.url),'utf8')).places,list=roaming(real,{x:-6400,z:-420,hx:1,hz:0})
+    expect(new Set(list)).toEqual(new Set(['viewpoint','phalat','doisuthep','phuphing','doipui','khunchangkhian']));expect(list.at(-1)).toBe('khunchangkhian')
+    const town=roaming(real,{x:700,z:0,hx:0,hz:1});expect(town.length).toBeGreaterThan(15);for(const id of ['viewpoint','doisuthep','doipui','doikham','nightsafari'])expect(town).not.toContain(id)
   })
   test('has no numbers, skips a place without a way, and begins anew when all have been seen',()=>{
     const log=[],guide={on:false,goal:null,go(p){log.push(p.id);guide.goal=p;guide.on=p.id!=='b';return true},stop(){guide.on=false},pause(){},resume(){}};let done=0

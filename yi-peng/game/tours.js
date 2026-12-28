@@ -52,14 +52,15 @@ export function showing(camera,{seconds:swing=1.5}={}){
 }
 
 // Where to next when nobody has named a place: the near ones first, rather ahead than back, and none twice. at: {x,z,hx,hz}, the car.
-// Only what lies in town and has a kerb to stop at.
-export function roaming(places,{x,z,hx=0,hz=0},{most=30,reach=2800}={}){
-  const left=places.filter(p=>p.kerb&&!/^(school|hospital|civic|mountain|dream|airport)$/.test(p.kind)),out=[]
+// Only what lies in town and has a kerb to stop at. Whoever is on the mountain already stays there: from one view, temple or village to the next.
+const FOOT=-4700
+export function roaming(places,{x,z,hx=0,hz=0},{most=30,reach=x<FOOT?4500:2800}={}){
+  const up=x<FOOT,left=places.filter(p=>p.kerb&&(up?p.kerb[0]<FOOT&&/^(mountain|temple)$/.test(p.kind):!/^(school|hospital|civic|mountain|dream|airport)$/.test(p.kind))),out=[]
   while(out.length<most&&left.length){
     let best=-1,least=Infinity,far=0
     left.forEach((p,i)=>{
       const dx=p.kerb[0]-x,dz=p.kerb[1]-z,d=hypot(dx,dz);if(d<70&&left.length>1)return
-      const cost=d*(1.3-.6*((dx*hx+dz*hz)/(d||1)));if(cost<least){least=cost;best=i;far=d}
+      const cost=up?d:d*(1.3-.6*((dx*hx+dz*hz)/(d||1)));if(cost<least){least=cost;best=i;far=d}
     })
     if(best<0||out.length&&far>reach)break
     const [p]=left.splice(best,1);out.push(p.id);hx=(p.kerb[0]-x)/(far||1);hz=(p.kerb[1]-z)/(far||1);[x,z]=p.kerb
