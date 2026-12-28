@@ -44,9 +44,6 @@ def main(out):
     game = ROOT / "game"
     subprocess.run(["bun", "build", "main.js", "--target=browser", "--minify", "--outfile", str(out.resolve() / "game/bundle.js")], cwd=game, check=True,
                    env={**os.environ, "NODE_PATH": str(game / "node_modules")}, stdout=subprocess.DEVNULL)
-    # Whoever copies the folder gets the notices with it.
-    for name in ("city/NOTICE.md", "city/LICENSE", "lib/fonts/OFL.txt"):
-        shutil.copyfile(ROOT / name, out / name)
     (out / "licences.txt").write_text("\n\n".join(f"{name}\n\n{(game / 'node_modules' / name / 'LICENSE').read_text()}" for name in ("three", "three-mesh-bvh")))
     (out / "game/files.json").write_text(json.dumps(start_files()))
     (out / "game/online.json").write_text('{"ready": false}')

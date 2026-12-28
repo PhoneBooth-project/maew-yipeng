@@ -1,6 +1,6 @@
 import {describe,expect,test} from 'bun:test'
 import {readFileSync} from 'node:fs'
-import {hangings} from './houses-near.js'
+import {hangings,plainParts,roundBoardUV} from './houses-near.js'
 import {plan} from './house-plan.js'
 
 const words=JSON.parse(readFileSync(new URL('../city/signs/signs.json',import.meta.url),'utf8')).shops,number=new Map(words.map((w,i)=>[w,i]))
@@ -20,6 +20,24 @@ describe('what hangs on the walls',()=>{
     for(let id=0;id<200;id++)for(const h of hangings(row,make(id),5,null,number)){
       expect(h.y).toBeGreaterThanOrEqual(5);expect(h.y).toBeLessThan(5+9.7);expect(Number.isFinite(h.x+h.z+h.yaw)).toBeTrue()
       if(!/^(WATER|DISH)/.test(h.part))expect(h.z).toBeLessThanOrEqual(.001)
+    }
+  })
+  test('selected short kinds use a truly round projecting board',()=>{
+    const round=new Set(['nails']),seen=[]
+    for(let id=0;id<40;id++)seen.push(...hangings(row,make(id),0,[{word:'nails',x:2,z:0}],number,true,round).filter(h=>h.sign===words.indexOf('nails')))
+    expect(seen.some(h=>h.part==='SIGN_FLAT')).toBeTrue();expect(seen.some(h=>h.part==='SIGN_ROUND')).toBeTrue();expect(seen.some(h=>h.part==='SIGN_BLADE')).toBeFalse()
+    const g=plainParts().getObjectByName('SIGN_ROUND').geometry;g.computeBoundingBox();const {min,max}=g.boundingBox
+    expect(max.x-min.x).toBeLessThan(.01);expect(max.y-min.y).toBeCloseTo(1.12,2);expect(max.z-min.z).toBeCloseTo(1.12,2)
+    const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,faces=new Set()
+    for(let i=0;i<p.count;i++){
+      const side=Math.sign(n.getX(i));faces.add(side)
+      if(Math.abs(uv.getX(i)-.5)>.05)expect(side*(uv.getX(i)-.5)*(p.getZ(i)-.55)).toBeLessThan(0)
+    }
+    expect([...faces].sort()).toEqual([-1,1]);expect(g.index.count).toBe(144)
+    for(const board of [1,12,20,34]){
+      const [left,top]=roundBoardUV(board,0,0),[right,bottom]=roundBoardUV(board,1,1),col=board%16,row=Math.floor(board/16)
+      expect(left).toBeCloseTo((col*128+5.5)/2048,12);expect(right).toBeCloseTo((col*128+117.5)/2048,12)
+      expect(top).toBeCloseTo((512+row*192+40)/1280,12);expect(bottom).toBeCloseTo((512+row*192+152)/1280,12)
     }
   })
   test('every board says something, and a street has more than one kind of thing',()=>{

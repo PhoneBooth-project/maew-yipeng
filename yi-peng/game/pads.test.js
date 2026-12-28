@@ -1,5 +1,5 @@
 import {test,expect} from 'bun:test'
-import {deflect,running,drift,mainAction,meant,FINGER,REST,RIM,KEEP} from './pads.js'
+import {boardingAction,canChauffeur,deflect,running,drift,gamepadY,mainAction,meant,FINGER,REST,RIM,KEEP} from './pads.js'
 
 test('the middle of a pad is still, the rim is full power, up is forward',()=>{
   expect(deflect(5,3,60)).toMatchObject({x:0,y:0,power:0})
@@ -27,8 +27,8 @@ test('the big button does what there is to do here, and jumps when there is noth
   expect(mainAction()).toBe('jump')
   expect(mainAction({word:'ขึ้นรถ'})).toBe('use')
   expect(mainAction({word:'ลงรถ',ride:true})).toBe('use')
-  // Driven round by our wish it stops the car; it never jumps in one, and in a car without a word it is not there.
-  expect(mainAction({ride:true,led:true})).toBe('pause');expect(mainAction({ride:true})).toBe(null)
+  expect(mainAction({ride:true,led:true})).toBe('jump');expect(mainAction({ride:true})).toBe(null)
+  expect(mainAction({ride:true,led:true,word:'ลงรถ'})).toBe('jump')
   // The drone comes home, or follows the car below it. In a photo it is the shutter, whatever is near.
   expect(mainAction({drone:true})).toBe('home');expect(mainAction({drone:true,ride:true})).toBe('home');expect(mainAction({drone:true,word:'ตามรถคันนี้'})).toBe('use')
   expect(mainAction({photo:true,word:'ขึ้นรถ'})).toBe('save')
@@ -46,4 +46,20 @@ test('the view comes round behind the kitten, but not when it walks towards us',
   expect(drift(0,3.1,1,.1)).toBe(0)
   expect(drift(3.1,-3.1,1,.1)).toBeGreaterThan(0)
   expect(drift(0,.8,0,.1)).toBe(0)
+})
+test('gamepad Y switches once per press',()=>{
+  const pad={connected:true,buttons:Array.from({length:4},()=>({pressed:false}))}
+  expect(gamepadY(pad,false)).toEqual({pressed:false,down:false})
+  pad.buttons[3].pressed=true
+  expect(gamepadY(pad,false)).toEqual({pressed:true,down:true})
+  expect(gamepadY(pad,true)).toEqual({pressed:false,down:true})
+  pad.buttons[3].pressed=false
+  expect(gamepadY(pad,true)).toEqual({pressed:false,down:false})
+})
+test('boarding keeps a chosen goal, resumes a paused one, or begins a sightseeing ride in every vehicle',()=>{
+  expect(boardingAction({hasGoal:true})).toBe('keep')
+  expect(boardingAction({hasGoal:true,paused:true})).toBe('resume')
+  expect(boardingAction()).toBe('roam')
+  for(const kind of ['tuktuk','car','bus','truck','scooter','boat','plane'])expect(canChauffeur(kind)).toBe(true)
+  expect(canChauffeur(null)).toBe(false)
 })

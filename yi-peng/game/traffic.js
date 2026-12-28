@@ -690,12 +690,12 @@ export async function createTraffic(scene, {
   function pose(index) {
     if (index >= OWN) {
       const o = own.find(o => o.id === index);
-      return o ? { x: o.car.x, y: o.car.y + .035, z: o.car.z, hx: o.car.hx, hz: o.car.hz, rise: o.car.air ? 0 : -Math.tan(o.car.pitch), speed: o.car.speed, kind: o.kind, length: DIMENSIONS[o.kind][0] } : null;
+      return o ? { x: o.car.x, y: o.car.y + .035, z: o.car.z, hx: o.car.hx, hz: o.car.hz, rise: o.car.air ? 0 : -Math.tan(o.car.pitch), speed: o.car.speed, kind: o.kind, length: DIMENSIONS[o.kind][0], width: DIMENSIONS[o.kind][1], high: ROOF_HEIGHT[o.kind] } : null;
     }
     if (index < 0 || index >= activeLimit || !drivers.ON[index]) return null;
     const kind = fleet[index].kind, x = drivers.X[index], z = drivers.Z[index];
     const at = standing(x, z, drivers.HX[index], drivers.HZ[index], kind);
-    return { x, y: at.y + .035, z, hx: drivers.HX[index], hz: drivers.HZ[index], rise: at.rise, speed: drivers.speed[index], kind, length: DIMENSIONS[kind][0] };
+    return { x, y: at.y + .035, z, hx: drivers.HX[index], hz: drivers.HZ[index], rise: at.rise, speed: drivers.speed[index], kind, length: DIMENSIONS[kind][0], width: DIMENSIONS[kind][1], high: ROOF_HEIGHT[kind] };
   }
 
   function settle(seconds) {

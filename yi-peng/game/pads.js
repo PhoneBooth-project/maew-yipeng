@@ -15,12 +15,26 @@ export const running=(far,was)=>far>=(was?KEEP:RIM)
 // A finger turns the view farther than the mouse, sideways and up: one swipe across half a phone looks behind.
 export const FINGER=[1.9,1.4]
 
+// The north face button on a standard gamepad is Y. Give one answer for each
+// press, even though the browser reports it held on every animation frame.
+export function gamepadY(pad,was=false){
+  const down=Boolean(pad?.connected!==false&&pad?.buttons?.[3]?.pressed)
+  return {pressed:down&&!was,down}
+}
+
+export const canChauffeur=kind=>Boolean(kind)
+export function boardingAction({hasGoal=false,paused=false}={}){
+  return paused?'resume':hasGoal?'keep':'roam'
+}
+
 // What the big button does. word: what there is to do here, the E of a keyboard, or null. led: somebody else is at the wheel by our wish.
 export function mainAction({word=null,photo=false,drone=false,ride=false,led=false}={}){
   if(photo)return 'save'
+  // The beat stays under the thumb even when getting off is possible.
+  if(ride&&led&&!drone)return 'jump'
   if(word)return 'use'
   if(drone)return 'home'
-  if(ride)return led?'pause':null
+  if(ride)return null
   return 'jump'
 }
 // now and before: {does, word}, the present meaning of the big button and the one it had; age: milliseconds since it changed. A car that rolls past just

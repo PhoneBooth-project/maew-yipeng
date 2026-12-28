@@ -90,7 +90,12 @@ export function panels(words,places,city,kitten,actions,book){
     panel.showModal()
     return true
   }
-  function credit(){element('small',panel,words.credit,'credit')}
+  function credit(parent=panel){
+    const line=element('small',parent,'','credit'),link=element('a',line,words.credit_link)
+    line.prepend(words.credit+' · ')
+    link.href='./city/NOTICE.md';link.target='_blank';link.rel='license noopener'
+    return line
+  }
   const cards=albumView(places,words,book,{panel,open,button,element,icon}),guided=guideView(words,()=>actions.guide(),{panel,open,close,button,element,icon},touchscreen,$('caption'))
   function help(){
     if(!open('help',labels.help))return
@@ -134,15 +139,14 @@ export function panels(words,places,city,kitten,actions,book){
   }
   // On a phone the guide waits under the small map, where its directions appear later.
   icon($('take'),'guide',labels.guide);element('b',$('take'),words.guide.go);$('take').onclick=()=>actions.key('guide')
-  // In a car: who holds the wheel. A switch with two sides, and one key for it.
-  const seats=['self','auto'].map(who=>{
-    const b=button($('pilot'),'',()=>actions.pilot(who));icon(b,who==='self'?'wheel':'guide',words.pilot[who]);element('b',b,words.pilot[who]);return b
-  })
-  $('pilot').setAttribute('role','group');$('pilot').setAttribute('aria-label',labels.pilot);seats[1].dataset.key='X'
+  // In a car: one broad button gives the wheel to the other driver.
+  const seat=button($('pilot'),'',()=>actions.pilot())
+  $('pilot').setAttribute('aria-label',labels.pilot);seat.dataset.key='T'
   // who: 'self', 'auto', 'driver' (the one it belongs to), or null when there is nothing to choose.
   function pilot(who){
     if(!changed('pilot',who))return
-    $('pilot').hidden=!who;seats.forEach((b,i)=>b.setAttribute('aria-pressed',String(who===['self','auto'][i])))
+    $('pilot').hidden=!who
+    if(who){const next=who==='auto'?'self':'auto';icon(seat,next==='self'?'wheel':'guide',words.pilot[next]);element('b',seat,words.pilot[next])}
   }
   // On a phone the small map opens the big one, and a row of faces says who is played, the drone among them.
   for(const name of touchscreen?toolsOrder.filter(name=>!['guide','map','who','drone','tuktuk'].includes(name)):toolsOrder){
@@ -153,7 +157,7 @@ export function panels(words,places,city,kitten,actions,book){
     buttons[name]=b
   }
   const setAudio=enabled=>icon(buttons.sound,enabled?'sound':'mute',labels.sound)
-  element('small',$('play'),words.credit,'credit')
+  credit($('play'))
   const action=$('action')
   action.onclick=()=>actions.key('use')
   // How to press it without the arrow of the mouse.
@@ -191,8 +195,18 @@ export function panels(words,places,city,kitten,actions,book){
     [words.drive.halting,['brake']],[words.drive.ashore,['getoff']],[words.drive.land,['down']],[words.drive.off,['getoff']],[words.drone.free,['drone']],[words.drone.follow,['drone',words.act.follow]]])
   const ALONE={jump:'jump',home:'drone',save:'photo',pause:'pause'}
   const big=$('act');let now={does:null,word:null},before=null,since=0
+  const exit=$('ride-exit')
+  icon(exit,'getoff',words.ride_off,words.ride_off)
+  thumb(exit,()=>actions.key('ride-exit'))
   function act(here){
     if(!touchscreen)return
+    const playing=here.ride&&here.led&&!here.drone&&!here.photo
+    document.body.classList.toggle('playing-tune',playing)
+    exit.hidden=!playing
+    if(changed('ride-hop',playing)){
+      const floats=here.kind==='tuktuk'||here.kind==='plane'
+      icon($('jump'),playing?'jump':here.kind&&!floats?'brake':'jump',labels.jump,playing?words.act.jump:here.kind?floats?words.caps.up:words.caps.brake:words.caps.jump)
+    }
     const does=mainAction(here),word=does==='use'?here.word:null
     // Another button for the jump as long as the big one gets on something.
     $('touch').classList.toggle('near',does==='use'&&!here.ride&&!here.drone)

@@ -25,6 +25,7 @@ export const AIR={up:4.6,down:4.2,sink:.35,top:19,push:4.2,drift:.9,turn:.95,cei
 // `room`: the world around it.
 //   floor(x,z,y)   height of what carries a wheel there, not above y; null over water
 //   aside(p,r)     where a round body of radius r at p={x,y,z} is pushed to, by houses, walls and other cars
+//   lane(x,z,yaw)  optional nearest lane centre and tangent, {x,z,hx,hz}; it gently centres a car when the wheel is free
 //   top(x,z,y)     the highest thing there, roofs and trees too: only the tuk-tuk asks, when it flies
 //   water(x,z)     the height of the river there, or null: that is the floor of the boat
 export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
@@ -39,11 +40,22 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     for(const f of [1,-1])for(const r of [1,-1])rings.push([f*(half-c),r*(radius-c),c])
   }
   // under: the height of the road below the axles in the step before.
-  let clock=0,under=null
+  let clock=0,under=null,blocked=0
   const car={kind,x,y,z,yaw,vx:sin(yaw)*speed,vz:cos(yaw)*speed,vy:0,steer:0,pitch:0,roll:0,way:0,lamps:0,air:false,height:0,free:true,slide:0,hit:0,wet:false}
   const ahead=()=>car.vx*sin(car.yaw)+car.vz*cos(car.yaw)
   const beside=()=>-car.vx*cos(car.yaw)+car.vz*sin(car.yaw)       // to the right
   function go(v,s){const a=sin(car.yaw),b=cos(car.yaw);car.vx=a*v-b*s;car.vz=b*v+a*s}
+
+  // With no hand on the wheel, look a little toward the middle of the lane. The hook is optional: rooms without road knowledge keep
+  // the old straight-ahead behaviour. Heading and side error work together, so it eases back instead of weaving across the paint.
+  function centred(turn){
+    if(turn||!room.lane||ahead()<1||boat||car.air)return turn
+    const lane=room.lane(car.x,car.z,car.yaw)
+    if(!lane||!Number.isFinite(lane.x+lane.z+lane.hx+lane.hz))return turn
+    const side=(lane.x-car.x)*-lane.hz+(lane.z-car.z)*lane.hx
+    const heading=turned(car.yaw-Math.atan2(lane.hx,lane.hz))
+    return clamp(side*.11+heading*.7,-.38,.38)
+  }
 
   function roll(t,{gas,turn,hand}){
     let v=ahead(),s=beside()
@@ -53,7 +65,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     const drag=(gas?.05:1.25)+.0022*v*v+(hand?HAND:0)
     v-=sign(v)*min(abs(v),drag*t)
     // The faster, the less a hand dares to turn the wheel.
-    const goal=turn*h.lock/(1+(abs(v)/10)**1.5);car.steer+=(goal-car.steer)*(1-exp(-t*9))
+    const goal=turn*h.lock/(1+(abs(v)/8)**1.7);car.steer+=(goal-car.steer)*(1-exp(-t*9))
     go(v,s);car.yaw=turned(car.yaw-v/h.base*tan(car.steer)*(hand?1.5:1)*t)
     v=ahead();s=beside()*exp(-t*(hand?LOOSE:h.grip));go(v,s);car.way+=v*t
   }
@@ -85,18 +97,20 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     if(!most)return 0
     car.x+=px;car.z+=pz;car.yaw=turned(car.yaw+clamp(turn/(half*half),-.06,.06))
     const n=hypot(px,pz)||1,into=(car.vx*px+car.vz*pz)/n
-    const back=boat?1.05:1.22
+    // Lose only the part of the velocity that points into the wall. Keeping the part along it lets a glancing car slide free.
+    const back=boat?1.05:1
     if(into<0){car.vx-=back*into*px/n;car.vz-=back*into*pz/n;car.hit=max(car.hit,-into)}
     return most
   }
   // Somebody may take the wheel of a car that stands askew in a narrow lane: at first every push is right that makes it better.
   let tight=Infinity
   function stand(from){
-    let left=push()
+    let left=push(),touched=left
     for(let i=0;i<4&&left>.02;i++)left=push()
     // Too narrow for it: it stays where it was, unless it stood no better there.
     if(left>.12&&left>tight+.01){car.x=from.x;car.z=from.z;car.yaw=from.yaw;car.hit=max(car.hit,hypot(car.vx,car.vz)*.7);car.vx*=-.1;car.vz*=-.1}
     else tight=left
+    return touched
   }
   function level(){
     const a=sin(car.yaw),b=cos(car.yaw),at=(f,r)=>room.floor(car.x+a*f-b*r,car.z+b*f+a*r,car.y+1.1)
@@ -144,22 +158,31 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     car.hit=0;car.wet=false
     if(car.leap)return leap(dt)
     // Never further in one go than a third of a metre: no wall is that thin.
-    const n=max(1,ceil(dt*90),ceil(hypot(car.vx,car.vz)*dt/.33)),t=dt/n
+    const n=max(1,ceil(dt*90),ceil(hypot(car.vx,car.vz)*dt/.33)),t=dt/n,wheel=centred(clamp(turn,-1,1))
     if(flies)car.lamps+=((up?1:car.air?(down?.25:.62):0)-car.lamps)*(1-exp(-dt*2.6))
-    const begun=[car.x,car.z]
+    const begun=[car.x,car.z];let touched=false
     for(let i=0;i<n;i++){
       const from={x:car.x,z:car.z,y:car.y,yaw:car.yaw}
-      if(car.air)glide(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else if(boat)row(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else roll(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1),hand:hand&&!flies})
+      if(car.air)glide(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else if(boat)row(t,{gas:clamp(gas,-1,1),turn:clamp(turn,-1,1)});else roll(t,{gas:clamp(gas,-1,1),turn:wheel,hand:hand&&!flies})
       car.x+=car.vx*t;car.z+=car.vz*t
       if(car.air){
         // A house in front that it has not climbed over yet: it waits at the wall.
         if((room.top?.(car.x,car.z,car.y)??-Infinity)>car.y+.1){car.x=from.x;car.z=from.z;car.vx*=.2;car.vz*=.2;break}
         continue
       }
-      stand(from)
+      if(stand(from))touched=true
       const below=floor(car.x,car.z,car.y+1.1)
       // Water stops it at the edge, and so does a step higher than a kerb.
       if(below===null||below>from.y+.55){car.wet=below===null;car.hit=max(car.hit,car.wet?0:hypot(car.vx,car.vz)*.6);car.x=from.x;car.z=from.z;car.vx*=-.18;car.vz*=-.18;break}
+    }
+    // Gas held against a low obstruction: after a short, unmistakable pause, make the same safe little leap as the hop control.
+    const moved=hypot(car.x-begun[0],car.z-begun[1])
+    if(!boat&&!car.air&&gas>.35&&touched&&car.hit>.01&&moved<max(.012,dt*.3))blocked+=dt
+    else blocked=max(0,blocked-dt*3)
+    if(blocked>=.6){
+      // A post with no known top is a wall, not a jump. Hop only when every touching part of the body is clear at the apex.
+      const a=sin(car.yaw),b=cos(car.yaw),high=car.y+RISE*RISE/(2*FALL),clear=rings.every(([f,r,size])=>{const p={x:car.x+a*(f+.5)-b*r,y:high,z:car.z+b*(f+.5)+a*r},q=room.aside(p,size);return hypot(q.x-p.x,q.z-p.z)<.03})
+      if(clear&&car.hop(7)){blocked=0;return car}else blocked=.45
     }
     if(flies&&!car.air&&up&&car.lamps>.55){car.air=true;car.vy=.6}
     let f={}
@@ -175,7 +198,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
       f=level();car.height=0
       if(f.mid!==null){
         // It stands on its axles. A slope lifts and lowers it at once, so that it neither sinks in uphill nor hangs in the air downhill; only a kerb is a step.
-        const rest=f.front!==null&&f.back!==null&&abs(f.front-f.back)<h.base*.6?(f.front+f.back)/2:f.mid,moved=hypot(car.x-begun[0],car.z-begun[1])
+        const rest=f.front!==null&&f.back!==null&&abs(f.front-f.back)<h.base*.6?(f.front+f.back)/2:f.mid
         if(under!==null&&abs(rest-under)<=.5*moved+.002)car.y+=rest-under
         under=rest
         if(car.y>rest+.06){car.vy-=FALL*dt;car.y=max(rest,car.y+car.vy*dt)}else{car.vy=0;car.y+=(rest-car.y)*(1-exp(-dt*20))}

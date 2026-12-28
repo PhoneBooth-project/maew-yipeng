@@ -59,9 +59,29 @@ None of these organisations made, checked or endorses this project.
 
 ## The old town as it is today: Open Database License 1.0
 
-`oldtown.json`, `shops.json`, `temples.json` and `signs/signs.json` are databases derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of
-27 December 2026, 21:18 UTC, and from the outlines above. `buildings.bin` and `city.json` differ from the public ones: streets have the width that was measured between
+`oldtown.json` and `temples.json` are databases derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of
+27 December 2026, 21:18 UTC, and from the outlines above. `signs/signs.json` maps generic kind codes to the game's own generic sign artwork; it is not an
+OpenStreetMap-derived database and contains no business name, logo or copied sign. `buildings.bin` and `city.json` differ from the public ones: streets have the width that was measured between
 the houses, and houses that reached into a street were cut back. `tools/README.md` says what is from the map, what was measured and what is assumed.
+
+### December 2026 shop kinds
+
+`shops.json` names only a coarse kind and a position for a shop; it has no business name, brand, contact detail or other private-business text. It is a derived database from:
+
+| Input | State | Licence and notice |
+|---|---|---|
+| OpenStreetMap, `raw-2026/osm-all.json` and `raw-2026/east-town.json` | Overpass snapshots `2026-12-27T21:18:36Z` and `2026-12-28T14:59:21Z` | © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); the resulting `shops.json` is available under ODbL 1.0. |
+| Overture Maps Foundation Places, `raw-2026/overture-places.json` | release `2026-12-16.0` | [Overture attribution and licensing](https://docs.overturemaps.org/attribution/). The included records identify their own providers and licences: Meta, Microsoft, Uberall, PinMeTo, OpenTravel and DAC under CDLA-Permissive-2.0; Foursquare under Apache-2.0; and AllThePlaces under CC0-1.0. |
+
+The Overture Places theme does not itself include OpenStreetMap records; this game combines it with the separate OSM snapshots above. Runtime `shops.json` discards names,
+brands, addresses, contact details and source identifiers, then filters and merges the remaining place locations into generic kinds. The non-runtime audit
+`shops-2026/placements.json` retains only record identifiers and per-record source/licence provenance so the merge can be checked; it retains no name, brand, address or
+contact detail. The source data can contain mistakes, closed businesses and duplicate places; it does not say that any provider endorses this game.
+
+The licence texts shipped with the database are `licenses/ODbL-1.0.txt`, `licenses/CDLA-Permissive-2.0.txt`, `licenses/Apache-2.0.txt` and `licenses/CC0-1.0.txt`. CDLA-Permissive 2.0 requires its
+text to accompany shared data. Foursquare-derived records retain this notice: **Copyright 2024 Foursquare Labs, Inc. All rights reserved.** Apache-2.0 requires its licence,
+applicable notices, and a statement of modification; the 28 December 2026 kind-and-location extraction is that modification. CC0-1.0 requires no attribution, but its legal
+code is included to preserve the per-record provenance. OSM requires the © OpenStreetMap contributors attribution and notice that the data are available under ODbL.
 `roofs.bin` (the colour of every roof), `green.bin` (where it is green) and `woods.bin` (where the mountain is wooded) were read from the pictures below: contains modified
 Copernicus Sentinel data 2026.
 

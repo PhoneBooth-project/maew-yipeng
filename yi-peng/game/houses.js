@@ -304,8 +304,8 @@ export function createHouses(data,scene,options={}){
   const outline=id=>{const p=[];for(let j=data.start[id];j<data.start[id+1];j++)p.push([data.xz[2*j],data.xz[2*j+1]]);return p}
   // The plan of one house, for whoever wants to hang something on its walls.
   function planOf({id,x,z,reach}){
-    const points=outline(id),near=[...streets(x,z,reach+17)],{fronts,busy}=frontSides(points,()=>near),known=town.known.get(id)
-    return {points,plan:plan({id,points,height:Math.max(2.7,data.height[id]),temple:Boolean(data.flag[id]&1),roof:roofs?roofs[id]:6,known:known?.kind??'',floors:known?.floors??0,fronts,busy})}
+    const points=outline(id),near=[...streets(x,z,reach+17)],{fronts,busy,modern}=frontSides(points,()=>near),known=town.known.get(id)
+    return {points,plan:plan({id,points,height:Math.max(2.7,data.height[id]),temple:Boolean(data.flag[id]&1),roof:roofs?roofs[id]:6,known:known?.kind??'',floors:known?.floors??0,fronts,busy,modern})}
   }
   // One square takes a few hundredths of a second, so it is made in slices.
   function*make(square){

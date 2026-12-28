@@ -69,7 +69,7 @@ def look(ns, out, cols=4, both=True):
 
 def join(P):
     """cells whose edge is a plaster pilaster get exactly the same edge: what differs (a little colour thrown back by bricks or curtains) fades out over the width of the pilaster"""
-    w = 1-smooth(np.arange(14)+.5, 3, 14)[None, :, None]; box = lambda d: np.stack([np.convolve(np.pad(d[:, k], 8, mode='edge'), np.ones(17)/17, 'valid') for k in range(3)], -1)
+    w = 1-smooth(np.arange(14)+.5, 7, 14)[None, :, None]; box = lambda d: np.stack([np.convolve(np.pad(d[:, k], 8, mode='edge'), np.ones(17)/17, 'valid') for k in range(3)], -1)
     for ground in (True, False):
         G = [n for n in P if (FLOORS[n] == 'ground') == ground and P[n][1][60:340, 1:10].mean() > .8]
         for side in (slice(0, 14), slice(PX-1, PX-15, -1)):
@@ -91,10 +91,10 @@ def main():
     def save(a, name, q):
         im = Image.fromarray(a); im.save(HERE/f'{name}.webp', quality=q, method=6, exact=True, use_sharp_yuv=True, **(dict(alpha_quality=80) if a.shape[2] == 4 else {})); h = half(a); Image.fromarray(h).save(HERE/f'{name}-half.webp', quality=q+OPT_HALF.get(name, 4), method=6, exact=True, use_sharp_yuv=True, **(dict(alpha_quality=80) if a.shape[2] == 4 else {}))
         print(name, im.size, (HERE/f'{name}.webp').stat().st_size//1000, 'kB, half', h.shape[1::-1], (HERE/f'{name}-half.webp').stat().st_size//1000, 'kB')
-    save(C, 'colour', int(OPT.get('q', 86))); save(L, 'light', int(OPT.get('ql', 78))); save(np.repeat(C[..., 3:], 3, -1), 'mask', 60); (HERE/'cells.json').write_text('[\n'+',\n'.join(' '+json.dumps(o) for o in out)+'\n]\n')
+    save(C, 'colour', int(OPT.get('q', 92))); save(L, 'light', int(OPT.get('ql', 78))); save(np.repeat(C[..., 3:], 3, -1), 'mask', 60); (HERE/'cells.json').write_text('[\n'+',\n'.join(' '+json.dumps(o) for o in out)+'\n]\n')
 
 
-OPT_HALF = dict(light=2)          # the half-size light sheet has the tightest limit
+OPT_HALF = dict(colour=0, light=2)          # the half-size light sheet has the tightest limit
 
 
 def half(a):

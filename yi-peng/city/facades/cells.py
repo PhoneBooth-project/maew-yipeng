@@ -927,3 +927,8 @@ def small_window(c):
 
 
 def painted_two_tone(c): c.dirt = .9; c.foot = .9; frame(c); wall(c, [], z0=1.18); wall(c, [], 'plaster', '#8f8d86', z0=.0, z1=1.18); c.box('plaster', '#6f6d67', A, B, -.004, .0, 1.16, 1.20, b=0, vary=0); c.box('plaster', '#77756e', A, B, -.012, .0, .0, .14, b=.004, vary=0)
+
+# 2026 renovations keep ROWS/FLOOR and the original geometry toolkit stable.
+from modern_shell import *
+from modern_upper import *
+from modern_ground import *

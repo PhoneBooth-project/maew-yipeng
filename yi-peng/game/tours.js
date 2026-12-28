@@ -54,8 +54,9 @@ export function showing(camera,{seconds:swing=1.5}={}){
 // Where to next when nobody has named a place: the near ones first, rather ahead than back, and none twice. at: {x,z,hx,hz}, the car.
 // Only what lies in town and has a kerb to stop at. Whoever is on the mountain already stays there: from one view, temple or village to the next.
 const FOOT=-4700
+const canRide=(p,up)=>p.kerb&&(up?p.kerb[0]<FOOT&&/^(mountain|temple)$/.test(p.kind):!/^(school|hospital|civic|mountain|dream|airport|flood|dust)$/.test(p.kind))
 export function roaming(places,{x,z,hx=0,hz=0},{most=30,reach=x<FOOT?4500:2800}={}){
-  const up=x<FOOT,left=places.filter(p=>p.kerb&&(up?p.kerb[0]<FOOT&&/^(mountain|temple)$/.test(p.kind):!/^(school|hospital|civic|mountain|dream|airport|flood|dust)$/.test(p.kind))),out=[]
+  const up=x<FOOT,left=places.filter(p=>canRide(p,up)),out=[]
   while(out.length<most&&left.length){
     let best=-1,least=Infinity,far=0
     left.forEach((p,i)=>{
@@ -66,6 +67,18 @@ export function roaming(places,{x,z,hx=0,hz=0},{most=30,reach=x<FOOT?4500:2800}=
     const [p]=left.splice(best,1);out.push(p.id);hx=(p.kerb[0]-x)/(far||1);hz=(p.kerb[1]-z)/(far||1);[x,z]=p.kerb
   }
   return out
+}
+
+export function nextRideStops(places,pose,visited){
+  const order=source=>{
+    let {x,z}=pose;const up=x<FOOT,left=source.filter(p=>canRide(p,up)),out=[]
+    while(left.length){let best=0,near=Infinity;for(let i=0;i<left.length;i++){const d=hypot(left[i].kerb[0]-x,left[i].kerb[1]-z);if(d<near){near=d;best=i}}
+      const [p]=left.splice(best,1);out.push(p.id);[x,z]=p.kerb}
+    return out
+  }
+  const stops=order(places.filter(p=>!visited.has(p.id)))
+  if(stops.length)return stops
+  visited.clear();return order(places)
 }
 
 // guide: guide.js. places: city/places.json. act: {show(place|null), hour(n), done(tour)}.

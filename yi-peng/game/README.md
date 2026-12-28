@@ -24,16 +24,16 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Camera behind the hero | C |
 | Call. Paw prints show the way to the nearest missing lantern here, or to the red truck | R |
 | Lantern drone up and back | F or 4. WASD flies, Space up to 3,200 m, Q down, Shift 500 km/h, E follows a car. It climbs over houses and the mountain by itself |
-| In a car: drive yourself, or be driven round the town from one sight to the next | X |
+| In a car: drive yourself, or be taken round the town from one sight to the next | T or gamepad Y. A ride starts by itself when you get in; steer to sway for stars, press forward/back to change pace, and Space to hop without taking the wheel |
 | Other players: how many, your name, go and see one | O |
-| Drive the car you are on | W, A, S, D: gas, steer, brake and back. Space is the hand brake, E stops and gets off |
+| Drive the car yourself | T switches to ขับเอง. W, A, S, D: gas, steer, brake and back. Space is the hand brake, E stops and gets off |
 | Somebody in the way | R sounds the horn: whoever is up to 34 m ahead in your lane moves over, into the next lane or to the edge, except in a queue at a red light. Q leaps over the car in front, about 13 m far and 3.6 m high. The granny at the wheel does both by herself when she drives you somewhere |
 | One-way streets | White arrows on the asphalt and on the map, from the `oneway` of OpenStreetMap. Both rings round the moat are one-way, the outer clockwise, the inner the other way. Driving against the arrows is allowed, the grannies complain |
 | Tuk-tuk with nine lanterns | G calls it. W, A, S, D drive it, hold Space to rise, Q to come down, E to land |
 | Stations for water and dust | Three FloodBoy and six DustBoy of the real town (J, "สถานีวัดน้ำ กับ วัดฝุ่น", two tours). FloodBoy measures how high the water is with a radar at the end of an arm; one sees the waves run down to it. DustBoy measures PM2.5 at the height of a nose. Their screens show no real value: the game asks no server. One FloodBoy stands on the Mengrai Bridge, where the trip with the boat ends. `stations.js`, places in `city/places.json` |
-| Scorpion-tail boat on the River Ping | It lies at the end of the landing stage of the iron bridge. E gets on, W, A, S, D row it, up to 70 km/h, R rings the bell. E gets off anywhere: over the gangplank beside a bank, and from the middle of the river onto the nearest bank; the boat is back at its landing stage then. A place chosen in the boat (J, the map) starts from that bank as well. Two and a half kilometres down the river, as far as the first low bridge |
-| Take me there | J opens the list of places and tours. Pick one, then walk or drive: whoever is played goes there by itself, the tuk-tuk comes for a drive. Any movement key takes over, the directions stay; J gives the lead back. K goes faster, times one, two, four |
-| The small aircraft at the airport | It stands at the north end of the apron, before the open gate beside the terminal. E takes it, W opens the gas, from 80 km/h on Space held lifts it, A and D bank, S slows down, Q held comes down. It climbs over houses and hills by itself and lands where there is room for its wings: on the runway, a wide road, a field. E gets off on the ground |
+| Scorpion-tail boat on the River Ping | It lies at the end of the landing stage of the iron bridge. E gets on, W, A, S, D row it, up to 70 km/h, R rings the bell. E gets off anywhere: over the gangplank beside a bank, and from the middle of the river onto the nearest bank; the boat is back at its landing stage then. A drive chosen in the boat uses the same automatic rail; T switches back to rowing. Two and a half kilometres down the river, as far as the first low bridge |
+| Take me there | J opens the list of places and tours. Pick one, then walk or drive: whoever is played goes there by itself, the tuk-tuk comes for a drive. In a vehicle the direction keys sway and change the pace, Space hops, and T chooses ขับเอง or ให้พาไป. K also cycles the ride speed |
+| The small aircraft at the airport | It stands at the north end of the apron, before the open gate beside the terminal. E takes it; T selects manual flight. W opens the gas, from 80 km/h on Space held lifts it, A and D bank, S slows down, Q held comes down. It climbs over houses and hills by itself and lands where there is room for its wings: on the runway, a wide road, a field. E gets off on the ground |
 | Board, leave or skip a ride | E near a vehicle, at a red truck stop or while aboard. A short click does the same while the game has the mouse |
 | Frames per second | I |
 | Map, help and credits, album | M, H, B |
@@ -44,7 +44,7 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Move the photo camera | WASD, Q down, E up, drag to aim, scroll to zoom |
 | Hide photo controls, save a clean PNG | Space, Enter |
 
-On touchscreens the left pad walks and its rim runs. A finger anywhere on the picture turns the view, and two quick taps bring the camera behind the hero. The right thumb has buttons, as in the arena games: the big one does what there is to do here (get on, get off, land, follow a car, take the photo) and jumps when there is nothing; round it are the skills, never more than three: dash and call on foot, leap, horn and hand brake in a car, up and down in the air. A tap on a face changes the hero, a tap on the ground walks there when the view is from above. The top row includes help with the touch controls. Sound starts after the first gesture and pauses when the page is hidden.
+On touchscreens the left pad walks and its rim runs. A finger anywhere on the picture turns the view, and two quick taps bring the camera behind the hero. The right thumb has buttons, as in the arena games: the big one does what there is to do here (get on, get off, land, follow a car, take the photo) and jumps when there is nothing. While being taken somewhere it says กระโดด and hops; a small button beside it handles getting out. Round it are the skills, never more than three: dash and call on foot, leap, horn and hand brake in a car, up and down in the air. A tap on a face changes the hero, a tap on the ground walks there when the view is from above. The top row includes help with the touch controls. Sound starts after the first gesture and pauses when the page is hidden.
 
 ## The map
 
@@ -80,7 +80,11 @@ game.tick(35)
 
 The places stand in `city/places.json`: door for feet, kerb for cars, one sentence with its source. Names, entrances and sentences are written by hand in `city/tools/places-list.json`; `bun city/tools/places.mjs <Overpass answers>` works out the rest from the map and from the houses and walls of the game. Run it again when streets or houses change.
 
-At the wheel the guide overtakes as a driver does: it looks whether the lane beside is free for as long as it needs, whether anybody comes the other way, whether the one in front is about to turn and whether the street is wide enough; it goes by with room to spare and comes back in, or falls back when somebody comes after all (`overtake`, `passing` in `guide.js`, scenes in `pass.test.js`).
+At the wheel, `rail.js` lays one smooth thread through the streets before setting off. Distance along it only increases; queues, red lights and walls raise its clearance instead of stopping it. `guide.js` supplies current traffic and keeps walking directions separate. Every vehicle can use it; the tuk-tuk lights its existing lanterns in the air. Swaying and hopping collect rows and arcs of stars, with the count beside the speed. `rail.test.js` checks real streets and full vehicle bodies; `pass.test.js` now checks flight over traffic rather than the former waiting and lane-overtaking rules.
+
+Manual driving has gentler steering at speed, optional lane-centre feedback from the street network, sliding wall contact and a small safe hop after 0.6 seconds of gas against an obstruction. The new mode button stays available during automatic rides and sightseeing stops.
+
+The tune port is incomplete: in this clone `ref/Tune.luau` and `ref/tune.luau` name the same file, containing the test runner rather than the shared implementation. The exact twelve phrases, layout, hit rules and difficulty progression are unavailable. Keep the shared source under a distinct name such as `ref/Tune-shared.luau` when adding it. No replacement song has been invented. See [TUNE-PORT.md](TUNE-PORT.md) for the implemented parts and the remaining connection.
 
 `bun guide-check.js walk|car gate|random [ids]` sends a robot to every place through the real city and its traffic, without a picture, and writes down whether it arrives and where it was stuck.
 

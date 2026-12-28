@@ -1,0 +1,787 @@
+{
+  "release": "2026-12-16.0",
+  "boxes": [
+    [
+      -985,
+      -985,
+      1000,
+      965
+    ],
+    [
+      1000,
+      -985,
+      2300,
+      965
+    ]
+  ],
+  "thresholds": {
+    "confidence": 0.55,
+    "dedup_metres": 30,
+    "front_metres": 14
+  },
+  "inputs": {
+    "east-town.json": "300133d594fee7a8953b7478ee309bc8aad7d00752fb75d9c7cebf810c9f95db",
+    "osm-all.json": "81702cf2fd49d0ff3f91ea1d07116bfa439c95c11eb6b6010255e325147e6642",
+    "overture-places.json": "737f83de32761a775a8859bc1e4250bb00962f7ce90906d7567735a3b964b4d5",
+    "release.txt": "576841170f9382846a039180cedfae824f3375e9ee939346b217f1b948374155"
+  },
+  "counts": {
+    "cross_source_groups": 516,
+    "duplicates_removed": 614,
+    "osm_in_area": 3112,
+    "osm_input": 13338,
+    "osm_nonplace_elements": 10192,
+    "osm_outside_area": 34,
+    "osm_without_confidence": 3112,
+    "overture_below_confidence": 2765,
+    "overture_in_area": 10774,
+    "overture_input": 46392,
+    "overture_outside_area": 35618
+  },
+  "rejected": {
+    "bar_left_unmarked": 351,
+    "closed": 10,
+    "containing_house_and_nearby_fronts_full": 560,
+    "excluded_product_or_activity": 202,
+    "no_free_front_within_14m": 982,
+    "unsupported_category": 3069
+  },
+  "unsupported_categories": {
+    "other": 344,
+    "shopping": 160,
+    "buddhist_place_of_worship": 140,
+    "historic_site": 95,
+    "tattoo_and_piercing": 89,
+    "parking": 87,
+    "parking_space": 81,
+    "professional_service": 79,
+    "atm": 76,
+    "place_of_worship": 73,
+    "school": 64,
+    "hospital": 59,
+    "dessert_shop": 55,
+    "park": 46,
+    "religious_organization": 43,
+    "drinking_water": 36,
+    "college_university": 35,
+    "real_estate_service": 35,
+    "government_office": 34,
+    "food_and_drink": 34,
+    "tattoo": 34,
+    "toilets": 33,
+    "party_and_event_planning": 32,
+    "car_rental_service": 32,
+    "auto_dealer": 29,
+    "social_or_community_service": 28,
+    "education": 28,
+    "museum": 22,
+    "tutoring_service": 22,
+    "christian_place_of_worship": 22,
+    "post_box": 22,
+    "motorcycle_dealer": 21,
+    "campus_building": 20,
+    "financial_service": 20,
+    "motorcycle": 20,
+    "music_venue": 19,
+    "automotive_repair": 19,
+    "bicycle_rental": 18,
+    "arts_and_entertainment": 17,
+    "hardware_store": 17,
+    "bench": 17,
+    "furniture_store": 16,
+    "motorcycle_repair": 15,
+    "automotive_service": 15,
+    "bike_store": 15,
+    "library": 14,
+    "community_center": 14,
+    "post_office": 13,
+    "elementary_school": 13,
+    "bridge": 13,
+    "car_rental": 13,
+    "artwork": 12,
+    "national_park": 11,
+    "sports_and_recreation": 11,
+    "music_school": 11,
+    "telephone": 11,
+    "attraction": 11,
+    "auto_parts_store": 10,
+    "salad_bar": 10,
+    "shopping_mall": 10,
+    "travel_and_transportation": 10,
+    "department_store": 10,
+    "martial_arts_club": 9,
+    "community_and_government": 9,
+    "cooking_school": 9,
+    "farm": 9,
+    "hair_supply_store": 9,
+    "gas_station": 9,
+    "training": 9,
+    "insurance_agency": 8,
+    "sporting_goods_store": 8,
+    "jewelry_and_watches_manufacturer": 8,
+    "fountain": 8,
+    "kindergarten": 8,
+    "car_wash": 7,
+    "auto_detailing": 7,
+    "corporate_or_business_office": 7,
+    "medical_school": 7,
+    "wildlife_sanctuary": 7,
+    "passport_and_visa_service": 7,
+    "charity_organization": 7,
+    "police_station": 7,
+    "history_museum": 7,
+    "karaoke_venue": 7,
+    "military_site": 6,
+    "preschool": 6,
+    "freight_and_cargo_service": 6,
+    "monument": 6,
+    "beauty_supply_store": 6,
+    "home_goods_store": 6,
+    "chocolatier": 6,
+    "stadium_arena": 6,
+    "dance_studio": 6,
+    "yes": 6,
+    "college": 6,
+    "beverages": 6,
+    "boxing_class": 5,
+    "merchandising_service": 5,
+    "veterinarian": 5,
+    "rental_service": 5,
+    "legal_service": 5,
+    "delicatessen": 5,
+    "metal_supplier": 5,
+    "health_food_store": 5,
+    "event_photography_service": 5,
+    "camera_and_photography_store": 5,
+    "art_school": 5,
+    "educational_service": 5,
+    "bicycle": 5,
+    "hardware": 5,
+    "waste_basket": 5,
+    "architectural_designer": 4,
+    "specialty_school": 4,
+    "hardware_home_and_garden_store": 4,
+    "condominium": 4,
+    "naturopathic_medicine": 4,
+    "real_estate_agent": 4,
+    "food_beverage_distributor": 4,
+    "musical_instrument_store": 4,
+    "airport": 4,
+    "costume_store": 4,
+    "town_hall": 4,
+    "bike_rental": 4,
+    "amusement_park": 4,
+    "jazz_and_blues_venue": 4,
+    "building_or_construction_service": 4,
+    "industrial_equipment_manufacturer": 4,
+    "muslim_place_of_worship": 4,
+    "aromatherapy": 4,
+    "photo": 4,
+    "vending_machine": 4,
+    "public_building": 4,
+    "auditorium": 3,
+    "geographic_entities": 3,
+    "soccer_field": 3,
+    "middle_school": 3,
+    "packing_supply_store": 3,
+    "caterer": 3,
+    "telecommunications_company": 3,
+    "b2b_advertising_and_marketing_service": 3,
+    "skate_park": 3,
+    "agriculture": 3,
+    "industrial_company": 3,
+    "agricultural_service": 3,
+    "manufacturer": 3,
+    "laboratory_testing": 3,
+    "massage_school": 3,
+    "hindu_place_of_worship": 3,
+    "embassy": 3,
+    "toy_store": 3,
+    "art_museum": 3,
+    "cultural_center": 3,
+    "key_and_locksmith": 3,
+    "river": 3,
+    "animal_shelter": 3,
+    "pawn_shop": 3,
+    "tire_dealer_and_repair": 3,
+    "home_improvement_store": 3,
+    "sikh_place_of_worship": 3,
+    "electrician": 3,
+    "music_production": 3,
+    "appliance_repair_service": 3,
+    "high_school": 3,
+    "information_technology_company": 3,
+    "blood_and_plasma_donation_center": 3,
+    "campground": 3,
+    "financial_advising": 3,
+    "pop_up_store": 3,
+    "candy_store": 3,
+    "internet": 3,
+    "outdoor": 3,
+    "ticket": 3,
+    "police": 3,
+    "car": 3,
+    "fuel": 3,
+    "gastropub": 2,
+    "lake": 2,
+    "movie_television_studio": 2,
+    "zoo": 2,
+    "vocational_and_technical_school": 2,
+    "swimming_pool": 2,
+    "train_station": 2,
+    "office_supply_store": 2,
+    "vitamin_and_supplement_store": 2,
+    "pool_billiards": 2,
+    "appliance_store": 2,
+    "textile_manufacturer": 2,
+    "mountain": 2,
+    "graphic_designer": 2,
+    "retirement_home": 2,
+    "sport_league": 2,
+    "visitor_center": 2,
+    "movie_theater": 2,
+    "acupuncture": 2,
+    "media_service": 2,
+    "music_and_dvd_store": 2,
+    "clothing_company": 2,
+    "building_supply_store": 2,
+    "attorney_or_law_firm": 2,
+    "student_union": 2,
+    "theatre_venue": 2,
+    "reproductive_perinatal_and_womens_care": 2,
+    "b2b_science_and_technology_service": 2,
+    "broadcasting_media_production": 2,
+    "commercial_industrial": 2,
+    "internet_cafe": 2,
+    "meat_wholesaler": 2,
+    "linen_store": 2,
+    "fire_station": 2,
+    "viewpoint": 2,
+    "electronics_repair": 2,
+    "car_repair": 2,
+    "pawnbroker": 2,
+    "community_centre": 2,
+    "chemist": 2,
+    "rental": 2,
+    "furniture": 2,
+    "prep_school": 2,
+    "mall": 2,
+    "medical_research_institute": 1,
+    "miniature_golf_course": 1,
+    "fueling_station": 1,
+    "reptile_store": 1,
+    "storage_facility": 1,
+    "discount_store": 1,
+    "psychiatry": 1,
+    "homeless_shelter": 1,
+    "outlet_store": 1,
+    "contractor": 1,
+    "recreational_vehicle_dealer": 1,
+    "b2b_business_management_service": 1,
+    "engineering_service": 1,
+    "street_art": 1,
+    "public_relations": 1,
+    "test_preparation": 1,
+    "rock_climbing_spot": 1,
+    "wedding_planning": 1,
+    "jail_or_prison": 1,
+    "courier_and_delivery_service": 1,
+    "translating_and_interpreting_service": 1,
+    "advertising_agency": 1,
+    "landscaping": 1,
+    "food_delivery_service": 1,
+    "modern_art_museum": 1,
+    "mattress_store": 1,
+    "indoor_playcenter": 1,
+    "luggage_store": 1,
+    "exhibition_and_trade_fair_venue": 1,
+    "public_plaza": 1,
+    "counseling": 1,
+    "luggage_storage": 1,
+    "investing": 1,
+    "interior_design": 1,
+    "home_health_care": 1,
+    "ear_nose_and_throat": 1,
+    "dog_park": 1,
+    "accountant": 1,
+    "marketing_agency": 1,
+    "radio_station": 1,
+    "hat_store": 1,
+    "laboratory": 1,
+    "energy_company": 1,
+    "canal": 1,
+    "public_school": 1,
+    "bus_station": 1,
+    "handyman": 1,
+    "political_organization": 1,
+    "environmental_conservation_organization": 1,
+    "event_venue": 1,
+    "playground": 1,
+    "educational_research_institute": 1,
+    "bowling_alley": 1,
+    "media_news_company": 1,
+    "emergency_department": 1,
+    "home_service": 1,
+    "private_association": 1,
+    "product_design": 1,
+    "video_game_store": 1,
+    "software_development": 1,
+    "home_security": 1,
+    "television_service_provider": 1,
+    "chiropractic": 1,
+    "swimming_instructor": 1,
+    "b2b_telemarketing_service": 1,
+    "installment_loans": 1,
+    "used_auto_dealer": 1,
+    "lighting_store": 1,
+    "speakeasy": 1,
+    "medical_supply_store": 1,
+    "tire_shop": 1,
+    "football_stadium": 1,
+    "party_supply_store": 1,
+    "auto_glass_service": 1,
+    "meditation_center": 1,
+    "outdoor_store": 1,
+    "restaurant_equipment_and_supply": 1,
+    "kitchen_supply_store": 1,
+    "audio_visual_equipment_store": 1,
+    "auto_customization": 1,
+    "tennis_court": 1,
+    "aircraft_service": 1,
+    "dairy_farm": 1,
+    "specialty_foods_store": 1,
+    "wholesale_grocer": 1,
+    "behavioral_or_mental_health_clinic": 1,
+    "commercial_refrigeration": 1,
+    "castle": 1,
+    "beauty_product_supplier": 1,
+    "restaurant_wholesale": 1,
+    "amateur_sport_team": 1,
+    "auto_body_shop": 1,
+    "hair_replacement": 1,
+    "bags_luggage_company": 1,
+    "jewish_place_of_worship": 1,
+    "youth_organization": 1,
+    "baptist_place_of_worship": 1,
+    "apparel_manufacturer": 1,
+    "shipping_center": 1,
+    "crisis_intervention_service": 1,
+    "waterfall": 1,
+    "photography_service": 1,
+    "endocrinology": 1,
+    "private_school": 1,
+    "basketball_court": 1,
+    "fairgrounds": 1,
+    "marina": 1,
+    "inventory_control_service": 1,
+    "motorcycle_manufacturer": 1,
+    "bridal_shop": 1,
+    "community_museum": 1,
+    "religious_school": 1,
+    "fireworks_store": 1,
+    "newsagent": 1,
+    "clock": 1,
+    "tyres": 1,
+    "motorbike_repair": 1,
+    "veterinary": 1,
+    "shelter": 1,
+    "antiques": 1,
+    "coconut_oil": 1,
+    "kitchen": 1,
+    "motorcycle_rental": 1,
+    "dojo": 1,
+    "exchange": 1,
+    "interior_decoration": 1,
+    "lighting": 1,
+    "musical_instrument": 1,
+    "reception_desk": 1,
+    "butcher": 1,
+    "sports": 1,
+    "trade": 1,
+    "water_point": 1,
+    "water": 1,
+    "bed": 1,
+    "ice_cream": 1,
+    "kiosk": 1,
+    "doityourself": 1,
+    "photo_booth": 1,
+    "information": 1,
+    "pottery": 1,
+    "parking_entrance": 1,
+    "monastery": 1,
+    "vehicle_inspection": 1,
+    "chocolate": 1,
+    "packaging": 1,
+    "Day Spa": 1
+  },
+  "before": 2366,
+  "after": 5333,
+  "by_word": {
+    "bakery": {
+      "before": 19,
+      "after": 48
+    },
+    "bank": {
+      "before": 12,
+      "after": 35
+    },
+    "barber": {
+      "before": 0,
+      "after": 59
+    },
+    "beauty": {
+      "before": 41,
+      "after": 87
+    },
+    "bicycles": {
+      "before": 22,
+      "after": 0
+    },
+    "books": {
+      "before": 7,
+      "after": 13
+    },
+    "boutiquehotel": {
+      "before": 0,
+      "after": 73
+    },
+    "breakfast": {
+      "before": 9,
+      "after": 0
+    },
+    "brunch": {
+      "before": 0,
+      "after": 51
+    },
+    "bubbletea": {
+      "before": 0,
+      "after": 13
+    },
+    "burger": {
+      "before": 15,
+      "after": 30
+    },
+    "cafe": {
+      "before": 0,
+      "after": 663
+    },
+    "cars": {
+      "before": 13,
+      "after": 0
+    },
+    "chickenrice": {
+      "before": 1,
+      "after": 0
+    },
+    "clinic": {
+      "before": 26,
+      "after": 61
+    },
+    "clothes": {
+      "before": 35,
+      "after": 180
+    },
+    "coffee": {
+      "before": 274,
+      "after": 0
+    },
+    "computer": {
+      "before": 5,
+      "after": 20
+    },
+    "convenience": {
+      "before": 0,
+      "after": 77
+    },
+    "cooking": {
+      "before": 10,
+      "after": 0
+    },
+    "copies": {
+      "before": 4,
+      "after": 0
+    },
+    "cowork": {
+      "before": 2,
+      "after": 5
+    },
+    "crafts": {
+      "before": 0,
+      "after": 133
+    },
+    "dentist": {
+      "before": 22,
+      "after": 55
+    },
+    "exchange": {
+      "before": 26,
+      "after": 34
+    },
+    "fitness": {
+      "before": 15,
+      "after": 28
+    },
+    "flowers": {
+      "before": 1,
+      "after": 33
+    },
+    "fruit": {
+      "before": 3,
+      "after": 10
+    },
+    "furniture": {
+      "before": 3,
+      "after": 0
+    },
+    "gallery": {
+      "before": 10,
+      "after": 29
+    },
+    "garage": {
+      "before": 5,
+      "after": 0
+    },
+    "gifts": {
+      "before": 21,
+      "after": 0
+    },
+    "glasses": {
+      "before": 7,
+      "after": 0
+    },
+    "grill": {
+      "before": 3,
+      "after": 0
+    },
+    "grocery": {
+      "before": 11,
+      "after": 42
+    },
+    "guesthouse": {
+      "before": 301,
+      "after": 365
+    },
+    "haircut": {
+      "before": 43,
+      "after": 0
+    },
+    "hardware": {
+      "before": 5,
+      "after": 0
+    },
+    "hostel": {
+      "before": 121,
+      "after": 201
+    },
+    "hotel": {
+      "before": 200,
+      "after": 652
+    },
+    "icecream": {
+      "before": 8,
+      "after": 20
+    },
+    "indian": {
+      "before": 8,
+      "after": 0
+    },
+    "internet": {
+      "before": 4,
+      "after": 0
+    },
+    "japanese": {
+      "before": 0,
+      "after": 60
+    },
+    "juice": {
+      "before": 5,
+      "after": 22
+    },
+    "khaosoi": {
+      "before": 0,
+      "after": 22
+    },
+    "kindergarten": {
+      "before": 7,
+      "after": 0
+    },
+    "korean": {
+      "before": 0,
+      "after": 8
+    },
+    "language": {
+      "before": 4,
+      "after": 10
+    },
+    "laundry": {
+      "before": 59,
+      "after": 72
+    },
+    "library": {
+      "before": 3,
+      "after": 0
+    },
+    "market": {
+      "before": 5,
+      "after": 27
+    },
+    "massage": {
+      "before": 143,
+      "after": 173
+    },
+    "minimart": {
+      "before": 55,
+      "after": 0
+    },
+    "motorbikes": {
+      "before": 29,
+      "after": 0
+    },
+    "muaythai": {
+      "before": 1,
+      "after": 0
+    },
+    "museum": {
+      "before": 7,
+      "after": 0
+    },
+    "music": {
+      "before": 1,
+      "after": 0
+    },
+    "nails": {
+      "before": 0,
+      "after": 41
+    },
+    "noodles": {
+      "before": 9,
+      "after": 102
+    },
+    "northern": {
+      "before": 0,
+      "after": 6
+    },
+    "optician": {
+      "before": 0,
+      "after": 21
+    },
+    "pets": {
+      "before": 0,
+      "after": 10
+    },
+    "pharmacy": {
+      "before": 31,
+      "after": 50
+    },
+    "phones": {
+      "before": 11,
+      "after": 42
+    },
+    "photo": {
+      "before": 4,
+      "after": 0
+    },
+    "pizza": {
+      "before": 30,
+      "after": 34
+    },
+    "police": {
+      "before": 3,
+      "after": 0
+    },
+    "post": {
+      "before": 8,
+      "after": 0
+    },
+    "pottery": {
+      "before": 1,
+      "after": 0
+    },
+    "printshop": {
+      "before": 0,
+      "after": 17
+    },
+    "restaurant": {
+      "before": 47,
+      "after": 884
+    },
+    "scooters": {
+      "before": 0,
+      "after": 14
+    },
+    "secondhand": {
+      "before": 0,
+      "after": 15
+    },
+    "silver": {
+      "before": 16,
+      "after": 0
+    },
+    "spa": {
+      "before": 1,
+      "after": 156
+    },
+    "specialtycoffee": {
+      "before": 0,
+      "after": 20
+    },
+    "supermarket": {
+      "before": 0,
+      "after": 12
+    },
+    "sushi": {
+      "before": 11,
+      "after": 0
+    },
+    "tailor": {
+      "before": 15,
+      "after": 17
+    },
+    "tattoo": {
+      "before": 29,
+      "after": 0
+    },
+    "thaifood": {
+      "before": 460,
+      "after": 289
+    },
+    "tours": {
+      "before": 44,
+      "after": 157
+    },
+    "vegan": {
+      "before": 13,
+      "after": 20
+    },
+    "vet": {
+      "before": 2,
+      "after": 0
+    },
+    "yoga": {
+      "before": 0,
+      "after": 15
+    }
+  },
+  "unplaced": 1542,
+  "regions": {
+    "moat": 4009,
+    "east": 1324
+  },
+  "source_licenses": {
+    "ODbL-1.0": 1884,
+    "CDLA-Permissive-2.0": 7410,
+    "CC0-1.0": 36,
+    "Apache-2.0": 311
+  },
+  "source_providers": {
+    "OpenStreetMap": 1884,
+    "meta": 3504,
+    "Overture": 3878,
+    "AllThePlaces": 36,
+    "Foursquare": 311,
+    "Microsoft": 26,
+    "Uberall": 2
+  },
+  "houses": 11921,
+  "front_units": 23463
+}

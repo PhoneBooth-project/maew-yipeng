@@ -92,10 +92,18 @@ describe('ground and buildings',()=>{
       for(let i=0;i<60*30;i++)car.step(1/60,{gas:1});expect(car.speed).toBeGreaterThan(20);expect(Math.abs(car.x-at(car.z)[0])).toBeLessThan(8);expect(car.hit).toBe(0)
     }
   })
-  test('the fence holds a car outside, except where a road goes through',()=>{
+  test('the fence holds a car on the ground; the automatic hop clears it above the wire',()=>{
     const room={floor:()=>0,aside:(p,r)=>world.pushOut(p,r)}
-    // West of the runway there is no gate: from the lane outside straight at it.
-    for(const z of [900,1600,2500,3000]){const car=driver('car',{x:-2720,z,yaw:Math.PI/2,speed:14},room);for(let i=0;i<60*12;i++)car.step(1/60,{gas:1});expect(car.x,'at '+z).toBeLessThan(-2600)}
+    // West of the runway there is no gate. Holding the gas now asks for a small hop after .6 s, so check height as well as the map:
+    // the axle may cross the fence only after it is above its 2.4 m top.
+    for(const z of [900,1600,2500,3000]){
+      const car=driver('car',{x:-2720,z,yaw:Math.PI/2,speed:14},room);let throughLow=false,highest=0,leapt=false
+      for(let i=0;i<60*12;i++){
+        car.step(1/60,{gas:1});highest=Math.max(highest,car.y);leapt||=Boolean(car.leap)
+        for(const h of world.nearbyPolygons(car.x,car.z,.1))if(pointInPolygon(car.x,car.z,h.polygon)&&car.y+.3<h.height)throughLow=true
+      }
+      expect(throughLow,'through fence at '+z).toBeFalse();expect(leapt,'hop at '+z).toBeTrue();expect(highest,'height at '+z).toBeGreaterThan(2.4);expect(car.x,'past '+z).toBeGreaterThan(-2600)
+    }
   })
   test('no wall stands on a street of the city or on the way to the doors',()=>{
     for(const r of [...city.roads,...site.roads])for(let i=1;i<r.p.length;i++){

@@ -23,6 +23,7 @@ ALLOWED = {
     "city/buildings.bin", "city/coast.json", "city/engine.wasm", "city/oldtown.json", "city/roofs.bin", "city/green.bin", "city/woods.bin", "city/shops.json", "city/temples.json", "city/lanna/lanna.json",
     "city/signs/signs.json", "city/signs/shops.webp", "city/signs/streets.webp", "city/facades/colour.webp", "city/facades/light.webp", "city/facades/colour-half.webp", "city/facades/light-half.webp", "city/facades/mask-half.webp", "city/facades/depth-half.webp", "city/facades/parts.glb",
     "city/places.json", "city/paths.json", "lib/look.json", "city/maplabels.json",
+    "city/NOTICE.md", "city/LICENSE", "city/licenses/ODbL-1.0.txt", "city/licenses/CDLA-Permissive-2.0.txt", "city/licenses/Apache-2.0.txt", "city/licenses/CC0-1.0.txt", "lib/fonts/OFL.txt",
     *LATER,
     "lib/fonts/Kanit-SemiBold.ttf", "lib/fonts/Srisakdi-Bold.ttf",
     "kitten/kitten.glb", "postcards/cards.th.json",

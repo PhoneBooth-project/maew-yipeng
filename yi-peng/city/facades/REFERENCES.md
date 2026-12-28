@@ -1,41 +1,52 @@
-# What the walls were modelled after
+# References for the 2026 facelift
 
-About 120 free photographs of Chiang Mai on Wikimedia Commons were looked at, none copied: every shape is built by `cells.py`, every surface by the
-shaders in `bits.py`. The photographs stay in `refs/`, which git ignores. Names, prices, logos and people seen there were left out on purpose.
+This is a **look-only** reference list.  No photograph, logo, lettering, person,
+or distinctive composition was copied or traced.  The sheet uses its own small,
+wordless models.  Google Maps, Street View, and Earth were not used.
 
-## What was seen, and where it went
+## Current Chiang Mai renovation references (looked at)
 
-| Seen | Source | Used in |
+| Source and status | What was inspected | What was carried forward, in simplified original form |
 |---|---|---|
-| Row on Phra Pok Klao Road, 2023: white three-storey units, balconies with turned concrete balusters, sliding window with an air-conditioner beside it, small brown tiled roof over the shops, red and white kerb | [ตึกแถวริมถนนพระปกเกล้า](https://commons.wikimedia.org/wiki/File:%E0%B8%95%E0%B8%B6%E0%B8%81%E0%B9%81%E0%B8%96%E0%B8%A7%E0%B8%A3%E0%B8%B4%E0%B8%A1%E0%B8%96%E0%B8%99%E0%B8%99%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9B%E0%B8%81%E0%B9%80%E0%B8%81%E0%B8%A5%E0%B9%89%E0%B8%B2_%E0%B8%AD.%E0%B9%80%E0%B8%A1%E0%B8%B7%E0%B8%AD%E0%B8%87_%E0%B8%88.%E0%B9%80%E0%B8%8A%E0%B8%B5%E0%B8%A2%E0%B8%87%E0%B9%83%E0%B8%AB%E0%B8%A1%E0%B9%88.jpg) CC BY-SA 4.0 | `balcony_concrete`, `windows_three_ac`, CANOPY_TILES, BALCONY_CONCRETE |
-| Street in Si Phum, 23 December 2026: two and three floors, black rain streaks under every ledge, thin concrete canopy, folding cloth awning, bundles of cable, potted plants on the pavement | [Streets of Si Phum](https://commons.wikimedia.org/wiki/File:Streets_of_Si_Phum_in_the_late_afternoon.jpg) CC BY-SA 4.0 | the rain dirt of all plaster, `closed_wall_ac`, `plaster_pipe_ac`, CANOPY, AWNING_ROLL |
-| Terrace on Sitthiwong Road, 2026: every unit about 4 m, windows in a band of three or four over a plain parapet, folding steel gate below, corrugated iron over the pavement in faded red and green, pickup in front | [Sitthiwong Road](https://commons.wikimedia.org/wiki/File:%D0%A3%D0%BB%D0%B8%D1%86%D0%B0_%D0%A1%D0%B8%D1%82%D1%82%D1%85%D0%B8%D0%B2%D0%BE%D0%BD%D0%B3_(20260427134604).jpg) CC BY-SA 4.0 | `folding_steel_gate`, `garage_gate`, `louvre_glass`, `windows_grille`, AWNING_PLAIN |
-| Tha Phae Road: units with roller shutters, louvres above, a green modern glass front between grey old ones | [4157](https://commons.wikimedia.org/wiki/File:Tha_Phae_Road_(4157).jpg), [4158](https://commons.wikimedia.org/wiki/File:Tha_Phae_Road_(4158).jpg) CC BY 3.0 | `shutter_grey`, `shutter_two_small`, `glass_big` |
-| Wichayanon Road by the market: concrete fins, cages of burglar bars, stains, tiled pent roof | [2018](https://commons.wikimedia.org/wiki/File:Wichayanon_Road_in_Chiang_Mai.jpg) CC BY-SA 4.0 | `windows_grille`, `office_band`, CANOPY_TILES |
-| Old teak row on Charoen Rat Road: boarded upper floor with louvred shutters, white end wall black with rain, brick showing through at the foot, big pots at every post | [1](https://commons.wikimedia.org/wiki/File:Charoen_Rajd_Road_in_Chiang_Mai_1.jpg), [2](https://commons.wikimedia.org/wiki/File:Charoen_Rajd_Road_in_Chiang_Mai_2.jpg) CC BY-SA 4.0 | `teak_boards_window`, `teak_shutters`, `plaster_stained`, PLANT_BIG |
-| Folding shop doors of old boards with a carved, pierced panel over them, Chang Moi | [panoramio 91](https://commons.wikimedia.org/wiki/File:Chang_Moi,_Mueang_Chiang_Mai_District,_Chiang_Mai,_Thailand_-_panoramio_(91).jpg) CC BY-SA 3.0 | `folding_teak_doors` |
-| Teak houses in the middle of town, 2009 and 2012 | [Traditional wooden house](https://commons.wikimedia.org/wiki/File:Traditional_wooden_house_in_Chiang_Mai_city.jpg) public domain, [Chang Khlan](https://commons.wikimedia.org/wiki/File:Chang_Khlan,_Mueang_Chiang_Mai_District,_Chiang_Mai,_Thailand_-_panoramio_(3).jpg) CC BY 3.0 | `teak_boards`, `teak_balcony`, BALCONY_TEAK |
-| Teak houses on posts in the museum garden of the university | [เรือนไทยภาคเหนือ](https://commons.wikimedia.org/wiki/File:%E0%B9%80%E0%B8%A3%E0%B8%B7%E0%B8%AD%E0%B8%99%E0%B9%84%E0%B8%97%E0%B8%A2%E0%B8%A0%E0%B8%B2%E0%B8%84%E0%B9%80%E0%B8%AB%E0%B8%99%E0%B8%B7%E0%B8%AD_%E0%B8%A8%E0%B8%B9%E0%B8%99%E0%B8%A2%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%92%E0%B8%99%E0%B8%98%E0%B8%A3%E0%B8%A3%E0%B8%A1%E0%B9%80%E0%B8%8A%E0%B8%B5%E0%B8%A2%E0%B8%87%E0%B9%83%E0%B8%AB%E0%B8%A1%E0%B9%88_(1).jpg) CC BY 4.0 | `teak_house_ground` |
-| Self-service laundries: steel drums in two rows, wooden and coloured panels, very bright at night | [Mermasis](https://commons.wikimedia.org/wiki/File:Chiang_Mai_laundromats_Mermasis_20191230b.jpg), [Laundrybar](https://commons.wikimedia.org/wiki/File:Laundrybar_Chiang_Mai_20191227a.jpg) CC BY-SA 4.0 | `laundry_machines` |
-| Foot massage by night: deep chairs, warm walls, pictures of flowers | [Foot massage](https://commons.wikimedia.org/wiki/File:Chiangmai_foot_massage.JPG) public domain | `massage` |
-| Khao soi kitchen, chicken-rice cart: steel cart with glass case and bicycle wheels, red stools, steel pots | [Khao soi](https://commons.wikimedia.org/wiki/File:2014_1204_Khao_soi_restaurant.jpg), [cart](https://commons.wikimedia.org/wiki/File:2014_0526_Khao_man_kai_vendor_Chiang_Mai.jpg) CC BY-SA 4.0 | `noodle_shop` |
-| Viharn with white walls and gilded, flame-topped window frames | [Chiang Mai 126](https://commons.wikimedia.org/wiki/File:Chiang_Mai_(126)_(28359530035).jpg) CC BY 2.0 | `temple_wall_window`, `temple_door`, `temple_wall` |
-| Small convenience shops at the corner: glass over the whole front, white canopy, light band | several, brand left out | `convenience_glass` (own colours: two blues) |
-| Lanes: garden walls with coping, iron gates, bougainvillea, bamboo | [Moon Muang Soi 7](https://commons.wikimedia.org/wiki/File:Chiang_Mai_-_Moonmuang_Road_Soi_7_-_0001.jpg), [Chang Moi Kao](https://commons.wikimedia.org/wiki/File:Chiang_Mai_-_Chang_Moi_Kao_Road_-_0001.jpg) CC BY-SA 3.0 | `garden_wall_with_gate`, `house_porch` |
-| Steel water tanks standing in threes on the roofs | [Temples 2015](https://commons.wikimedia.org/wiki/File:Chiang_Mai_-_Temples_(24664188366).jpg) CC BY 2.0 | WATER_TANK_STEEL |
+| [Chop & Cop Cafe, San Pa Tong, Chiang Mai](https://room.baanlaesuan.com/362053/commercial/cafe/chop-cop-cafe) — Room / Baanlaesuan editorial, copyright notice © AME Imaginative Co.; **not a reusable image licence**, viewed only. The article identifies a three-unit, three-storey old shophouse renovation for a café and clinic by Pommballstudio. | The 2025 page photographs: a quiet pale upper volume behind a close-spaced timber screen; tiny vertical peach/terracotta tiles at ground level; warm, thinly framed arched glass openings; deep reveals and low warm interior light. | Terracotta small-tile fields, slim oak/black frames, screen depth, and a three-opening rhythm inform the bakery, coffee, clinic, glass-front, hotel and balcony cells.  The sign, people, literal arches, exact elevation and brand visible in the source are deliberately absent. |
+| [GRAPH Baankangwat, Chiang Mai](https://room.baanlaesuan.com/358816/commercial/graph-baankangwat) — Room / Baanlaesuan editorial, copyright notice © AME Imaginative Co.; **not a reusable image licence**, viewed only. The page describes conversion of an old wooden rice barn at Baan Kang Wat into a café and gallery. | The 2025 photographs: a calm off-white cement/micro-cement ground wall; generous repaired warm-timber window frames; a simple timber door; bamboo lattice and old wood retained above; strong tree shade and plants. | A near-white tintable wall with warm timber infill, repaired teak/bamboo rather than false distress, and small real planting inform coffee/teak-house and renovated-house cells.  Text, people, building proportion and the exact façade were not used. |
+| [1988, Chiang Mai](https://www.inlystudio.com/portfolio-collections/residential/1988) — Inly Studio portfolio; licence/date not stated on the inspected page, so **looked only**. | A dark blue/charcoal shophouse conversion: very thin black steel frames around tall glazing, warm oak-lined upper balcony, simple black rail, warm pools of interior light, and a narrow planted base. | The contrast of one restrained dark frame system with timber and warm glazing informs `folding_steel_gate`, `office_glass`, and modern hotel/office cells.  The conspicuous lettering, neon, exact layout and storefront treatment are not reproduced. |
 
-## Sizes
+## Freely licensed local context (looked at)
 
-Unit 4.00 m, floor 3.20 m (the grid of the sheet; terraces in the photographs show 3.5 to 4 m, `../../MAPDATA.md` counts a floor as 3.2 m). Everything else is an
-ordinary trade size, not measured on site: shutter slats 75 mm, doors 2.0 to 2.2 m, sliding windows about 1.0 x 1.3 m, condensers 0.80 x 0.55 m, ventilation blocks
-0.19 m, bricks 165 x 55 mm (local) and 215 x 62 mm (decorative), stools 0.45 m, tables 0.74 m, motorbikes about 0.75 m wide at the mirrors.
+| Source and licence | Date / author | What it grounded |
+|---|---|---|
+| [Khao soi restaurant, Chiang Mai](https://commons.wikimedia.org/wiki/File:2014_1204_Khao_soi_restaurant.jpg) — [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 4 December 2014, Takeaway; own work. | Visually inspected the broad stainless counter, red stools, extractor hood and metal roof/frame of an older open kitchen. These support practical cooking proportions; people, lettering, branded print, the old CRT television and the clutter were omitted. This is older context, not evidence of a 2026 renovation. |
+| [Mövenpick Suriwongse Hotel, Chiang Mai](https://commons.wikimedia.org/wiki/File:15-Seelenheil1,_M%C3%B6venpick_Suriwongse_Hotel_Chiang_Mai.jpg) — [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 3 December 2017, StagiaireMGIMO; own work. | Rejected as a facade reference after opening the actual image: it is a close crop of a dark timber bookshelf and textured wall, not a building elevation. It was not used to infer hotel grids or balconies. Visible book lettering was not reproduced. |
 
-## Simplified or made up
+## Limits and translation
 
-- No cell is a portrait of one house; each puts together what is usual. Shops, goods, pictures and the map in `tour_desk` (an invented country) are made up.
-- No lettering anywhere: signs, price cards, calendars, licence plates and meters are blank. The crosses on `pharmacy` and `clinic` are the general sign.
-- Pilasters are 10 cm in every cell and the floor band 18 cm, so that cells join; real terraces vary.
-- Balconies in the sheet are set back into the house; those that stand out are parts.
-- `temple_*` show frames, lacquer and stencil patterns only. No Buddha image, no guardian figure; the vase of plenty on the wall follows Lanna wall painting in general.
-- `french_windows` and `brick_arch` stand for the boutique hotels of the last twenty years, not for old Chiang Mai.
-- The rain dirt is stronger than on a freshly painted house and weaker than on the worst.
+These references are cues for material, depth and maintenance level, not a claim
+that a single façade represents Chiang Mai.  The 2026 cells therefore favour
+near-white paint where tinting is required, micro-cement, terrazzo, small tile,
+perforated blocks, oak and matt sage; repaired teak, school and temple cells keep
+their established character.  Surfaces are clean and cared for, with only soft
+rain shadow, planting and service cable retained as lived-in detail.
+
+## Asset-specific design and known guesses
+
+- The supplied `now.jpg` and original Blender cells were inspected as the style
+  reference. Teak houses, schools and temples retain that workshop geometry.
+  The previous source list is archived in `scratch/REFERENCES-previous.md`;
+  its claim of 120 photographs is historical, not a claim of this session.
+- No facade is a copy of an actual shop. The small electric car, wall charger,
+  laptops, kitchen and mural are our own generic designs. No signs or brands.
+- Trade sizes, EV appearance and room arrangements are plausible design
+  estimates, not surveys. Renovated facades are deliberately overrepresented
+  to meet the requested 2026 direction; this is not a streetscape census.
+- Grid and dimensions are exact game contracts: 64 names in 8 by 8 order;
+  each 4.00 by 3.20 metres and 512 by 410 pixels; 10 cm pilasters and ground
+  step; common floor band begins at 3.02 m. Paint alpha, light falloff and
+  floor metadata keep the existing game meaning.
+
+Made by glyph-oracle (AI), using original procedural Blender geometry.
+
+Visual source copies used solely for inspection are in `refs/`: Chop & Cop
+(two views), GRAPH, 1988, Khao Soi and the rejected Suriwongse bookshelf crop.
+The current editorial references were inspected as images; both Commons
+images were also opened, with author/date/licence checked on their file pages.

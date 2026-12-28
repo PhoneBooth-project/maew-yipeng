@@ -1,23 +1,23 @@
-// "Take me there": whoever is played runs along the way by itself, or the car drives there by itself. Both move through the ordinary
-// controls, a stick and a wheel in invisible hands: walls stay walls, other cars stay in the way. What the guide knows of streets is
-// in route.js, what it knows of the next few steps in footing.js. No picture here: guide-line.js draws the way, guide-panel.js the words.
-import {along,cruise,laneOf,progress,speeds,trace,turnList} from './route.js'
+// "Take me there": feet follow the walking controls; every vehicle follows one pre-laid rail.
+// The rail keeps going forwards, rising over obstacles. No picture here: guide-line.js draws the way.
+import {along,laneOf,progress,trace,turnList} from './route.js'
 import {circlePolygonPenetration} from './collision.js'
 import {DIMENSIONS} from './drivers.js'
-import {HANDLING} from './wheel.js'
+import {rail} from './rail.js'
 import {straight,stepper,wayRound} from './footing.js'
 
-const {abs,min,max,hypot,sin,cos,atan,atan2,sqrt,sign,floor}=Math
-const clamp=(x,a,b)=>min(b,max(a,x)),wrap=a=>atan2(sin(a),cos(a)),soft=t=>(t=clamp(t,0,1),t*t*(3-2*t))
+const {abs,min,max,hypot,sin,cos,atan2}=Math
+const clamp=(x,a,b)=>min(b,max(a,x)),soft=t=>(t=clamp(t,0,1),t*t*(3-2*t))
 // Metres a second on foot, and how many of a car's own seconds go by in one: x1, x2, x4.
 export const RUN=5,PACES=[1,2,4]
-// How long somebody pushes against a wall before looking for a way round; how long a car waits behind another.
-const STUCK=.75,PATIENT=5.5,TIRED=13,LIFTS=9
+// How long somebody on foot pushes against a wall before looking for a way round.
+const STUCK=.75
 
 // world: collision.js. room: what a car asks of the city (wheel.js). nets: {feet(),wheels()} of route.js, made when first needed.
 // act: what the game does for the guide: summon(spot), board(), leave(), hop(x,y,z), honk(), show(goal,seconds), said(kind,goal).
-export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.random}){
-  let job=null,pace=1,clock=0,hops=0,lifts=0,replans=0,passes=0,shies=0,vaults=0
+export function guide({world,room,traffic,nets,act,wet=()=>false}){
+  let job=null,pace=1,clock=0,hops=0,lifts=0,replans=0,passes=0,shies=0,vaults=0,riding=null
+  const tellRail=next=>{if(next!==riding){riding=next;act.rail?.(next)}}
   const free=(x,z,r=.36)=>{
     for(const {polygon,box} of world.nearbyPolygons(x,z,r))if(x>box.minX-r&&x<box.maxX+r&&z>box.minZ-r&&z<box.maxZ+r&&circlePolygonPenetration(x,z,r,polygon))return false
     return !wet(x,z)
@@ -47,6 +47,19 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
     if(ok(x,z))return [x,z]
     for(let r=1.5;r<60;r+=1.5)for(let k=0;k<Math.ceil(r*2.5);k++){const a=k/Math.ceil(r*2.5)*2*Math.PI;if(ok(x+sin(a)*r,z+cos(a)*r))return [x+sin(a)*r,z+cos(a)*r]}
     const s=nets.feet().near(x,z,900)[0];return s?[s.x,s.z]:[x,z]
+  }
+  // A rail may arrive hovering above an occupied kerb. Step down beside it,
+  // onto dry ground clear of both the scenery and the live traffic below.
+  function landing(){
+    const car=traffic.mine;if(!car)return null
+    const radius=act.body?.()?.radius??.36,spots=[...(traffic.doorsteps?.(radius+.12)??[])]
+    for(const r of [2,3.5,5,8,12])for(let i=0;i<16;i++)spots.push({x:car.x+sin(i*Math.PI/8)*r,z:car.z+cos(i*Math.PI/8)*r})
+    for(const {x,z} of spots){
+      const f=world.floorHeight(x,z,car.y+.5);if(!f||!f.scene&&wet(x,z))continue
+      const p={x,y:f.y,z},q=world.pushOut(p,radius)
+      if(hypot(q.x-x,q.z-z)<.03)return p
+    }
+    return null
   }
 
   // ---- on foot
@@ -167,299 +180,54 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
     const starts=[60,240,1200].map(r=>net.near(car.x,car.z,r)).find(l=>l.length)?.slice(0,24).map(s=>{const a=net.ux[s.edge]*sin(car.yaw)+net.uz[s.edge]*cos(car.yaw);return {edge:s.edge,at:s.at,cost:s.off*.45+(1-a)*(4+v)}})??[]
     let goals=net.near(kx,kz,12).filter(s=>kyaw===undefined||net.ux[s.edge]*sin(kyaw)+net.uz[s.edge]*cos(kyaw)>.7).slice(0,5).map(s=>({edge:s.edge,at:s.at,cost:s.off*.2}))
     if(!goals.length)goals=([160,700,2500].map(r=>net.near(kx,kz,r)).find(l=>l.length)??[]).slice(0,6).map(s=>({edge:s.edge,at:s.at,cost:s.off}))
-    const route=net.find(starts,goals,{blocked});if(!route)return false
-    const path=trace(net,route,lanes(net,route,true),{step:2,radius:6}),top=HANDLING[car.kind]?.top??17
-    if(path.x.length<2)return false
-    const list=turnList(net,route),line={...path,turns:null}
-    const side=car.kind==='bus'||car.kind==='truck'?1.9:2.6,limit=i=>cruise(net.way(route.edges[path.leg[i]]).k)
-    // v: how fast it goes at every point of the line; quick: while it passes somebody.
-    line.v=speeds(path,i=>min(limit(i),top*.86),{side});line.quick=speeds(path,i=>min(limit(i)*1.4,top*.95),{side})
-    Object.assign(l,{path:line,turns:turnsOn(line,list),route,net,d:0,wait:0,still:0,back:null,fly:null,over:null,sliding:false,slow:0,swung:0,even:0,level:undefined,asked:clock})
-    smoothOut(l,car,170)
-    return true
-  }
-  // Houses that stand in a lane, a wall that sticks out: the line gives way to them, in a soft curve, a piece at a time.
-  function smoothOut(l,car,to){
-    const {path}=l,n=path.x.length,r=DIMENSIONS[car.kind][1]/2+.22,movers=world.movers,first=max(1,path.s.findIndex(s=>s>=(l.even??0)));let last=first
-    while(last<n-1&&path.s[last]<to)last++
+    const route=net.find(starts,goals,{blocked})
+    // Off the mapped network (an aircraft, boat or a closed street) the same rail can
+    // bridge the gap. Start, bends, destination and static clearance are laid once.
+    const traced=route?trace(net,route,lanes(net,route,true),{step:2,radius:8}):null
+    const path=joined([[car.x,car.z]],traced,[[kx,kz]])
+    // Moving traffic belongs to the live clearance envelope, not the fixed bed.
+    const movers=world.movers,preview=Boolean(job?.paused);let rider
     world.movers=null
-    try{for(let pass=0;pass<2;pass++){
-      const push=new Float32Array(last+1);let any=false
-      for(let i=first;i<=last;i++){
-        const h=along(path,path.s[i]),y=room.floor(path.x[i],path.z[i],(l.level??car.y)+4)??car.y,q=room.aside({x:path.x[i],y,z:path.z[i]},r),o=(q.x-path.x[i])*h.hz-(q.z-path.z[i])*h.hx;l.level=y
-        if(abs(o)>.02){push[i]=clamp(o,-3.4,3.4);any=true}
-      }
-      if(!any)break
-      const left=push.map(v=>max(0,v)),right=push.map(v=>max(0,-v))
-      for(const a of [left,right]){for(let i=first+1;i<=last;i++)a[i]=max(a[i],a[i-1]-.15*(path.s[i]-path.s[i-1]));for(let i=last-1;i>=first;i--)a[i]=max(a[i],a[i+1]-.15*(path.s[i+1]-path.s[i]))}
-      const x=Float64Array.from(path.x),z=Float64Array.from(path.z)
-      for(let i=first;i<=last;i++){
-        const o=left[i]-right[i];if(abs(o)<.01)continue
-        const a=max(0,i-1),b=min(n-1,i+1),dx=x[b]-x[a],dz=z[b]-z[a],d=hypot(dx,dz)||1;path.x[i]+=dz/d*o;path.z[i]-=dx/d*o
-        if(max(left[i],right[i])>.35){path.v[i]=min(path.v[i],6);path.quick[i]=min(path.quick[i],6)}
-      }
-    }}finally{world.movers=movers}
-    // And it slows down for that in time.
-    for(let i=min(last+1,n-2);i>=0&&path.s[i]>l.d-1;i--)for(const v of [path.v,path.quick])v[i]=min(v[i],sqrt(v[i+1]**2+4.4*(path.s[i+1]-path.s[i])))
-    l.even=path.s[last]
-  }
-  // What stands on the line in front of the car, a car or somebody on foot: {gap, v, dot, index} or null. Walls stop it by themselves.
-  // `lane`: how far to the left of the line it will be at a spot of it.
-  function ahead(l,car,range,lane=()=>0,from=null){
-    const [length,width]=DIMENSIONS[car.kind],s0=(from??l.d)+length/2+.2
-    const people=(act.people?.()??[]).filter(p=>abs(p.x-car.x)<range+4&&abs(p.z-car.z)<range+4)
-    for(let s=s0;s<min(l.path.length+1.5,s0+range);s+=1.5){
-      const p=along(l.path,s),o1=lane(s);if(o1){p.x+=p.hz*o1;p.z-=p.hx*o1}
-      if(people.length&&people.some(q=>hypot(q.x-p.x,q.z-p.z)<width/2+.75))return {gap:s-s0,v:0,dot:1,index:-1,long:.6,speed:0,s}
-      const hit=traffic.nearestVehicle(p.x,p.z,width/2+.25);if(!hit)continue
-      const o=traffic.pose(hit.index);if(!o)continue
-      // Not itself, and not one that is beside it while it is still squeezing past.
-      const dx=o.x-car.x,dz=o.z-car.z;if(dx*sin(car.yaw)+dz*cos(car.yaw)<-.5)continue
-      const dot=o.hx*p.hx+o.hz*p.hz;return {gap:s-s0,v:dot*(o.speed??0),dot,index:hit.index,long:o.length??4.6,speed:o.speed??0,s}
-    }
-    return null
-  }
-  // Somebody from the side who will be there when it gets there: metres until then. The others see it only when it is in front of them.
-  function crossing(l,car,v){
-    const D=traffic.drivers,n=traffic.count;if(!D||v<2.5)return Infinity
-    const a=sin(car.yaw),b=cos(car.yaw),half=DIMENSIONS[car.kind][0]/2,at=[];let near=Infinity
-    for(let i=0;i<n;i++){
-      if(!D.ON[i]||D.speed[i]<1)continue
-      const dx=D.X[i]-car.x,dz=D.Z[i]-car.z;if(abs(dx)>42||abs(dz)>42||dx*a+dz*b<1)continue
-      const dot=D.HX[i]*a+D.HZ[i]*b;if(dot>.86||dot<-.93)continue
-      for(let k=1;k<6;k++){
-        const t=k*.45,q=at[k]??=along(l.path,l.d+v*t,{}),x=D.X[i]+D.HX[i]*D.speed[i]*t,z=D.Z[i]+D.HZ[i]*D.speed[i]*t
-        if(hypot(x-q.x,z-q.z)<2.9+half*.35){near=min(near,v*t-half);break}
-      }
-    }
-    return near
-  }
-  // A red light in front, where the map has lights: metres from the nose of the car to the line, or Infinity.
-  function light(car,far=75){
-    const plan=traffic.crossings,clock=traffic.lights;if(!plan||!clock)return Infinity
-    const a=sin(car.yaw),b=cos(car.yaw),nose=DIMENSIONS[car.kind][0]/2;let near=Infinity
-    for(const arm of plan.arms){
-      const f=plan.found[arm.signal],dx=car.x-f.x,dz=car.z-f.z,space=-(dx*arm.ux+dz*arm.uz+arm.back)-nose
-      if(space<-nose||space>far||a*arm.ux+b*arm.uz<.7)continue
-      // On a street with two directions only the left half is ours.
-      const side=dx*arm.uz-dz*arm.ux;if(abs(side)>arm.half+.6||!arm.one&&side<-.6)continue
-      if(clock.halt(f.node.id,arm.edge.id,arm.ux,arm.uz)>=0)near=min(near,space)
-    }
-    return near
-  }
-  const roomy=(car,x,z,y=car.y)=>{const r=DIMENSIONS[car.kind][1]/2+.1,q=room.aside({x,y,z},r);return hypot(q.x-x,q.z-z)<.06&&room.floor(x,z,y+1.1)!==null}
-  // Past a car that stands there: over to one side and back again, where nobody comes the other way.
-  function pass(l,car,hit){
-    const {path}=l,width=DIMENSIONS[car.kind][1];let end=hit.s+hit.long
-    for(let s=end;s<end+26&&s<path.length;s+=2){const p=along(path,s);if(traffic.nearestVehicle(p.x,p.z,width/2+.2))end=s+3}
-    if(end-l.d>75)return false
-    for(const side of [-1,1])for(const wide of [2.5,3.1,3.8]){
-      const at=s=>side*wide*soft((s-l.d)/8)*(1-soft((s-end-2)/10)),spots=[];let ok=true
-      for(let s=l.d+1;s<end+13&&ok;s+=1.6){
-        const p=along(path,min(s,path.length)),o=at(s),x=p.x+p.hz*o,z=p.z-p.hx*o;spots.push([x,z])
-        if(!roomy(car,x,z)||traffic.nearestVehicle(x,z,width/2+.3))ok=false
-      }
-      // Somebody coming towards it in that lane?
-      for(let s=end;s<end+34&&ok;s+=3){const p=along(path,min(s,path.length)),h=traffic.nearestVehicle(p.x+p.hz*side*wide,p.z-p.hx*side*wide,1.4),o=h&&traffic.pose(h.index);if(o&&o.speed>.6&&o.hx*p.hx+o.hz*p.hz<-.3)ok=false}
-      if(!ok)continue
-      for(let i=0;i<path.x.length;i++){const s=path.s[i];if(s<l.d||s>end+13)continue;const p=along(path,s),o=at(s);path.x[i]=p.x+p.hz*o;path.z[i]=p.z-p.hx*o;path.v[i]=min(path.v[i],4.2);path.quick[i]=min(path.quick[i],4.2)}
-      l.swung=clock;return true
-    }
-    return false
-  }
-  // ---- past a slower one, as a driver does it: look, move over, go by, come back in
-  // Everybody near the next `far` metres of the line, in order: how far along it, how far to its left, and how fast along it, in seconds of the car itself.
-  function others(l,car,far){
-    const D=traffic.drivers,list=[];if(!D||!traffic.fleet)return list
-    const {path}=l,points=[];for(let s=max(0,l.d-18);s<min(path.length,l.d+far);s+=4)points.push({...along(path,s),s})
-    for(let i=0;i<traffic.count;i++){
-      if(!D.ON[i])continue
-      const x=D.X[i],z=D.Z[i];if(abs(x-car.x)>far+10||abs(z-car.z)>far+10)continue
-      let p=null,least=110;for(const q of points){const e=(q.x-x)**2+(q.z-z)**2;if(e<least){least=e;p=q}}
-      if(!p)continue
-      const [long,wide]=DIMENSIONS[traffic.fleet[i].kind],dx=x-p.x,dz=z-p.z,dot=D.HX[i]*p.hx+D.HZ[i]*p.hz
-      list.push({i,s:p.s+dx*p.hx+dz*p.hz,left:dx*p.hz-dz*p.hx,dot,v:D.speed[i]*dot/pace,long:long/2,wide:wide/2})
-    }
-    return list.sort((a,b)=>a.s-b.s)
-  }
-  // Is the lane `shift` metres to the left of the line (less than nothing: to the right) free for the next t seconds at v metres a second?
-  // `gone`: those that are being passed.
-  function open(l,car,list,gone,shift,v,t){
-    const [length,width]=DIMENSIONS[car.kind],long=length/2
-    for(const o of list){
-      if(gone.has(o.i)||abs(o.left-shift)>width/2+o.wide+.4)continue
-      const gap=o.s-l.d-long-o.long,behind=l.d-long-o.s-o.long
-      if(o.dot<-.3){if(behind<0&&gap<(v-o.v)*(t+.9)+5)return false}          // comes towards us
-      else if(o.dot>.3){if(o.s>l.d?gap<3+max(0,v-o.v)*t:behind<2+max(0,o.v-car.speed)*1.3)return false}
-      else if(behind<0&&gap<v*t)return false
-    }
+    try{rider=rail(path,preview?{...car}:car,room,car.kind==='tuktuk'?{sway:2.5}:{})}finally{world.movers=movers}
+    Object.assign(l,{path:rider.path,rail:preview?null:rider,turns:route?turnsOn(rider.path,turnList(net,route)):[],route,net,d:0,asked:clock})
+    if(!preview)tellRail(rider)
     return true
   }
-  // How fast it can go on the next `far` metres while it passes: the mean.
-  const swift=(l,far)=>{const {path}=l;let sum=0,n=0;for(let s=l.d+4;s<=l.d+far;s+=6){sum+=path.quick[along(path,min(s,path.length)).i];n++}return n?sum/n:0}
-  // A plan for passing the one in front, or null: {shift, gone, last, two}.
-  function overtake(l,car,first){
-    const {path,net,route}=l,[length,width]=DIMENSIONS[car.kind],long=length/2,h=HANDLING[car.kind],edgeAt=s=>route.edges[clamp(path.leg[along(path,clamp(s,0,path.length)).i]??0,0,route.edges.length-1)]
-    const w=net.way(edgeAt(l.d+4)),both=w.both??!w.one,spare=w.lanes>1,list=others(l,car,240),lead=list.find(o=>o.i===first);if(!lead||lead.dot<.8)return null
-    // With it everybody who goes so close in front of it that nobody can come in between.
-    const gone=[lead];for(const o of list){const last=gone.at(-1);if(o.s<=last.s||o.dot<.5||abs(o.left-lead.left)>o.wide+lead.wide)continue;if(o.s-o.long-last.s-last.long>length+5)break;gone.push(o)}
-    if(gone.length>(spare?8:5))return null
-    const last=gone.at(-1),ids=new Set(gone.map(o=>o.i)),need=width/2+max(...gone.map(o=>o.wide))+.6,lane=min(3.3,w.half*2/(both?w.lanes*2:w.lanes)),right=lead.left-need,left=lead.left+need
-    for(const shift of spare?[min(right,lead.left-lane),max(left,lead.left+lane)]:[right-.35,right]){
-      let v=0,t=0,far=70
-      for(let k=0;k<2;k++){
-        v=swift(l,far);const more=v-max(0,last.v);if(more<1.4){t=Infinity;break}
-        t=(last.s+last.long+long+4-l.d)/more+max(0,v-car.speed)/(h.push*.55)*.5;far=v*t
-      }
-      if(t>(spare?26:12)||far>(spare?380:200))continue
-      const end=l.d+far+8
-      if(end>path.length-18||l.turns.some(q=>q.kind!=='on'&&q.s>l.d-2&&q.s<end+10)||light(car,min(75,far+10))<Infinity)continue
-      // One that is about to turn to the right would drive into us, and one that leaves to the left is gone in a moment.
-      if(gone.some(o=>traffic.drivers.turns?.(o.i,max(0,o.v)*t+24)===(shift<lead.left?1:-1)||traffic.drivers.turns?.(o.i,30)))continue
-      if(!open(l,car,list,ids,shift,v,t))continue
-      // The street is wide enough, and nothing stands there.
-      let level=car.y,ok=true
-      for(let s=l.d+5;s<end&&ok;s+=2.6){
-        const p=along(path,s),x=p.x+p.hz*shift,z=p.z-p.hx*shift,e=edgeAt(s),off=(x-net.X[net.A[e]])*net.uz[e]-(z-net.Z[net.A[e]])*net.ux[e],r=width/2+.12
-        level=room.floor(x,z,level+2)??level;const q=room.aside({x,y:level,z},r);ok=abs(off)<net.way(e).half-width/2-.05&&hypot(q.x-x,q.z-z)<.06
-      }
-      if(ok)return {shift,gone:ids,last:last.i,spare,look:0,back:false,left:t*1.8+5}
+  // A broad neighbourhood includes cars crossing the thread as well as the queue
+  // in its lane. Read current poses every frame; the rail predicts their motion.
+  function obstacles(l,car){
+    const list=[],seen=new Set(),D=traffic.drivers,reach=110
+    const add=(id)=>{
+      if(seen.has(id))return
+      seen.add(id);const p=traffic.pose(id);if(!p)return
+      const [length,width]=DIMENSIONS[p.kind]??[p.length??4.64,2.16]
+      list.push({...p,length,width,high:p.high??3.2})
     }
-    return null
+    if(D)for(let i=0;i<traffic.count;i++)if(D.ON[i]&&abs(D.X[i]-car.x)<reach&&abs(D.Z[i]-car.z)<reach)add(i)
+    for(const o of traffic.own??[])if(o.car!==car&&!o.leaving&&hypot(o.car.x-car.x,o.car.z-car.z)<reach)add(o.id)
+    // Also supports small traffic adapters, and independently spawned blockers.
+    for(let s=l.d;s<min(l.path.length,l.d+65);s+=4){const p=along(l.path,s),hit=traffic.nearestVehicle?.(p.x,p.z,4);if(hit)add(hit.index)}
+    for(const p of act.people?.()??[])if(hypot(p.x-car.x,p.z-car.z)<reach)list.push({...p,y:p.y??car.y,length:.8,width:.8,high:1.8,hx:0,hz:1,speed:0})
+    // A red stop line is a low virtual obstacle, so the car floats over the junction
+    // instead of waiting in its queue or crossing the light at road level.
+    const plan=traffic.crossings,lights=traffic.lights
+    if(plan&&lights)for(const a of plan.arms){
+      const f=plan.found[a.signal]
+      if(hypot(f.x-car.x,f.z-car.z)>reach||lights.halt(f.node.id,a.edge.id,a.ux,a.uz)<0)continue
+      const x=f.x-a.ux*a.back,z=f.z-a.uz*a.back
+      list.push({x,z,y:room.floor(x,z,car.y+100)??car.y,hx:a.ux,hz:a.uz,length:4,width:2*a.half+2,high:2.5,speed:0})
+    }
+    return list
   }
-  // While it passes: go on looking, come in again behind the last one, or fall back when somebody comes after all.
-  function passing(dt,l,car,beside){
-    const o=l.over,{path}=l,v=max(0,car.speed),[length,width]=DIMENSIONS[car.kind],long=length/2
-    if(o)o.left-=dt
-    if(o&&(o.look-=dt)<=0){
-      o.look=.1
-      const list=others(l,car,150),still=list.filter(q=>o.gone.has(q.i)),last=list.find(q=>q.i===o.last)??still.at(-1),nose=l.d+long,tail=l.d-long
-      // Its own turn comes, or the end of the way: then it has to be in its lane again.
-      const soon=path.length-l.d<45+v*2||l.turns.some(q=>q.kind!=='on'&&q.s>l.d-2&&q.s<l.d+24+v*2)
-      if(!last||tail>last.s+last.long+2.2){
-        // By. In front there has to be room, and on a street with a lane to spare it stays out for the next slow one.
-        const mine=list.filter(q=>!o.gone.has(q.i)&&q.dot>.3&&abs(q.left)<width/2+q.wide+.3),close=mine.find(q=>q.s+q.long>tail-1&&q.s-q.long<nose+4),next=o.spare&&!soon&&mine.find(q=>q.s>l.d&&q.s-q.long<nose+26&&q.v<v-1.5)
-        if(!close&&!next){l.over=null;passes+=o.gone.size}
-        else{const q=close??next;if(soon&&close){o.gone.add(q.i);o.last=q.i;if(q.s>l.d-long)o.back=true}else if(open(l,car,list,o.gone,o.shift,v,3)){o.gone.add(q.i);o.last=q.i}else if(!close)l.over=null}
-      }else if(o.back){const q=still.find(q=>q.s+q.long>tail-.5);if(!q||nose<q.s-q.long-1.3){l.over=null;shies++;l.tryAt=clock+2.5}}
-      else{
-        const fast=max(v,swift(l,60)*.85),t=(last.s+last.long+long+2.2-l.d)/max(.9,fast-max(0,last.v)),q=still.find(q=>q.s+q.long>tail)
-        // Not when somebody comes, and not when it takes far longer than it thought.
-        if((o.left<0||soon||!open(l,car,list,o.gone,o.shift,fast,t))&&q){
-          // Still behind it: back in. Beside it, but not half past: fall back. Else go on, that is the shorter way.
-          if(nose<q.s-q.long-1.3){l.over=null;shies++;l.tryAt=clock+2.5}else if(l.d<last.s-.5)o.back=true
-        }
-      }
-    }
-    // Over and back in a slanting line, some two metres to the side in a second. Afterwards it follows the street as before.
-    if(l.over)l.sliding=true;else if(abs(beside)<.3)l.sliding=false
-    if(!l.sliding)return null
-    const to=l.over?l.over.shift:0,slant=clamp(2.2/max(1,v),.14,.34)
-    // Where the wheel aims, and where the car really is by then: it needs a moment to swing round.
-    const line=(late,part)=>s=>beside+clamp(to-beside,-max(0,s-l.d-late)*slant*part,max(0,s-l.d-late)*slant*part)
-    return {aim:line(0,1),real:line(1.6,.72)}
-  }
-  // Another street begins right in front of that one: it may only be waiting for its turn.
-  function corner(l,s){const {path,net,route}=l;for(let k=max(0,path.leg[along(path,clamp(s,0,path.length)).i]??0),far=0;k<route.edges.length&&far<18;k++){const e=route.edges[k];far+=net.len[e];if(net.meet[net.B[e]]>2&&far<18+net.len[e])return far<34}return false}
-  const REST={gas:0,turn:0,hand:true}
-  function drive(dt,car){
-    const l=leg();if(l?.do!=='drive'||!car||car.kind==='boat')return null
-    if(!l.path&&!planDrive(l,car,job.blocked)){act.said?.('lost',job.goal);stop();return null}
-    const {path}=l,v=car.speed,[length,width]=DIMENSIONS[car.kind],h=HANDLING[car.kind]
-    if(l.fly||car.air)return aloft(dt,l,car)
-    // In the middle of a leap there is nothing to steer.
-    if(car.leap){l.d=progress(path,car.x,car.z,l.d,30,2).d;l.wait=l.still=l.slow=0;l.over=null;return REST}
-    const here=progress(path,car.x,car.z,l.d,15,4);l.d=here.d>l.d-4?here.d:l.d
-    const at0=along(path,l.d),beside=(car.x-at0.x)*at0.hz-(car.z-at0.z)*at0.hx,lane=passing(dt,l,car,beside),off=lane?0:here.off
-    if(here.off>13&&clock-l.asked>3){replans++;planDrive(l,car,job.blocked);return REST}
-    const left=path.length-l.d;if(l.even<path.length-1&&l.d>l.even-95)smoothOut(l,car,l.even+90)
-    // There: stand still, then the leg is over. Somebody may be parked on the very spot; behind that one is good enough.
-    if(left<1.2||left<7&&l.wait>2.5){if(abs(v)<.35){next();return REST}return {gas:-sign(v)*.55,turn:0,hand:true}}
-    // Backwards for a moment, with the wheel the other way: out of a corner, or to let somebody pass.
-    if(l.back){
-      l.back.t-=dt;const x=car.x-sin(car.yaw)*(length/2+1.4),z=car.z-cos(car.yaw)*(length/2+1.4)
-      if(l.back.t<=0||traffic.nearestVehicle(x,z,width/2)){l.back=null;l.still=0}
-      else return {gas:v<-2.4?0:-.62,turn:l.back.turn,hand:false}
-    }
-    const look=clamp(2.4+abs(v)*(lane?.46:.56),3.4,12.5),g=along(path,min(l.d+look,path.length+.01)),a=sin(car.yaw),b=cos(car.yaw)
-    // Near the end there is nothing to aim at any more but the way the kerb points.
-    const o1=lane?lane.aim(l.d+look):0;let dx=g.x+g.hz*o1-car.x,dz=g.z-g.hx*o1-car.z;if(l.d+look>path.length){const more=l.d+look-path.length;dx+=g.hx*more;dz+=g.hz*more}
-    const f=dx*a+dz*b,r=dz*a-dx*b,q=max(1,dx*dx+dz*dz),steer=f<.3&&hypot(dx,dz)>1?sign(r||1)*h.lock:atan(h.base*2*r/q)
-    const turn=clamp(steer/h.lock*(1+(abs(v)/10)**1.5),-1,1)
-    // As fast as the line allows here and a moment later, not into anybody, slowly while it is far off the line or turns round.
-    const table=l.over&&!l.over.back?path.quick:path.v,at=i=>table[clamp(i,0,table.length-1)],i0=along(path,l.d+max(0,v)*.25).i;let goal=min(at(i0),at(i0+1)+1.2)
-    if(left<14)goal=min(goal,sqrt(2*1.7*max(.05,left-.5)))
-    goal=max(goal,1.4);if(off>2.2)goal=min(goal,5);const wish=goal;if(f<look*.35)goal=min(goal,2.6)
-    const hit=ahead(l,car,5+max(0,v)*1.3+v*v/6.2,lane?.real)
-    const soon=crossing(l,car,v);if(soon<40)goal=min(goal,max(2.6,sqrt(max(0,2*2.6*(soon-3)))))
-    // Behind one that stands it leaves room to swing out, unless that is a red light.
-    const line=light(car),halt=line<Infinity&&v*v<2*5*(line+1.2),room4=hit&&hit.index>=0&&hit.speed<.4&&hit.dot>.8&&!halt&&!l.over?3.2:0
-    if(hit)goal=min(goal,sqrt(max(0,2*3*(hit.gap-1.5-room4))+(max(0,hit.v)/pace)**2),max(0,hit.gap-.9-room4)*2)
-    if(l.over?.back){const q=traffic.pose(l.over.last);goal=min(goal,max(0,(q?.speed??0)/pace-4))}
-    l.block=hit
-    // Up to the line and no farther; whoever cannot stop before it any more drives on. A queue at a red light is no jam.
-    if(halt)goal=min(goal,line<.5?0:sqrt(2*2.4*(line-.4)))
-    l.red=halt&&(line<9||Boolean(hit&&hit.gap<6))&&abs(v)<2.5
-    // Waiting: for the queue in front with patience, for somebody across the way with a step back, and round one that does not move.
-    const waits=hit&&abs(v)<.6&&hit.gap<4.5+room4&&!halt
-    // Behind a slower one: after a moment it looks whether it can pass. One that stands may only wait at a corner, so it gets more time.
-    const slow=hit&&!l.over&&!halt&&hit.index>=0&&hit.index<traffic.count&&hit.dot>.8&&hit.gap<8+max(0,v)*1.4&&wish-max(0,hit.v)/pace>1.3
-    l.slow=slow?l.slow+(hit.speed<.4?dt/pace:dt):max(0,l.slow-dt*2)
-    if(slow&&clock>=(l.tryAt??0)&&l.slow>(hit.speed>=.4?.4:corner(l,hit.s)?4:1.3)){l.tryAt=clock+.25;l.over=overtake(l,car,hit.index);if(l.over)l.slow=0}
-    l.wait=waits?l.wait+dt:max(0,l.wait-dt*1.6)
-    // No way past it: the horn, and those in front make room. Nobody is sounded at in a queue at a red light.
-    if(!l.over&&hit&&hit.index>=0&&hit.dot>.8&&(l.slow>1.2||l.wait>1.8)&&clock-(l.honked??-99)>6&&light(car,90)===Infinity){l.honked=clock;act.honk?.(car.kind);traffic.honk?.(car)}
-    if(waits){
-      // Still there after the horn, or two that wait for each other at a corner: over it.
-      if(hit.speed<.4&&!l.over&&(hit.dot>.8?l.wait>3.2&&clock-(l.honked??clock)>1.4:l.wait>4.6)&&vault(l,car)){l.wait=0;return REST}
-      if(abs(hit.dot)<.72&&hit.speed<.3&&l.wait>2.6&&clock-(l.gave??-99)>6){l.gave=clock;l.back={t:1.1,turn:0}}
-      // Too close to swing out: a step back first.
-      else if(hit.index>=0&&hit.dot>.8&&hit.speed<.4&&hit.gap<(l.over?1.6:2.6)&&l.wait>1.2&&clock-(l.gave??-99)>3){l.gave=clock;l.back={t:1.5,turn:0}}
-      else if(!l.over&&l.wait>PATIENT&&clock-l.swung>4){l.swung=clock-2;if(pass(l,car,hit))l.wait=0}
-      if(l.wait>(car.kind==='tuktuk'?LIFTS:TIRED)){
-        if(car.kind==='tuktuk'&&(room.top?.(car.x,car.z,car.y+30)??0)<=car.y+1.2){l.fly={from:l.d,t:0,down:false};lifts++;return aloft(dt,l,car)}
-        if((l.other??0)<1){l.other=(l.other??0)+1;job.blocked??=new Map();for(let k=max(0,path.leg[along(path,l.d).i]??0),n=0;n<3;n++){const e=l.route.edges[min(l.route.edges.length-1,k+n)];job.blocked.set(e,45)}replans++;const {other}=l;planDrive(l,car,job.blocked);l.other=other;return REST}
-        leap(l,car);return REST
-      }
-    }
-    // It wants to and does not get anywhere: a wall.
-    l.still=!waits&&goal>1&&abs(v)<.45?l.still+dt:max(0,l.still-dt*2)
-    if(l.still>.9){l.still=0;l.bumps=(l.bumps??0)+1;l.bumped=clock;if(l.bumps>7){l.bumps=0;leap(l,car);return REST}l.back={t:1.25+.5*random(),turn:-sign(turn||1)*.9}}
-    else if(l.bumps&&clock-l.bumped>12)l.bumps=0
-    const gas=v<goal-.15?clamp((goal-v)*.55,.12,1):v>goal+.35?-clamp((v-goal)*.24,.05,hit&&hit.gap<4?1:.75):.06
-    const stands=hit&&hit.gap<1||halt&&line<.7
-    return {gas:stands&&abs(v)<.4?0:gas,turn,hand:Boolean(stands&&abs(v)<.5)}
-  }
-  // The lanterns of the tuk-tuk lift it over what does not move. Down again on the first free piece of road behind it.
-  function aloft(dt,l,car){
-    const y=l.fly??={from:l.d,t:0,down:true};y.t+=dt
-    const here=progress(l.path,car.x,car.z,l.d,26,4);l.d=here.d
-    const g=along(l.path,min(l.path.length,l.d+13)),err=wrap(atan2(g.x-car.x,g.z-car.z)-car.yaw),v=car.speed
-    if(!car.air&&(y.t>2||y.down)){l.fly=null;l.wait=0;l.d=progress(l.path,car.x,car.z,l.d,20,6).d;return REST}
-    const clear=[-3,0,3,6].every(o=>{const p=along(l.path,clamp(l.d+o,0,l.path.length));return !traffic.nearestVehicle(p.x,p.z,1.6)&&roomy(car,p.x,p.z,car.y-car.height)})
-    if(!y.down&&(l.d-y.from>20&&clear&&here.off<2.5||l.path.length-l.d<4||y.t>45))y.down=true
-    if(y.down&&!clear&&car.height>3&&y.t<45&&l.path.length-l.d>12)y.down=false
-    const speed=y.down?here.off>1.2?2.2:.8:car.height<4?.5:8.5
-    return {gas:clamp((speed-v)*.6,-1,1),turn:clamp(-err*1.5,-1,1),hand:false,up:Number(!y.down&&car.height<6.5),down:Number(y.down)}
-  }
-  // Over whoever does not make room: from where it stands onto the first free piece of road behind them. A queue at a light is left in peace.
-  function vault(l,car){
-    if(!car.hop||light(car,120)<Infinity)return false
-    const {path}=l,long=DIMENSIONS[car.kind][0]/2
-    for(let s=l.d+long*2+4;s<min(path.length-3,l.d+36);s+=1.5){
-      const p=along(path,s),way=atan2(p.x-car.x,p.z-car.z);if(abs(wrap(way-car.yaw))>.4||abs(wrap(atan2(p.hx,p.hz)-way))>.5)return false
-      if([-long-.8,0,long+.8].some(o=>{const q=along(path,clamp(s+o,0,path.length));return traffic.nearestVehicle(q.x,q.z,1.4)}))continue
-      if(car.hop(hypot(p.x-car.x,p.z-car.z),way)){vaults++;return true}
-    }
-    return false
-  }
-  function leap(l,car){
-    for(let s=l.d+9;s<min(l.path.length,l.d+110);s+=3){
-      const p=along(l.path,s);if([-4,-1.5,1.5,4].some(o=>{const q=along(l.path,clamp(s+o,0,l.path.length));return traffic.nearestVehicle(q.x,q.z,1.7)||!roomy(car,q.x,q.z,room.floor(q.x,q.z,car.y+40)??car.y)}))continue
-      const y=room.floor(p.x,p.z,car.y+40);if(y===null)continue
-      hops++;Object.assign(car,{x:p.x,z:p.z,y,yaw:atan2(p.hx,p.hz),vx:0,vz:0,vy:0});l.d=s;l.wait=l.still=0;act.leapt?.(car);return
-    }
-    l.wait=0
+  function drive(dt,car,input={}){
+    const l=leg();if(l?.do!=='drive'||!car)return null
+    if(!l.rail&&!planDrive(l,car,job.blocked)){act.said?.('lost',job.goal);stop();return null}
+    const was=car.air
+    l.rail.step(dt,input,obstacles(l,car));l.d=l.rail.d
+    if(car.air&&!was){lifts++;if(input.hop)hops++}
+    if(l.rail.done)next()
+    // The caller must not run the wheel physics a second time.
+    return {rail:true}
   }
 
   // ---- the tuk-tuk is called to the nearest piece of street from where the way is short
@@ -504,6 +272,7 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
   function go(goal,how='walk',more={}){
     if(!goal.id)goal={...goal,door:stand(goal.door)}
     const list=legs(goal,how,more);if(!list)return false
+    tellRail(null)
     job={goal,how,more,legs:list,i:0,paused:false,blocked:null,since:clock,ran:0,...more.tour?{tour:more.tour}:{}}
     begin();return true
   }
@@ -515,14 +284,16 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
   }
   function next(){
     if(!job)return
+    tellRail(null)
     job.i++
     if(job.i>=job.legs.length){const {goal}=job;job.done=true;const was=job;job=null;act.said?.('there',goal,was);return}
     begin()
   }
-  function stop(){if(job){job=null}}
+  function stop(){tellRail(null);if(job){job=null}}
   // No patience for a long way: there at once.
   function arrive(){
     if(!job)return
+    tellRail(null)
     const was=job,{goal,more}=was,kerb=kerbOf(goal);job=null
     act.jump?.(goal,more.until==='kerb'&&act.seated()?kerb:null);act.said?.('there',goal,was)
   }
@@ -558,7 +329,7 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
   // The player leads: the line and the words go on, from wherever they are, and it still says when they are there.
   function beside(dt,mode){
     let l=job.legs[job.i];const car=mode==='roof'?traffic.mine:null,want=mode==='walk'?'walk':'drive',{goal}=job
-    if(mode!=='walk'&&(!car||car.kind==='boat'))return
+    if(mode!=='walk'&&!car)return
     if(!l||l.do!==want||want==='walk'&&l!==job.legs.at(-1)){l=want==='walk'?{do:'walk',to:goal.door,tail:goal.tail}:{do:'drive',to:[...(kerbOf(goal)??goal.door)]};job.legs=want==='walk'?[l]:[l,{do:'off'},{do:'walk',to:goal.door,tail:goal.tail}];job.i=0}
     if(!l.path){if(clock-(l.asked??-9)<3)return;l.asked=clock;if(!(car?planDrive(l,car):planWalk(l,act.at())))return;l.search=null;if(!l.path)return}
     const at=car??act.at(),here=progress(l.path,at.x,at.z,l.d,car?24:12,car?9:5);l.d=here.d
@@ -568,13 +339,15 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
   function again(){
     if((job.retries=(job.retries??0)+1)>4){act.said?.('lost',job.goal);stop();return}
     const list=legs(job.goal,job.how,job.more);if(!list){act.said?.('lost',job.goal);stop();return}
+    tellRail(null)
     job.legs=list;job.i=0;begin()
   }
   // The player takes over at once, and gives back when they like: from where they are then, on foot or in a car.
-  function pause(){if(job&&!job.paused){job.paused=true;act.said?.('paused',job.goal)}}
+  function pause(){if(job&&!job.paused){tellRail(null);job.paused=true;act.said?.('paused',job.goal)}}
   function resume(tell=true){
     if(!job)return false
     const {goal,more}=job,how=act.seated()?'car':job.how;const list=legs(goal,how,more);if(!list){stop();return false}
+    tellRail(null)
     Object.assign(job,{legs:list,i:0,paused:false,how,blocked:null});begin();if(tell)act.said?.('on',goal);return true
   }
 
@@ -606,7 +379,7 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
     return drawn
   }
   return {
-    go,stop,arrive,stand,pause,resume,update,walk,drive,kerbOf,next:()=>job&&next(),route,left,turn,
+    go,stop,arrive,stand,landing,pause,resume,update,walk,drive,kerbOf,next:()=>job&&next(),route,left,turn,
     get on(){return Boolean(job)},get leads(){return Boolean(job&&!job.paused)},get paused(){return Boolean(job?.paused)},get goal(){return job?.goal??null},get how(){return job?.how??null},get job(){return job},
     get leg(){return leg()},get stage(){const l=job?.legs[job.i];return l?l.do:null},get blockedBy(){return leg()?.block??null},get red(){return Boolean(leg()?.red)},
     get pace(){return pace},set pace(n){pace=PACES.includes(n)?n:1},faster(){pace=PACES[(PACES.indexOf(pace)+1)%PACES.length];return pace},

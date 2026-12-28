@@ -1,5 +1,7 @@
 // Lantern night. Degrees count through A B C♯ E F♯, with A3 at zero.
 // All excitation, resonances, room reflections and field sounds originate here.
+import {createRideSounds} from './ride-audio.js'
+
 const RATE = 16000;
 const TAU = 2 * Math.PI;
 const scale = [0, 2, 4, 7, 9];
@@ -745,6 +747,8 @@ class YiPengAudio {
     if (!this.started) {
       this.build ??= makeBank(ctx).then(bank => {
         this.band = new Ensemble(ctx, bank);
+        this.ride = createRideSounds(ctx, this.band.seats[2]);
+        this.ride.warm();
         this.score = new Score(this.band, this.random() * 4294967296);
         this.band.gain.value = 0;
         fade(this.band.gain, this.enabled ? 1 : 0, ctx.currentTime);
@@ -782,6 +786,26 @@ class YiPengAudio {
       const material = surface === "wood" || surface === "sand" ? surface : "stone";
       this.band.play(material, null, now + .005, .019 + this.random() * .007, 2, .87 + this.random() * .27);
     }
+  }
+
+  rideNote(string='kim0',rate=1){
+    if(this.started&&this.enabled)this.ride.play(string,rate,.25)
+  }
+
+  rideUmbrella(rate=1){
+    if(this.started&&this.enabled)this.ride.play('rom',rate,.3)
+  }
+
+  rideFold(){
+    if(this.started&&this.enabled)this.ride.play('flop',1,.18)
+  }
+
+  ridePhrase(){
+    if(this.started&&this.enabled)this.ride.play('phrase',1,.3)
+  }
+
+  rideLeap(){
+    if(this.started&&this.enabled)this.ride.play('leap',1,.28)
   }
 
   ping(number = 0) {

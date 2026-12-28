@@ -51,24 +51,31 @@ describe('in a car',()=>{
     const seen=new Set();let fast=0,shoulder=0;const t=until(()=>{if(guide.stage)seen.add(guide.stage);const c=traffic.mine;if(c){fast=Math.max(fast,c.speed);if(guide.stage==='drive'&&guide.job.legs[guide.job.i].path){const l=guide.job.legs[guide.job.i];if(l.path.length-l.d<1.5)shoulder=Math.hypot(c.x-p.kerb[0],c.z-p.kerb[1])}}return !guide.on},400)
     expect([...seen]).toEqual(['walk','call','drive','off']);expect(near(p.door)).toBeTrue();expect(game.mode).toBe('walk');expect(fast).toBeGreaterThan(6);expect(fast).toBeLessThan(13);expect(shoulder).toBeLessThan(3.5);expect(t).toBeLessThan(300)
   },30000)
-  test('where the map has lights it stops at the line while it is red, calls that no jam, and goes on',()=>{
+  // The old stop-at-red and queue-wait expectations deliberately change: a ride
+  // now flies over both. It must stay guided and moving while the player sways.
+  test('flies over a red line without stopping and never crosses it at road level',()=>{
     game.put(404,-60);until(()=>false,1);guide.go(place('siphum'),'car',{until:'kerb'});until(()=>guide.stage==='drive'&&guide.leg?.path&&guide.leg.d>25&&traffic.mine?.speed>5,90)
     const l=guide.leg,car=traffic.mine,i=l.path.s.findIndex(s=>s>l.d+45),x=l.path.x[i],z=l.path.z[i],n=Math.hypot(l.path.x[i+1]-l.path.x[i-1],l.path.z[i+1]-l.path.z[i-1]),ux=(l.path.x[i+1]-l.path.x[i-1])/n,uz=(l.path.z[i+1]-l.path.z[i-1])/n
-    let red=true;const {crossings,lights}=traffic,{lifts,hops}=guide.counts,past=()=>(car.x-x)*ux+(car.z-z)*uz
-    traffic.crossings={found:[{node:{id:1},x,z}],arms:[{signal:0,edge:{id:1},ux,uz,half:3,one:true,back:2}]};traffic.lights={halt:()=>red?2:-1}
-    until(()=>false,24);expect(past()).toBeLessThan(-2);expect(past()).toBeGreaterThan(-9);expect(Math.abs(car.speed)).toBeLessThan(.2);expect(guide.red).toBeTrue();expect(guide.counts.lifts-lifts+guide.counts.hops-hops).toBe(0)
-    red=false;until(()=>past()>6,12);expect(past()).toBeGreaterThan(6);expect(guide.red).toBeFalse();Object.assign(traffic,{crossings,lights});guide.stop()
+    const {crossings,lights}=traffic,past=()=>(car.x-x)*ux+(car.z-z)*uz
+    traffic.crossings={found:[{node:{id:1},x,z}],arms:[{signal:0,edge:{id:1},ux,uz,half:3,one:true,back:2}]};traffic.lights={halt:()=>2}
+    let slow=Infinity,low=Infinity
+    try{
+      until(()=>{slow=Math.min(slow,car.speed);if(Math.abs(past()+2)<2)low=Math.min(low,car.height);return past()>9},20)
+      expect(past()).toBeGreaterThan(9);expect(slow).toBeGreaterThanOrEqual(2.4);expect(low).toBeGreaterThan(2.5);expect(guide.red).toBeFalse()
+    }finally{Object.assign(traffic,{crossings,lights});guide.stop()}
   },30000)
-  test('sitting in a car it drives that one, keeps left, and waits behind another',()=>{
+  test('keeps the same vehicle and goes over a stopped car without waiting or reversing',()=>{
     game.put(404,-60);until(()=>false,1)
     guide.go(place('siphum'),'car',{until:'kerb'});until(()=>guide.stage==='drive'&&traffic.mine?.speed>5,90);const car=traffic.mine;expect(car.kind).toBe('tuktuk')
     guide.stop();expect(guide.go(place('phabong'),'car',{until:'kerb'})).toBeTrue();expect(guide.job.legs.map(l=>l.do)).toEqual(['drive'])
     until(()=>guide.leg?.path&&guide.leg.d>40,60)
-    // Somebody stands across its way: it does not drive into him.
-    const l=guide.leg,i=l.path.s.findIndex(s=>s>l.d+24),x=l.path.x[i],z=l.path.z[i],was=traffic.nearestVehicle,pose=traffic.pose
-    traffic.nearestVehicle=(a,b,r)=>Math.hypot(a-x,b-z)<r+1.2?{index:-7,distance:0,kind:'car'}:was(a,b,r);traffic.pose=k=>k===-7?{x,z,hx:0,hz:1,speed:0,kind:'car',length:4.6}:pose(k)
-    until(()=>false,5);expect(Math.hypot(car.x-x,car.z-z)).toBeGreaterThan(2);expect(Math.abs(car.speed)).toBeLessThan(1);expect(guide.leg.wait).toBeGreaterThan(.5)
-    traffic.nearestVehicle=was;traffic.pose=pose;until(()=>false,3);expect(car.speed).toBeGreaterThan(1.5);guide.stop()
+    const l=guide.leg,i=l.path.s.findIndex(s=>s>l.d+24),x=l.path.x[i],z=l.path.z[i],was=traffic.nearestVehicle,pose=traffic.pose,at=l.d
+    traffic.nearestVehicle=(a,b,r)=>Math.hypot(a-x,b-z)<r+1.2?{index:-7,distance:0,kind:'car'}:was(a,b,r);traffic.pose=k=>k===-7?{x,z,y:0,hx:0,hz:1,speed:0,kind:'car',length:4.6,high:1.6}:pose(k)
+    let low=Infinity,minSpeed=Infinity,back=0,previous=l.d
+    try{
+      until(()=>{minSpeed=Math.min(minSpeed,car.speed);back=Math.max(back,previous-l.d);previous=l.d;if(Math.hypot(car.x-x,car.z-z)<2)low=Math.min(low,car.y);return l.d>at+35},15)
+      expect(l.d).toBeGreaterThan(at+35);expect(minSpeed).toBeGreaterThanOrEqual(2.4);expect(back).toBe(0);expect(low).toBeGreaterThan(1.6);expect(traffic.mine).toBe(car)
+    }finally{traffic.nearestVehicle=was;traffic.pose=pose;guide.stop()}
   },30000)
 })
 

@@ -45,6 +45,23 @@ where dashes begin, the height of the wall ruins.
 
 Data © OpenStreetMap contributors, ODbL 1.0; see `../NOTICE.md`.
 
+## December 2026 shops
+
+Run `python3 city/tools/shops2026.py` from the repository root to merge the supplied
+`raw-2026/` snapshots into `city/shops.json`. It reads the release and east-town box,
+filters confidence/closure/prohibited trades, deduplicates nearby names and reserves
+one shop per free front unit. `shop-fronts.mjs` uses the game's geometry directly;
+Python needs only its standard library, and Bun must be installed.
+
+`python3 city/tools/shops2026.py --check` checks reproducibility without replacing
+outputs. `city/shops-2026/before.json` is the preserved original baseline; do not
+replace it on reruns. `placements.json`, `excluded.json` and `report.json` record
+source/licence evidence, exact chosen wall units, exclusion reasons and counts.
+The runtime format remains `[house, wordIndex, x, z]`; x/z are now unique front-unit
+centres. Original source positions are in the audit file. Names and brands are never
+written into runtime data or boards. See `DATA-2026.md` for confidence assumptions,
+limits, commands and before/after counts, and `city/NOTICE.md` for the licences.
+
 ## Places that share the ground of the town
 
 `world.json` gives every modelled place a rectangle `cut`. Two of them inside the moat, the walking street and Tha Phae, have more:

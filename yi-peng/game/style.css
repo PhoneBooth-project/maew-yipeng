@@ -31,6 +31,7 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 #curtain.open{opacity:0;visibility:hidden;pointer-events:none}
 #start:enabled:hover{background:#a54b2b;box-shadow:0 0 0 4px #ffdeb990,0 0 40px #ff8639b0}
 .credit{font:12px/1.5 system-ui;color:#fff2dbcf;text-shadow:0 1px 4px black}
+.credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 #welcome .credit{position:absolute;bottom:2%;left:0;width:100%;padding:0 14px}
 #play{pointer-events:none}
 #play button,#panel{pointer-events:auto}
@@ -110,6 +111,9 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 #touch #act:is([data-does=use],[data-does=save]){background:linear-gradient(#a8492ff2,#5e2230f5);animation:offer .28s ease-out}
 @keyframes offer{from{scale:.86}}
 #touch #act[hidden]{display:none}
+#touch #ride-exit{--at:-6deg}
+#touch #ride-exit[hidden]{display:none}
+.playing-tune #touch :is(#dash,#lower){display:none}
 /* Three places, never more: at the thumb, half way up, above. */
 #touch :is(#dash,#lower){--at:-6deg}
 #touch #call{--at:40deg}
@@ -126,6 +130,8 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 :is(.flying,.shooting) #jump .up{display:block}
 .sailing #touch #jump{display:none}
 :is(.flying,.shooting) #touch :is(#dash,#call,#view),.riding:not(.driving) #touch :is(#dash,#call),.riding #touch #view,:is(.floating,.sailing) #touch #dash,.shooting .hint{display:none}
+.playing-tune #touch #jump{display:grid;--at:86deg}
+.playing-tune #touch #call{--at:40deg}
 /* Who is played. */
 #who{display:none}
 .touch #who{display:flex;gap:6px;flex-basis:100%}
@@ -410,24 +416,24 @@ dialog[data-page=place]{width:min(540px,94vw)}
 .foot button{font-size:14px;background:none}
 #take{display:none}
 /* Who holds the wheel: beside the button to get off. On a phone where "take me there" waits otherwise. */
-#pilot{position:absolute;right:calc(50% + clamp(84px,7vw,118px));bottom:max(4.5%,34px);display:flex;gap:2px;padding:4px;border-radius:32px;background:#171629d9;box-shadow:0 0 0 1px #8ff6f05c}
-#pilot[hidden],.film #pilot,.shooting #pilot,.flying #pilot{display:none}
-#pilot button{display:flex;align-items:center;gap:8px;padding:.36em 1.05em .36em .75em;border:0;border-radius:28px;background:none;font-size:clamp(15px,1.25vw,20px);white-space:nowrap}
+#pilot{position:absolute;left:50%;translate:-50%;bottom:max(4.5%,34px);display:flex;padding:4px;border-radius:32px;background:#171629d9;box-shadow:0 0 0 1px #8ff6f05c}
+#pilot[hidden],.shooting #pilot,.flying #pilot{display:none}
+#pilot button{min-width:clamp(170px,22vw,260px);display:flex;align-items:center;justify-content:center;gap:10px;padding:.55em 1.3em;border:0;border-radius:28px;background:#14808a;font-size:clamp(16px,1.35vw,21px);white-space:nowrap}
 #pilot button:hover,#pilot button:focus-visible{background:#1d6a7080}
-#pilot button[aria-pressed=true]{background:#14808a;color:#fffaf0}
 #pilot b{font-weight:normal}
 #pilot svg{width:1.25em;height:1.25em;color:#8ff6f0}
 #pilot button[data-key]::after{content:attr(data-key);padding:.1em .6em;border:1px solid #fbcfa975;border-radius:.6em;font-size:.72em;color:#ffe9c4}
+.riding:not(.flying) #action{bottom:calc(max(4.5%,34px) + 4.4em)}
+body:not(.touch).riding:has(#pilot:not([hidden])) #caption{bottom:calc(max(4.5%,34px) + 5.2em)}
 /* On a phone the bar lies under the small map, and before there is a way a button waits there. */
 .touch #take{position:absolute;display:flex;align-items:center;gap:8px;left:var(--west);top:calc(var(--top) + 170px);padding:6px 15px 6px 10px;background:#0e2a33e0;border:1.5px solid #8ff6f08c;font-size:15px}
 .touch #take svg{width:24px;height:24px;color:#8ff6f0}
 .touch #take b{font-weight:normal}
 .touch:is(.guided,.flying,.shooting,.film) #take,.touch:has(#caption:not([hidden])) #take{display:none}
-.touch #pilot{right:auto;bottom:auto;left:var(--west);top:calc(var(--top) + 170px);background:#0e2a33e0;padding:3px}
-.touch #pilot button{font-size:14px;gap:6px;padding:5px 11px 5px 8px}
+.touch #pilot{left:50%;top:auto;bottom:max(8px,env(safe-area-inset-bottom));background:#0e2a33e0;padding:3px}
+.touch #pilot button{min-width:170px;font-size:15px;gap:7px;padding:7px 13px}
 .touch #pilot button[data-key]::after{content:none}
 .touch.riding #take{display:none}
-.touch.guided #pilot,.touch:has(#caption:not([hidden])) #pilot{display:none}
 .touch #guide{left:var(--west);translate:none;top:calc(var(--top) + 172px);max-width:min(340px,calc(100vw - 24px));padding:7px 11px 8px 9px;border-radius:16px;gap:0 9px}
 .touch #guide>svg{width:28px;height:28px}
 .touch #guide>b{font-size:14px}
@@ -445,9 +451,10 @@ dialog[data-page=place]{width:min(540px,94vw)}
 @media(orientation:landscape){
   .touch #take{left:calc(var(--west) + 124px);top:calc(var(--top) + 98px)}
   .touch.riding #take{top:calc(var(--top) + 50px)}
-  .touch #pilot{left:calc(var(--west) + 124px);top:calc(var(--top) + 50px)}
+  .touch #pilot{left:50%;top:auto}
   .touch #guide{left:calc(var(--west) + 124px);top:calc(var(--top) + 98px)}
   .touch.riding #guide{top:calc(var(--top) + 50px)}
   .touch #caption{top:auto;bottom:30px;left:calc(var(--west) + var(--pad) + 14px);right:calc(var(--east) + var(--pad) + 74px)}
+  .touch.riding:has(#pilot:not([hidden])) #caption{bottom:78px}
   .touch:has(#caption:not([hidden])) #guide{bottom:auto;top:calc(var(--top) + 98px)}
 }

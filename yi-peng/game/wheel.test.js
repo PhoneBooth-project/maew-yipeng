@@ -35,6 +35,13 @@ describe('a car in the hands of the player',()=>{
     for(let i=0;i<54;i++){wild.step(1/60,{gas:.4,turn:1,hand:true});slide=Math.max(slide,wild.slide)}
     expect(slide).toBeGreaterThan(2.5);expect(calm.slide).toBeLessThan(2);expect(Math.abs(wild.yaw)).toBeGreaterThan(Math.abs(calm.yaw))
   })
+  test('the wheel is gentler at speed, and finds the middle of a lane when the hands let go',()=>{
+    const slow=driver('car',{speed:5},open),fast=driver('car',{speed:20},open)
+    slow.step(.5,{gas:1,turn:1});fast.step(.5,{gas:1,turn:1})
+    expect(Math.abs(fast.steer)).toBeLessThan(Math.abs(slow.steer)*.4)
+    const lane={...open,lane:()=>({x:0,z:0,hx:0,hz:1})},car=driver('car',{x:1.7,speed:8},lane)
+    drive(car,4,{gas:.4});expect(Math.abs(car.x)).toBeLessThan(.75);expect(Math.abs(car.yaw)).toBeLessThan(.2)
+  })
   test('the same drive on a slow and on a fast machine ends at almost the same spot',()=>{
     const way=(t)=>({gas:t<4?1:-.3,turn:Math.sin(t)}),end=fps=>{const c=drive(driver('car',{},open),6,way,fps);return [c.x,c.z,c.yaw]}
     const best=end(120);for(const fps of [20,30,60])end(fps).forEach((v,i)=>expect(Math.abs(v-best[i]),fps+' '+i).toBeLessThan(i<2?1.6:.06))
@@ -45,6 +52,16 @@ describe('a car in the hands of the player',()=>{
       for(let i=0;i<3*fps;i++){car.step(1/fps,{gas:1});hit=Math.max(hit,car.hit)}
       expect(car.x+DIMENSIONS[kind][0]/2,kind+fps).toBeLessThan(6.05);expect(hit).toBeGreaterThan(8);expect(Math.abs(car.speed)).toBeLessThan(2)
     }
+  })
+  test('a glancing car keeps sliding along a wall, and hops a low blockage after .6 seconds',()=>{
+    const glancing=driver('car',{x:3,z:0,yaw:.55,speed:12},wall);drive(glancing,2,{gas:.5})
+    const [length,width]=DIMENSIONS.car,envelope=Math.abs(Math.sin(glancing.yaw))*length/2+Math.abs(Math.cos(glancing.yaw))*width/2
+    expect(glancing.x+envelope).toBeLessThan(6.16);expect(glancing.z).toBeGreaterThan(6)
+    // The obstruction is low: once the body rises, it no longer pushes the car back.
+    const low={floor:()=>0,aside:(p,r)=>p.y<1.2&&p.z+r>6&&p.z-r<7?{...p,z:6-r}:p}
+    const car=driver('car',{},low);let first=null,stuck=null
+    for(let i=0;i<150;i++){const z=car.z;car.step(1/60,{gas:1});if(stuck===null&&car.hit&&car.z-z<.005)stuck=i/60;if(car.leap&&first===null)first=i/60}
+    expect(first-stuck).toBeGreaterThanOrEqual(.58);expect(first-stuck).toBeLessThan(.75);expect(car.z).toBeGreaterThan(7)
   })
   test('no car gets into a house of the city: head-on, slantwise, backwards, along the corner, and the long ones no more than the short ones',()=>{
     // The real thing: outlines as they come from the map, a street of six metres between two rows, and a corner that sticks out.

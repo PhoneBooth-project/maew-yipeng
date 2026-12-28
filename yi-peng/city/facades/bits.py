@@ -203,27 +203,40 @@ def material(key):
     sp = N('ShaderNodeSeparateXYZ'); K(tc, sp.inputs[0]); X, Y, Z = sp.outputs; col = at.outputs['Color']
     p = N('ShaderNodeBsdfPrincipled'); p.inputs['Roughness'].default_value = .7; surf = p.outputs[0]; seed = ob('seed')
     if kind in ('plaster', 'wash'):                                       # wash = the same wall, but its colour stays (inner walls, two-tone paint)
-        inside = ramp(M('MINIMUM', X, M('SUBTRACT', W, X)), .09, .40); dirt = M('MULTIPLY', ob('dirt'), 1. if kind == 'plaster' else .4); foot = ob('foot'); seep = M('SUBTRACT', 3.02, Z)
+        inside = ramp(M('MINIMUM', X, M('SUBTRACT', W, X)), .09, .40); dirt = M('MULTIPLY', ob('dirt'), .025 if kind == 'plaster' else .01); foot = ob('foot'); seep = M('SUBTRACT', 3.02, Z)
         big = noise(1.3, seed, 4.); fine = noise(26., seed, 3.); st = noise((15., 1., .26), seed, 5., .66); st2 = noise((47., 1., .42), seed, 4., .6); reach = noise((2.3, 1., .01), seed, 2.)
         length = M('ADD', .10, M('MULTIPLY', ramp(reach, .30, .78), 2.1)); run = ramp(M('DIVIDE', seep, length), 1., .0); top = ramp(Z, 3.03, 2.98)              # the floor band itself stays clean, so floors join
         streak = M('MULTIPLY', M('ADD', M('MULTIPLY', ramp(st, .47, .70), .75), M('MULTIPLY', ramp(st2, .52, .74), .40)), run); black = M('MULTIPLY', M('MULTIPLY', ramp(st2, .40, .66), ramp(seep, .34, .0)), .55)
         speck = noise(9., seed, 6., .7); blot = M('MULTIPLY', ramp(big, .50, .74), ramp(speck, .36, .66)); amount = M('MULTIPLY', M('MULTIPLY', M('ADD', M('ADD', streak, M('MULTIPLY', black, dirt)), M('MULTIPLY', blot, .26)), M('MULTIPLY', inside, top)), dirt)
         c = scale(col, M('ADD', .965, M('MULTIPLY', M('SUBTRACT', fine, .5), .12))); c = blend(M('MULTIPLY', M('MINIMUM', amount, .95), .72), c, '#5a574c')
-        splash = M('MULTIPLY', ramp(M('ADD', Z, M('MULTIPLY', M('SUBTRACT', speck, .5), -.9)), .62, .04), M('ADD', .35, M('MULTIPLY', ramp(speck, .34, .62), .5))); low = M('MULTIPLY', M('MULTIPLY', foot, M('ADD', M('MULTIPLY', ramp(Z, .50, .08), .22), M('MULTIPLY', splash, inside))), .8 if kind == 'plaster' else .4); c = blend(low, c, '#6d6455')
+        splash = M('MULTIPLY', ramp(M('ADD', Z, M('MULTIPLY', M('SUBTRACT', speck, .5), -.9)), .62, .04), M('ADD', .35, M('MULTIPLY', ramp(speck, .34, .62), .5))); low = M('MULTIPLY', M('MULTIPLY', foot, M('ADD', M('MULTIPLY', ramp(Z, .50, .08), .22), M('MULTIPLY', splash, inside))), .025 if kind == 'plaster' else .012); c = blend(low, c, '#6d6455')
         put(p.inputs['Base Color'], c); p.inputs['Roughness'].default_value = .9; K(bump(fine, .25), p.inputs['Normal'])
         if kind == 'plaster': a = N('ShaderNodeOutputAOV'); a.aov_name = 'mask'; a.inputs['Value'].default_value = 1.
     elif kind == 'stain':                                                 # a run of dirt lying on the wall: 'rnd' is how dense it is there
-        g = noise((60., 1., 1.5), seed, 4., .65); a = M('MULTIPLY', rnd, ramp(g, .30, .72)); clear = N('ShaderNodeBsdfTransparent'); di = N('ShaderNodeBsdfDiffuse'); K(col, di.inputs[0]); mx = N('ShaderNodeMixShader'); K(a, mx.inputs[0]); K(clear.outputs[0], mx.inputs[1]); K(di.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
+        g = noise((60., 1., 1.5), seed, 4., .65); a = 0.; clear = N('ShaderNodeBsdfTransparent'); di = N('ShaderNodeBsdfDiffuse'); K(col, di.inputs[0]); mx = N('ShaderNodeMixShader'); put(mx.inputs[0], a); K(clear.outputs[0], mx.inputs[1]); K(di.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
     elif kind in ('wood', 'woodh'):
         a = (24., 24., 1.1) if kind == 'wood' else (1.1, 24., 24.); b = (95., 95., 3.) if kind == 'wood' else (3., 95., 95.); g = noise(a, None, 4., .6); f = noise(b, None, 2.)
         v = M('ADD', M('MULTIPLY', ramp(g, .28, .74), .5), M('MULTIPLY', f, .32)); c = scale(col, M('ADD', .58, v)); low = M('MULTIPLY', M('MULTIPLY', ob('foot'), ramp(Z, .85, .10)), M('ADD', .12, M('MULTIPLY', noise(5., seed, 4.), .55))); c = blend(low, c, '#8f8373'); put(p.inputs['Base Color'], c); p.inputs['Roughness'].default_value = .62; K(bump(g, .3, .004), p.inputs['Normal'])
+    elif kind == 'oak':
+        grain = noise((28., 28., 1.4), None, 3., .55)
+        put(p.inputs['Base Color'], scale(col, M('ADD', .88, M('MULTIPLY', grain, .22))))
+        p.inputs['Roughness'].default_value = .56; K(bump(grain, .12, .002), p.inputs['Normal'])
+    elif kind == 'microcement':
+        grain = noise(4.5, seed, 4.); fine = noise(85., seed, 2.)
+        put(p.inputs['Base Color'], scale(col, M('ADD', .94, M('MULTIPLY', grain, .12))))
+        p.inputs['Roughness'].default_value = .82; K(bump(fine, .12, .002), p.inputs['Normal'])
+    elif kind == 'terrazzo':
+        grain = noise(62., None, 2., .65); chips = ramp(grain, .60, .68)
+        c = blend(chips, col, '#9c8877'); c = blend(ramp(grain, .33, .24), c, '#e7ded0')
+        put(p.inputs['Base Color'], c); p.inputs['Roughness'].default_value = .48
+        K(bump(grain, .08, .001), p.inputs['Normal'])
     elif kind == 'steel': g = noise((3., 60., 160.) if arg == 'h' else (90., 60., 2.), None, 2.); put(p.inputs['Base Color'], scale(col, M('ADD', .9, M('MULTIPLY', g, .2)))); p.inputs['Metallic'].default_value = .85; p.inputs['Roughness'].default_value = .36
     elif kind == 'gold': g = noise(30., None, 3.); put(p.inputs['Base Color'], scale(col, M('ADD', .8, M('MULTIPLY', g, .4)))); p.inputs['Metallic'].default_value = .75; p.inputs['Roughness'].default_value = .38
     elif kind == 'galv':
-        r = noise((7., 1., 1.1), seed, 5., .65); s_ = noise(38., seed, 2.); c = scale(col, M('ADD', .84, M('MULTIPLY', s_, .3))); rust = M('MULTIPLY', ramp(r, .56, .70), M('ADD', .35, ramp(Z, 1.1, .0, 0., .7))); c = blend(M('MULTIPLY', rust, ob('dirt')), c, '#7d4526')
+        r = noise((7., 1., 1.1), seed, 5., .65); s_ = noise(38., seed, 2.); c = scale(col, M('ADD', .84, M('MULTIPLY', s_, .3))); rust = M('MULTIPLY', ramp(r, .56, .70), M('ADD', .35, ramp(Z, 1.1, .0, 0., .7))); # Refinished galvanised metal: no rust layer.
         put(p.inputs['Base Color'], c); p.inputs['Metallic'].default_value = .25; p.inputs['Roughness'].default_value = .55
     elif kind == 'paint':                                                 # enamel on iron and doors: dust, small chips
-        g = noise(5., None, 4.); f = noise((60., 60., 9.), None, 3.); c = scale(col, M('ADD', .9, M('MULTIPLY', g, .2))); c = blend(M('MULTIPLY', ramp(f, .68, .78), .35), c, '#7a5a44'); run = noise((26., 1., .7), seed, 3.); dust = M('MULTIPLY', M('ADD', M('MULTIPLY', ramp(run, .5, .75), .30), M('MULTIPLY', M('MULTIPLY', ob('foot'), ramp(Z, .62, .10)), M('ADD', .15, M('MULTIPLY', ramp(noise(7., seed, 4.), .35, .7), .45)))), ob('dirt')); c = blend(dust, c, '#7a7061'); put(p.inputs['Base Color'], c); p.inputs['Roughness'].default_value = .5
+        g = noise(5., None, 4.); f = noise((60., 60., 9.), None, 3.); c = scale(col, M('ADD', .9, M('MULTIPLY', g, .2)));  run = noise((26., 1., .7), seed, 3.); dust = M('MULTIPLY', M('ADD', M('MULTIPLY', ramp(run, .5, .75), .30), M('MULTIPLY', M('MULTIPLY', ob('foot'), ramp(Z, .62, .10)), M('ADD', .15, M('MULTIPLY', ramp(noise(7., seed, 4.), .35, .7), .45)))), ob('dirt')); c = blend(M('MULTIPLY', dust, .025), c, '#aaa69d'); put(p.inputs['Base Color'], c); p.inputs['Roughness'].default_value = .5
     elif kind == 'gloss': put(p.inputs['Base Color'], col); p.inputs['Roughness'].default_value = .28
     elif kind == 'matte': g = noise(9., None, 3.); put(p.inputs['Base Color'], scale(col, M('ADD', .92, M('MULTIPLY', g, .16)))); p.inputs['Roughness'].default_value = .85
     elif kind in ('concrete', 'brick'):
@@ -242,7 +255,7 @@ def material(key):
         tr = N('ShaderNodeBsdfTranslucent'); K(col, tr.inputs[0]); put(p.inputs['Base Color'], col); p.inputs['Roughness'].default_value = .35; mx = N('ShaderNodeMixShader'); mx.inputs[0].default_value = .5; K(p.outputs[0], mx.inputs[1]); K(tr.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
     elif kind == 'glow':                                                  # glow:<strength>  a lamp: white by day, its colour by night
         em = N('ShaderNodeEmission'); K(col, em.inputs[0]); em.inputs[1].default_value = float(arg or 1.); put(p.inputs['Base Color'], blend(.5, col, '#f4f0e6')); p.inputs['Roughness'].default_value = .4; mx = N('ShaderNodeMixShader'); K(night, mx.inputs[0]); K(p.outputs[0], mx.inputs[1]); K(em.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
-    elif kind == 'screen':                                                # a television: dark by day
+    elif kind == 'screen':                                                # a display: dark by day (laptops, chargers, controls)
         em = N('ShaderNodeEmission'); K(col, em.inputs[0]); em.inputs[1].default_value = float(arg or 1.); put(p.inputs['Base Color'], scale(col, .12)); p.inputs['Roughness'].default_value = .12; mx = N('ShaderNodeMixShader'); K(night, mx.inputs[0]); K(p.outputs[0], mx.inputs[1]); K(em.outputs[0], mx.inputs[2]); surf = mx.outputs[0]
     elif kind == 'black': surf = N('ShaderNodeBsdfDiffuse').outputs[0]; surf.node.inputs[0].default_value = (0, 0, 0, 1)
     else: raise ValueError(key)

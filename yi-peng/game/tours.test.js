@@ -2,7 +2,7 @@ import {describe,expect,test} from 'bun:test'
 import {readFileSync} from 'node:fs'
 import {PerspectiveCamera,Vector3} from 'three'
 import {CollisionWorld,pointInPolygon} from './collision.js'
-import {conductor,roaming,reading,showing,viewpoint} from './tours.js'
+import {conductor,nextRideStops,roaming,reading,showing,viewpoint} from './tours.js'
 import {groups,metres,minutes,sentence,source} from './guide-panel.js'
 import {bareCity,read} from './bare-city.js'
 
@@ -77,6 +77,16 @@ describe('a ride without an end',()=>{
     const real=JSON.parse(readFileSync(new URL('../city/places.json',import.meta.url),'utf8')).places,list=roaming(real,{x:-6400,z:-420,hx:1,hz:0})
     expect(new Set(list)).toEqual(new Set(['viewpoint','phalat','doisuthep','phuphing','doipui','khunchangkhian']));expect(list.at(-1)).toBe('khunchangkhian')
     const town=roaming(real,{x:700,z:0,hx:0,hz:1});expect(town.length).toBeGreaterThan(15);for(const id of ['viewpoint','doisuthep','doipui','doikham','nightsafari'])expect(town).not.toContain(id)
+  })
+  test('starts at the nearest sight not visited yet, and begins a fresh round after all are seen',()=>{
+    const visited=new Set(['a']),pose={x:0,z:0,hx:0,hz:1}
+    expect(nextRideStops(places,pose,visited)[0]).toBe('d')
+    expect(nextRideStops(places,pose,visited)).not.toContain('a')
+    for(const p of places)if(p.kerb)visited.add(p.id)
+    expect(nextRideStops(places,pose,visited)[0]).toBe('d')
+    expect(visited.size).toBe(0)
+    const close=[{id:'behind',kind:'temple',kerb:[0,-20]},{id:'ahead',kind:'temple',kerb:[0,100]}]
+    expect(nextRideStops(close,pose,new Set())).toEqual(['behind','ahead'])
   })
   test('has no numbers, skips a place without a way, and begins anew when all have been seen',()=>{
     const log=[],guide={on:false,goal:null,go(p){log.push(p.id);guide.goal=p;guide.on=p.id!=='b';return true},stop(){guide.on=false},pause(){},resume(){}};let done=0

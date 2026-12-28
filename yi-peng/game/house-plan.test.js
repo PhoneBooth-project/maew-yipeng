@@ -35,6 +35,14 @@ describe('what a house looks like',()=>{
     expect(one.fronts.map(v=>v>=0)).toEqual([true,false,false,false]);expect(one.busy).toBeTrue();expect(two.fronts.filter(v=>v>=0).length).toBe(1)
     expect(two.fronts[2]).toBeCloseTo(3);expect(frontSides(square,()=>[]).fronts.every(v=>v<0)).toBeTrue()
   })
+  test('the five busy old-town streets get modern open fronts, but their sois and Nimman do not',()=>{
+    const by=name=>frontSides(square,()=>[{a:[-50,-6],b:[60,-6],half:3,road:{k:'residential',n:name}}])
+    for(const name of ['ถนนราชดำเนิน','Ratchadamnoen Road','Ratvithi Road','ถนนมูลเมือง','Moon Muang Rd.','ถนน ท่าแพ','Tha Phae Road','ถนนลอยเคราะห์','Loi Kroh Road'])expect(by(name).modern,name).toBeTrue()
+    for(const name of ['ถนนราชดำเนิน ซอย 2','Nimman Road','ถนนนิมมานเหมินท์','ถนนลอยเคราะห์ 4','ถนนลอยเคราะห์2','ถนนลอยเคราะห์ 3','ราชดำเนินน้า 1','ราชดำเนินน้า 2'])expect(by(name).modern,name).toBeFalse()
+    const p=plan({id:1,points:square,height:7,known:'row',fronts:[3,-1,-1,-1],modern:true})
+    expect(ROW[p.sides[0].ground]).toBe('modern');expect(ROWS.modern.filter(i=>/shutter|gate/.test(CELLS[i])).length).toBe(0)
+    expect(ROWS.shops.filter(i=>/shutter|gate/.test(CELLS[i])).length).toBeLessThan(ROWS.shut.filter(i=>/shutter|gate/.test(CELLS[i])).length)
+  })
   test('a house by the main street is a row of shops, a small one in the yard a shed, a high one a tower',()=>{
     let rows=0;for(let id=0;id<300;id++)rows+=plan({id,points:square,height:7,fronts:[3,-1,-1,-1],busy:true}).kind==='row'
     expect(rows).toBeGreaterThan(210);expect(plan({id:4,points:[[0,0],[5,0],[5,5],[0,5]],height:3}).kind).toBe('hut')
@@ -47,5 +55,13 @@ describe('what a house looks like',()=>{
     const p=plan({id:1,points:[[0,0],[24,0],[24,9],[0,9]],height:7,fronts:[2,-1,-1,-1]}),list=doors([[0,0],[24,0],[24,9],[0,9]],p.sides,[{word:'coffee',x:2,z:1},{word:'massage',x:2.5,z:.4},{word:'laundry',x:23,z:5}])
     expect(list.map(d=>[d.side,d.unit,d.word])).toEqual([[0,0,'coffee'],[0,1,'massage'],[0,5,'laundry']]);expect(CELLS[shopCell('laundry')]).toBe('laundry_machines')
     expect(units(1.5).part).toBeTrue();expect(units(9)).toEqual({n:2,part:false})
+  })
+  test('every 2026 shop kind has a recognisable open wall picture',()=>{
+    const words='specialtycoffee cafe brunch bakery bubbletea vegan khaosoi northern japanese korean pizza burger icecream cowork hostel boutiquehotel guesthouse yoga fitness massage nails barber clinic dentist pharmacy optician phones computer convenience supermarket clothes secondhand crafts books flowers pets laundry scooters tours bank exchange printshop language gallery juice noodles beauty spa restaurant hotel coffee minimart thaifood breakfast haircut glasses motorbikes gifts copies sushi tailor fruit grocery market'.split(' ')
+    for(const word of words)expect(CELLS[shopCell(word)],word).not.toBe('shutter_half_open')
+  })
+  test('a known old teak house stays teak even beside a modern street',()=>{
+    const p=plan({id:7,points:square,height:7,known:'teak',fronts:[3,-1,-1,-1],busy:true,modern:true})
+    expect(p.kind).toBe('teak');expect(ROW[p.sides[0].ground]).toBe('teak')
   })
 })

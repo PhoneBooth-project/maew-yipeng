@@ -16,7 +16,8 @@ export const cellOf=name=>{const i=CELLS.indexOf(name);if(i<0)throw new Error('n
 // Which pictures a kind of wall shows, and how often: sixteen places each. The first rows are for the ground, the others for the floors above.
 const often=list=>Object.entries(list).flatMap(([name,n])=>Array(n).fill(cellOf(name)))
 export const ROWS={
-  shops:often({shutter_grey:3,shutter_green:1,shutter_half_open:1,folding_steel_gate:1,noodle_shop:1,coffee_glass:1,grocery:1,massage:1,tour_desk:1,tailor_clothes:1,barber:1,bookshop_gifts:1,folding_teak_doors:1,shutter_two_small:1}),
+  shops:often({shutter_grey:1,shutter_half_open:1,noodle_shop:1,coffee_glass:2,grocery:1,massage:1,tour_desk:1,tailor_clothes:1,barber:1,bookshop_gifts:1,folding_teak_doors:1,bakery:1,convenience_glass:1,laundry_machines:1,clinic:1}),
+  modern:often({coffee_glass:3,coffee_teak:2,convenience_glass:2,bakery:1,massage:1,laundry_machines:1,office_glass:1,clinic:1,bookshop_gifts:1,tailor_clothes:1,hotel_glass_lobby:1,bar_restaurant_open:1}),
   shut:often({shutter_grey:5,shutter_green:2,folding_steel_gate:3,shutter_two_small:2,garage_gate:1,plain_door_and_window:2,shutter_half_open:1}),
   home:often({house_porch:4,plain_door_and_window:4,garden_wall_with_gate:3,garage_gate:3,blank_wall_meters:2}),
   lobby:often({guesthouse_lobby:5,hotel_glass_lobby:2,house_porch:3,coffee_teak:2,plain_door_and_window:2,garden_wall_with_gate:2}),
@@ -109,9 +110,10 @@ export function boxes(points,most=3){
 
 // ---------- colours, in even light
 const WALLS={
-  row:[[.60,.58,.53],[.60,.58,.53],[.60,.54,.42],[.58,.50,.32],[.45,.52,.40],[.57,.45,.40],[.42,.47,.50],[.50,.45,.37],[.37,.365,.35],[.60,.58,.53]],
-  house:[[.60,.58,.53],[.58,.53,.42],[.50,.45,.37],[.60,.58,.53],[.45,.52,.40],[.57,.45,.40]],
-  stay:[[.62,.60,.55],[.62,.60,.55],[.58,.50,.36],[.46,.25,.16],[.30,.295,.285],[.50,.45,.37]],
+  // Chiang Mai in 2026: clean white and warm grey next to sage, terracotta, sand, dusty rose, blue grey and the dark lofts of the cafes.
+  row:[[.64,.63,.60],[.62,.60,.55],[.37,.36,.34],[.33,.41,.31],[.52,.28,.19],[.60,.50,.33],[.15,.155,.16],[.56,.40,.35],[.28,.37,.41],[.64,.63,.60]],
+  house:[[.64,.63,.60],[.60,.54,.42],[.40,.385,.36],[.34,.42,.32],[.53,.31,.22],[.62,.60,.55]],
+  stay:[[.64,.63,.60],[.50,.45,.38],[.46,.25,.16],[.20,.20,.20],[.35,.42,.34],[.62,.60,.55]],
   plain:[[.50,.485,.45],[.58,.56,.50],[.44,.43,.41]],
   temple:[[.66,.64,.58]],
   court:[[.64,.60,.48]],
@@ -119,13 +121,13 @@ const WALLS={
 // By the classes of city/roofs.bin.
 const ROOFS=[[.42,.150,.048],[.300,.080,.040],[.185,.082,.048],[.098,.062,.046],[.56,.56,.545],[.375,.375,.365],[.235,.235,.232],[.125,.126,.130],[.385,.320,.235],[.070,.150,.350],[.070,.190,.125]]
 
-// Everything about one house. fronts: for every side how far it is to the street it looks at, or -1; busy: is one of these a main street.
-export function plan({id,points,height,temple=false,roof=6,known='',floors=0,fronts=[],busy=false}){
+// Everything about one house. fronts: for every side how far it is to the street it looks at, or -1; busy: a main street; modern: one of the five busy old-town streets.
+export function plan({id,points,height,temple=false,roof=6,known='',floors=0,fronts=[],busy=false,modern=false}){
   const seed=mixed(id,17,5)&65535,dice=k=>mixed(id,k,91)%1000/1000,size=Math.abs(area(points)),open=fronts.some(f=>f>=0)
   const kind=known||(temple?'temple':height>=17?'tower':size<42?'hut':size>1100&&height<10?'hall':height>12.5?dice(1)<.6?'stay':'row':open&&dice(1)<(busy?.82:.42)?'row':dice(2)<.12?'teak':'house')
   const storeys=Math.max(1,floors||Math.round(height/(kind==='tower'||kind==='stay'?3.15:3.35))),tall=floors?Math.max(height,floors*2.9):Math.max(2.7,height)
   const walls=WALLS[{row:'row',house:'house',teak:'house',hut:'plain',hall:'plain',office:'plain',school:'plain',temple:'temple',stay:'stay',tower:'stay',colonial:'court',market:'plain'}[kind]??'row'],wall=walls[Math.floor(dice(3)*walls.length)].map(v=>v*(.9+.18*dice(4)))
-  const [ground,upper]={row:busy?['shops','rooms']:['shut','rooms'],house:['home','bedrooms'],teak:['teak','boards'],stay:['lobby','guests'],tower:['desk','guests'],office:['desk','bands'],school:['lessons','classes'],market:['stalls','bands'],colonial:['court','gallery'],temple:size>420?['lessons','classes']:['shrine','gilt'],hall:['shut','bands'],hut:['shed','shed']}[kind]??['shut','rooms']
+  const [ground,upper]={row:modern?['modern','rooms']:busy?['shops','rooms']:['shut','rooms'],house:['home','bedrooms'],teak:['teak','boards'],stay:['lobby','guests'],tower:['desk','guests'],office:['desk','bands'],school:['lessons','classes'],market:['stalls','bands'],colonial:['court','gallery'],temple:size>420?['lessons','classes']:['shrine','gilt'],hall:['shut','bands'],hut:['shed','shed']}[kind]??['shut','rooms']
   // A market and a house that everybody comes to see show their face on every side.
   const all=kind==='market'||kind==='colonial'||known==='teak'
   const behind=kind==='temple'&&size<420?['shrine','gilt']:kind==='teak'?['back','boards']:kind==='school'||kind==='temple'?['lessons','classes']:kind==='hut'?['shed','shed']:kind==='tower'||kind==='stay'&&dice(5)<.5?['back','guests']:['back','rear']
@@ -145,11 +147,19 @@ function longest(p){let best=0,l=0;for(let i=0;i<p.length;i++){const d=Math.hypo
 // How many units a wall has, and whether it is too short for a whole one: then it shows only a part of a plain picture.
 export const units=length=>length<2.7?{n:length/4,part:true}:{n:Math.max(1,Math.round(length/4)),part:false}
 
+const MODERN_STREETS=new Set(['ราชดำเนิน','ราชวิถี','มูลเมือง','ท่าแพ','ลอยเคราะห์','ratchadamnoen','ratvithi','ratwithi','ratchawithi','moonmuang','thaphae','loikroh'])
+// Match the named main road itself, not a soi, numbered branch, or a similarly spelt lane.
+const modernStreet=name=>{
+  let key=String(name??'').normalize('NFC').trim().toLowerCase().replace(/^ถนน\s*/,'').replace(/\s+(?:road|rd\.?)$/,'')
+  key=key.replace(/\s+/g,'')
+  return MODERN_STREETS.has(key)
+}
+
 // Which picture stands for a kind of shop, as city/shops.json names them.
-const SHOP={noodles:'noodle_shop',khaosoi:'noodle_shop',thaifood:'noodle_shop',chickenrice:'noodle_shop',seafood:'bar_restaurant_open',grill:'bar_restaurant_open',breakfast:'bar_restaurant_open',indian:'bar_restaurant_open',restaurant:'bar_restaurant_open',pizza:'bar_restaurant_open',burger:'bar_restaurant_open',sushi:'coffee_teak',vegan:'coffee_teak',
-  coffee:'coffee_glass',bakery:'bakery',icecream:'bakery',juice:'fruit_stall',fruit:'fruit_stall',minimart:'convenience_glass',grocery:'grocery',market:'grocery',massage:'massage',spa:'massage',laundry:'laundry_machines',haircut:'barber',beauty:'barber',tattoo:'barber',tours:'tour_desk',exchange:'tour_desk',cars:'tour_desk',
-  motorbikes:'motorbike_rental',bicycles:'motorbike_rental',garage:'motorbike_rental',pharmacy:'pharmacy',clinic:'clinic',dentist:'clinic',vet:'clinic',tailor:'tailor_clothes',clothes:'tailor_clothes',gifts:'bookshop_gifts',silver:'bookshop_gifts',books:'bookshop_gifts',gallery:'bookshop_gifts',pottery:'bookshop_gifts',furniture:'bookshop_gifts',glasses:'bookshop_gifts',photo:'bookshop_gifts',phones:'bookshop_gifts',computer:'bookshop_gifts',hardware:'grocery',copies:'bookshop_gifts',music:'bookshop_gifts',flowers:'fruit_stall',
-  guesthouse:'guesthouse_lobby',hostel:'guesthouse_lobby',hotel:'hotel_glass_lobby',bank:'office_glass',post:'office_glass',police:'office_glass',language:'office_glass',cowork:'coffee_glass',internet:'office_glass',cooking:'coffee_teak',fitness:'office_glass',museum:'folding_teak_doors',library:'office_glass',kindergarten:'plain_door_and_window',muaythai:'shutter_half_open'}
+const SHOP={noodles:'noodle_shop',khaosoi:'noodle_shop',thaifood:'noodle_shop',chickenrice:'noodle_shop',northern:'noodle_shop',northernfood:'noodle_shop',seafood:'bar_restaurant_open',grill:'bar_restaurant_open',breakfast:'bar_restaurant_open',brunch:'coffee_teak',indian:'bar_restaurant_open',restaurant:'bar_restaurant_open',pizza:'bar_restaurant_open',burger:'bar_restaurant_open',sushi:'coffee_teak',japanese:'coffee_teak',korean:'bar_restaurant_open',vegan:'coffee_teak',
+  coffee:'coffee_glass',cafe:'coffee_glass',specialtycoffee:'coffee_glass',specialty_coffee:'coffee_glass',bakery:'bakery',icecream:'bakery',bubbletea:'fruit_stall',bubble_tea:'fruit_stall',juice:'fruit_stall',fruit:'fruit_stall',minimart:'convenience_glass',convenience:'convenience_glass',supermarket:'convenience_glass',grocery:'grocery',market:'grocery',massage:'massage',spa:'massage',yoga:'office_glass',fitness:'office_glass',laundry:'laundry_machines',haircut:'barber',barber:'barber',beauty:'barber',nails:'barber',tattoo:'barber',tours:'tour_desk',exchange:'tour_desk',cars:'tour_desk',
+  motorbikes:'motorbike_rental',scooters:'motorbike_rental',bicycles:'motorbike_rental',garage:'motorbike_rental',pharmacy:'pharmacy',clinic:'clinic',dentist:'clinic',vet:'clinic',pets:'grocery',tailor:'tailor_clothes',clothes:'tailor_clothes',secondhand:'tailor_clothes',second_hand:'tailor_clothes',gifts:'bookshop_gifts',crafts:'bookshop_gifts',silver:'bookshop_gifts',books:'bookshop_gifts',gallery:'bookshop_gifts',pottery:'bookshop_gifts',furniture:'bookshop_gifts',glasses:'bookshop_gifts',optician:'bookshop_gifts',photo:'bookshop_gifts',phones:'bookshop_gifts',computer:'bookshop_gifts',hardware:'grocery',copies:'bookshop_gifts',printshop:'bookshop_gifts',music:'bookshop_gifts',flowers:'fruit_stall',
+  guesthouse:'guesthouse_lobby',hostel:'guesthouse_lobby',hotel:'hotel_glass_lobby',boutiquehotel:'hotel_glass_lobby',boutique_hotel:'hotel_glass_lobby',bank:'office_glass',post:'office_glass',police:'office_glass',language:'office_glass',languageschool:'office_glass',schooloflanguages:'office_glass',cowork:'office_glass',internet:'office_glass',cooking:'coffee_teak',museum:'folding_teak_doors',library:'office_glass',kindergarten:'plain_door_and_window',muaythai:'shutter_half_open'}
 export const shopCell=word=>cellOf(SHOP[word]??'shutter_half_open')
 // Sorts the shops of one house to the units of its sides: [{side, unit, word}]. Two shops never share a unit.
 export function doors(points,sides,shops){
@@ -172,7 +182,7 @@ export function doors(points,sides,shops){
 // Which sides look at a street: from the middle of the wall, how far to the edge of the carriageway, or -1.
 export function frontSides(points,streets,reach=9){
   const turned=area(points)<0?1:-1
-  let busy=false
+  let busy=false,modern=false
   const list=points.map(([a,b],i)=>{
     const [c,d]=points[(i+1)%points.length],l=Math.hypot(c-a,d-b)
     if(l<2.2)return -1
@@ -182,9 +192,12 @@ export function frontSides(points,streets,reach=9){
       const u=r-p,v=s-q,t=Math.max(0,Math.min(1,((x-p)*u+(z-q)*v)/(u*u+v*v||1))),dx=p+u*t-x,dz=q+v*t-z,far=Math.hypot(dx,dz),gap=Math.max(0,far-half)
       if(gap>reach||dx*nx+dz*nz<.55*far)continue
       if(best<0||gap<best)best=gap
-      if(gap<7&&!/^(residential|unclassified|service)/.test(road?.k??''))busy=true
+      if(gap<7){
+        if(!/^(residential|unclassified|service)/.test(road?.k??''))busy=true
+        if(modernStreet(road?.n))modern=busy=true
+      }
     }
     return best
   })
-  return {fronts:list,busy}
+  return {fronts:list,busy,modern}
 }
