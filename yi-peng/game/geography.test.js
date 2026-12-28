@@ -14,7 +14,7 @@ test('north in a Blender plan becomes decreasing city Z, including asymmetric cu
   expect(contains(cityRect(world.chediluang),219,148)).toBeTrue()
   expect(contains(cityRect(world.chediluang),221,148)).toBeFalse()
 })
-test('40m grid is bilinear in decimetres and agrees with the temple',()=>{
+test('between the points of the 40 m grid lie two triangles, in decimetres, and the temple stands on them',()=>{
   expect(height(0,0)).toBe(0)
   expect(height(...world.doisuthep.at)).toBeCloseTo(world.doisuthep.ground,1)
   const f=elevation({nx:2,nz:2,x0:10,z0:-10,step:40,unit:.1},[0,10,20,30])

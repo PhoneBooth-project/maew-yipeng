@@ -5,7 +5,7 @@ their own, listed here.
 
 ## Map data: Open Database License 1.0
 
-`web/city.json` and `web/buildings.bin`, and their copies in `docs/`, are databases derived from the sources below. They
+`city/city.json` and `city/buildings.bin`, and their copies in the built page, are databases derived from the sources below. They
 are made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 
 If you pass these files on, changed or not, keep this notice and the same licence. If you show a map or a picture made
@@ -87,11 +87,12 @@ the licence, and say what was changed. The author did not make, check or endorse
 | What | Licence |
 |---|---|
 | three.js 0.188.0 | MIT, © 2010-2026 three.js authors |
-| Lucide 1.96.0 (icons) | ISC, © 2026 Lucide Icons and Contributors; some icons MIT, © 2013-present Cole Bemis |
-| IBM Plex Sans Thai (font), through Fontsource 5.3.1 | SIL Open Font License 1.1, © 2019 IBM Corp. |
+| three-mesh-bvh 0.10.1 | MIT |
+| Kanit SemiBold (font) | SIL Open Font License 1.1, © 2020 The Kanit Project Authors |
+| Srisakdi Bold (font) | SIL Open Font License 1.1, © 2018 The Srisakdi Project Authors |
 | AssemblyScript 0.28.21 (compiles `src/engine.ts`; not shipped with the page) | Apache 2.0 |
 
-The full licence texts of what the page ships are in `docs/licenses.txt`, which `build.sh` writes.
+The licence text of both fonts is in `lib/fonts/OFL.txt`. The icons of the game are drawn in its own code (`game/mapicons.js`, `game/panels.js`).
 
 ## Stations for water and dust
 
