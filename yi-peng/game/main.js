@@ -33,7 +33,7 @@ import {createScenery} from './scenery.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {quest,effects} from './quest.js'
 import {chase,finale,photoCamera,viewAngle} from './camera.js'
-import {drift} from './pads.js'
+import {FINGER,drift} from './pads.js'
 import {mouseLook} from './mouse.js'
 import {grannies,faceValley} from './granny.js'
 import {friends,SAI,SRI,CAT} from './friends.js'
@@ -345,7 +345,7 @@ const ink=mapInk({...city,roads},outlines,geo,coast,signposts)
 const ui=panels(words,places,{...city,roads},kitten,{
   atlas:{ink,geo,labels:signposts,sights:sights?.places??[]},
   key,travel,get mouse(){return mouse},zoom:photo.fov,roll:photo.roll,time:setHour,
-  hour:()=>hour,save:()=>{takePhoto=true},pilot:who=>chauffeur.set(who),
+  look:(dx,dy)=>fingerLook(dx,dy),hour:()=>hour,save:()=>{takePhoto=true},pilot:who=>chauffeur.set(who),
   place(id){const p=sights.places.find(p=>p.id===id);if(p)ui.guide.card(p)},spot:(x,z)=>ui.guide.card(spotAt(x,z)),guide:()=>asked,
   online:visitors,live:()=>({route:lead.route(),players:visitors.players,who:['sai','sri','cat'][crew.who],friends:crew.feet,cars:traffic.drivers,fleet:traffic.fleet,count:traffic.count,kitten:{...at(kitten.position),yaw:kitten.yaw},drone:drone.on?{...at(drone.at),yaw:drone.yaw}:null}) // online
 },book)
@@ -707,7 +707,7 @@ const canvas=$('world')
 // One finger or the mouse looks around, two fingers move the camera nearer or farther. The distances are measured here:
 // Safari on a phone reports no movementX for a finger.
 const fingers=new Map()
-let looked=-9
+let looked=-9,tapped=0
 function lookBy(dx,dy){
   looked=elapsed
   if(mode==='photo')return photo.move(dx,dy)
@@ -715,6 +715,7 @@ function lookBy(dx,dy){
   if(mode==='roof'||mode==='truck')return rideCam.turn(dx,dy)
   view.turn(dx,dy)
 }
+const fingerLook=(dx,dy)=>lookBy(dx*FINGER[0],dy*FINGER[1])
 function nearer(d){
   if(mode==='photo')photo.fov(camera.fov+d*.025)
   else if(drone.on)drone.wheel(d)
@@ -733,6 +734,8 @@ canvas.onpointerup=e=>{
   const who=quick?crew.under(u,v):null
   if(who!==null){become(who);return}
   if(e.pointerType==='mouse')mouse.take()
+  // Two quick taps of a finger: the camera behind the hero.
+  else if(quick&&!view.high){const t=performance.now();if(t-tapped<340){tapped=0;focus()}else tapped=t}
   if(!view.high||!quick)return
   const spot=pick(camera,u,v,kitten.position.y,floorAt)
   if(!spot)return
@@ -746,7 +749,7 @@ canvas.onpointermove=e=>{
   spot.far=Math.max(spot.far,Math.hypot(spot.x-spot.x0,spot.y-spot.y0));if(other)spot.alone=other.alone=false
   if(other)nearer((Math.hypot(x-other.x,y-other.y)-Math.hypot(spot.x-other.x,spot.y-other.y))*2.6)
   else if(e.pointerType==='mouse'){lookBy(...mouse.grip(spot.x-x,spot.y-y));if(spot.far>60)mouse.dragged()}
-  else lookBy(spot.x-x,spot.y-y)
+  else fingerLook(spot.x-x,spot.y-y)
 }
 canvas.onlostpointercapture=e=>fingers.delete(e.pointerId)
 canvas.oncontextmenu=e=>e.preventDefault()
@@ -845,11 +848,9 @@ function frame(now){
     const held=(a,b)=>Number(keys.has(a)||keys.has(b))
     mouse.step()
     if(rideCam)rideCam.steady=mouse.held
-    const swept=ui.open?null:ui.touch.look(dt)
-    if(swept)lookBy(swept.x,swept.y)
-    else if(touchscreen&&mode==='walk'&&!drone.on&&!ui.open&&elapsed-looked>1.1&&!fingers.size)
+    if(touchscreen&&mode==='walk'&&!drone.on&&!ui.open&&elapsed-looked>1.1&&!fingers.size)
       if(!view.high)view.yaw+=drift(view.yaw,kitten.yaw,ui.touch.power*(ui.touch.run?1.5:1),dt)
-    if(touchscreen)ui.hints(elapsed-introTime)
+    if(touchscreen)ui.hints(elapsed-introTime,looked>0)
     const input={x:held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+ui.touch.x,
       z:held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+ui.touch.z,cameraYaw:view.yaw,
       run:held('ShiftLeft','ShiftRight')||ui.touch.run,jump:keys.has('Space')||ui.touch.jump,dash:keys.has('KeyQ')||ui.touch.dash}
@@ -968,7 +969,7 @@ function frame(now){
     audio.drive(hand&&!ui.open?{kind:hand.kind,speed:hand.speed,gas:drone.on?0:input.z,slide:hand.slide,lamps:hand.lamps,air:hand.air,thrust:hand.thrust}:null)
     audio.aircraft(port.sounds(camera.position,toTheRight.setFromMatrixColumn(camera.matrixWorld,0),elapsed))
     ui.wheel(hand&&!drone.on?hand.kind:null);ui.pilot(drone.on?null:chauffeur.who)
-    ui.prompt(prompt)
+    ui.prompt(prompt);ui.act({word:prompt,photo:mode==='photo',drone:drone.on,ride:mode==='roof'||mode==='truck',led:lead.leads})
     ui.crew(drone.on?'drone':['sai','sri','cat'][crew.who],{view:view.high,dash:kitten.tired/DASH.rest,call:(callAt-elapsed)/CALL})
     ring.update(dt);paws.update(dt)
     // Before a station of FloodBoy or DustBoy the grannies say what it does.

@@ -1,5 +1,5 @@
 import {test,expect} from 'bun:test'
-import {deflect,running,sweep,drift,REST,RIM,KEEP} from './pads.js'
+import {deflect,running,drift,mainAction,meant,FINGER,REST,RIM,KEEP} from './pads.js'
 
 test('the middle of a pad is still, the rim is full power, up is forward',()=>{
   expect(deflect(5,3,60)).toMatchObject({x:0,y:0,power:0})
@@ -19,13 +19,26 @@ test('a run starts at the rim and survives a tired thumb',()=>{
   expect(running(KEEP,true)).toBe(true)
   expect(running(KEEP-.01,true)).toBe(false)
 })
-test('the right pad turns finely in the middle and about 160 degrees a second at the rim',()=>{
-  const full=sweep(1,0,1).x*.005*180/Math.PI,half=sweep(.5,0,1).x/sweep(1,0,1).x
-  expect(full).toBeGreaterThan(140);expect(full).toBeLessThan(185)
-  expect(half).toBeLessThan(.36)
-  expect(sweep(-1,0,.1).x).toBeCloseTo(-sweep(1,0,.1).x)
-  // Pushed up it looks up: the same as a finger moving up the picture.
-  expect(sweep(0,1,.1).y).toBeLessThan(0)
+test('a finger turns the view farther than the mouse: a swipe of 330 pixels looks behind',()=>{
+  expect(330*FINGER[0]*.005*180/Math.PI).toBeGreaterThan(170);expect(330*FINGER[0]*.005*180/Math.PI).toBeLessThan(190)
+  expect(FINGER[1]).toBeLessThan(FINGER[0])
+})
+test('the big button does what there is to do here, and jumps when there is nothing',()=>{
+  expect(mainAction()).toBe('jump')
+  expect(mainAction({word:'ขึ้นรถ'})).toBe('use')
+  expect(mainAction({word:'ลงรถ',ride:true})).toBe('use')
+  // Driven round by our wish it stops the car; it never jumps in one, and in a car without a word it is not there.
+  expect(mainAction({ride:true,led:true})).toBe('pause');expect(mainAction({ride:true})).toBe(null)
+  // The drone comes home, or follows the car below it. In a photo it is the shutter, whatever is near.
+  expect(mainAction({drone:true})).toBe('home');expect(mainAction({drone:true,ride:true})).toBe('home');expect(mainAction({drone:true,word:'ตามรถคันนี้'})).toBe('use')
+  expect(mainAction({photo:true,word:'ขึ้นรถ'})).toBe('save')
+})
+test('a car that rolls past does not steal a jump, and two quick taps do not get on and off again',()=>{
+  const jump={does:'jump',word:null},on={does:'use',word:'ขึ้นรถ'},off={does:'use',word:'ลงรถ'}
+  expect(meant(on,jump,90)).toBe('jump');expect(meant(on,jump,400)).toBe('use')
+  expect(meant(off,on,200)).toBe(null);expect(meant(off,on,700)).toBe('use')
+  expect(meant(jump,on,10)).toBe('jump');expect(meant({does:null,word:null},off,10)).toBe(null)
+  expect(meant(jump,null,0)).toBe('jump')
 })
 test('the view comes round behind the kitten, but not when it walks towards us',()=>{
   expect(drift(0,.8,1,.1)).toBeGreaterThan(0)

@@ -44,7 +44,7 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | Move the photo camera | WASD, Q down, E up, drag to aim, scroll to zoom |
 | Hide photo controls, save a clean PNG | Space, Enter |
 
-On touchscreens the left pad walks and its rim runs. The right pad turns the camera; around it are jump, dash, call and use. A tap on a face changes the hero, a tap on the ground walks there when the view is from above. The top row includes help with the touch controls. Sound starts after the first gesture and pauses when the page is hidden.
+On touchscreens the left pad walks and its rim runs. A finger anywhere on the picture turns the view, and two quick taps bring the camera behind the hero. The right thumb has buttons, as in the arena games: the big one does what there is to do here (get on, get off, land, follow a car, take the photo) and jumps when there is nothing; round it are the skills, never more than three: dash and call on foot, leap, horn and hand brake in a car, up and down in the air. A tap on a face changes the hero, a tap on the ground walks there when the view is from above. The top row includes help with the touch controls. Sound starts after the first gesture and pauses when the page is hidden.
 
 ## The map
 

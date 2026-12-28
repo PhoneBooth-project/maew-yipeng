@@ -1,5 +1,5 @@
-// Two pads for two thumbs, as in phone games: the left one walks, and pushed
-// to its rim it runs; the right one turns the camera for as long as it is held over.
+// Two thumbs, as in the arena games. The left one has a pad: it walks, and pushed to its rim it runs. The right one has buttons: a big one that does what
+// there is to do here, and the skills round it. A finger anywhere on the picture turns the view.
 export const REST=.14,RIM=.96,KEEP=.78,LEASH=1.45
 
 // A thumb dx, dy pixels from the middle of a pad. y is up. Nothing moves in the middle, the rim is full power.
@@ -12,10 +12,23 @@ export function deflect(dx,dy,radius){
 // The rim starts a run. Easing off a little keeps it, so that a thumb need not press on.
 export const running=(far,was)=>far>=(was?KEEP:RIM)
 
-// How far the right pad turns the view in dt seconds, in pixels of a finger on the picture. Fine in the middle, quick outside.
-export function sweep(x,y,dt){
-  const bend=v=>Math.sign(v)*Math.abs(v)**1.7
-  return {x:bend(x)*560*dt,y:-bend(y)*330*dt}
+// A finger turns the view farther than the mouse, sideways and up: one swipe across half a phone looks behind.
+export const FINGER=[1.9,1.4]
+
+// What the big button does. word: what there is to do here, the E of a keyboard, or null. led: somebody else is at the wheel by our wish.
+export function mainAction({word=null,photo=false,drone=false,ride=false,led=false}={}){
+  if(photo)return 'save'
+  if(word)return 'use'
+  if(drone)return 'home'
+  if(ride)return led?'pause':null
+  return 'jump'
+}
+// now and before: {does, word}, the present meaning of the big button and the one it had; age: milliseconds since it changed. A car that rolls past just
+// as the thumb comes down to jump was not meant, and two quick taps get on, not on and off again.
+export function meant(now,before,age){
+  if(now.does==='use'&&before?.does==='jump'&&age<180)return 'jump'
+  if(now.does==='use'&&before?.does==='use'&&age<450)return null
+  return now.does
 }
 
 // With one thumb only: the view comes round behind a kitten that walks to the side. Walking towards us leaves it alone.

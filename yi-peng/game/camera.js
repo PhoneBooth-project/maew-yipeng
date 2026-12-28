@@ -88,7 +88,7 @@ export function boom(){
   }
 }
 
-// Behind the car. A finger, the mouse or the right pad may look around it; after a while the camera comes back by itself.
+// Behind the car. A finger or the mouse may look around it; after a while the camera comes back by itself.
 export function chase(camera,collision){
   const back=vector(0,0,0),look=vector(0,0,0),eye=vector(0,0,0),arm=boom()
   let duration=0,round=0,over=0,turned=9,far=4.7

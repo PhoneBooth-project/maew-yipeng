@@ -75,14 +75,13 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 .bubble.cat b{color:#7a5230}
 .bubble:after{content:"";position:absolute;left:50%;bottom:-8px;width:18px;height:9px;margin-left:-9px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
 .bubble.far:after{display:none}
-/* Two pads for two thumbs. The left zone is wider than its pad: the pad comes to the thumb. */
+/* The left thumb has a pad; its zone is wider than the pad, and the pad comes to the thumb. */
 .touch{--pad:clamp(112px,31vmin,158px);--low:calc(max(6px,env(safe-area-inset-bottom)) + 40px);--west:max(18px,calc(env(safe-area-inset-left) + 6px));--east:max(18px,calc(env(safe-area-inset-right) + 6px));--top:max(12px,env(safe-area-inset-top));-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #touch{display:none;position:fixed;inset:0;pointer-events:none}
 .touch.playing #touch{display:block}
 .touch.film #touch{display:none}
 .zone{position:absolute;bottom:0;pointer-events:auto;touch-action:none}
 #left{left:0;width:min(47%,430px);height:min(54%,370px)}
-#right{right:0;width:calc(var(--pad) + var(--east) + 24px);height:calc(var(--pad) + var(--low) + 24px)}
 .pad{position:absolute;bottom:var(--low);width:var(--pad);height:var(--pad);border-radius:50%;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle closest-side,#14122a26 45%,#14122a8c 100%);border:1.5px solid #ffe7b6b8;transition:translate .2s ease-out,border-color .12s}
 .pad:before{content:"";position:absolute;inset:7%;background:#ffe7b6bf;-webkit-mask:var(--points) center/100% no-repeat;mask:var(--points) center/100% no-repeat;--points:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M44 9l6-6 6 6M44 91l6 6 6-6M9 44l-6 6 6 6M91 44l6 6-6 6'/%3E%3C/svg%3E")}
 .pad i{width:44%;height:44%;border-radius:50%;display:grid;place-items:center;color:#2c1b3d;background:#fff1cfd9;box-shadow:0 2px 9px #0d0a1f8c;transition:translate .15s ease-out}
@@ -91,31 +90,42 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 .pad.full{border-color:#ffb547;box-shadow:0 0 0 3px #ffb547,0 0 26px #ff9330b3}
 .pad.full i{background:#ffc566}
 #stick{left:var(--west)}
-#look{right:var(--east)}
 .hint{position:absolute;bottom:calc(var(--low) - 20px);width:calc(var(--pad) + 30px);text-align:center;font-size:12px;line-height:18px;text-shadow:0 1px 3px #0d0a1f,0 0 8px #0d0a1f;transition:opacity .6s}
 #stick-hint{left:calc(var(--west) - 15px)}
-#look-hint{right:calc(var(--east) - 15px)}
+#look-hint{right:var(--east);bottom:calc(var(--cy) + var(--pad)*1.08 + 8px)}
 .hint.known{opacity:0}
 #touch button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;padding:0;display:grid;place-items:center;background:#14122aa6;border:1.5px solid #ffe7b6b8}
-#touch button:active{background:#a54b2b}
+#touch button:active{background:#a54b2b;scale:.94}
 #touch button svg{width:46%;height:46%}
 #touch button small{position:absolute;left:-12px;right:-12px;bottom:13%;font:10px/1 Kanit,sans-serif;text-align:center;text-shadow:0 1px 3px #0d0a1f,0 0 5px #0d0a1f}
 #touch button:has(small) svg{translate:0 -5px}
-/* What the right thumb does lies in an arc round its pad, as in the arena games: jump beside it, then dash and call; below, the
-   way of looking. --at is the angle from the pad, 0 to the left, 90 straight up. */
-#touch button{--size:54px;--arc:calc(var(--pad)*.5 + 41px);width:var(--size);height:var(--size);right:calc(var(--east) + var(--pad)*.5 + cos(var(--at))*var(--arc) - var(--size)*.5);bottom:calc(var(--low) + var(--pad)*.5 + sin(var(--at))*var(--arc) - var(--size)*.5)}
-#touch #jump{--at:7deg;--size:66px}
-#touch #dash{--at:51deg}
-#touch #call{--at:91deg}
-#touch #view{--at:-37deg;--size:46px}
-#touch #lower{--at:-37deg;--size:58px;display:none}
+/* The right thumb, as in the arena games: in the corner the big button, which does what there is to do here, and round it the skills. --at is the angle
+   from the middle of the big one, 0 to the left, 90 straight up. */
+#touch{--cx:calc(var(--east) + var(--pad)*.42);--cy:calc(var(--low) + var(--pad)*.4)}
+#touch button{--size:calc(var(--pad)*.48);--arc:calc(var(--pad)*.86);width:var(--size);height:var(--size);right:calc(var(--cx) + cos(var(--at))*var(--arc) - var(--size)*.5);bottom:calc(var(--cy) + sin(var(--at))*var(--arc) - var(--size)*.5)}
+#touch #act{--size:calc(var(--pad)*.8);--arc:0px;--at:0deg;border:2px solid #ffdf98;box-shadow:0 0 0 4px #14122a80,0 0 0 5.5px #ffe7b65c,0 6px 22px #0d0a1f99}
+#touch #act svg{width:44%;height:44%}
+#touch #act small{font-size:clamp(12px,calc(var(--pad)*.108),16px);left:2px;right:2px;bottom:16%}
+/* There is something to do here: the colours of the start button. */
+#touch #act:is([data-does=use],[data-does=save]){background:linear-gradient(#a8492ff2,#5e2230f5);animation:offer .28s ease-out}
+@keyframes offer{from{scale:.86}}
+#touch #act[hidden]{display:none}
+/* Three places, never more: at the thumb, half way up, above. */
+#touch :is(#dash,#lower){--at:-6deg}
+#touch #call{--at:40deg}
+#touch #jump{--at:86deg}
+/* From above or from behind: a matter of the eyes, so it stands with the thumb that walks, at the shoulder of its pad. */
+#touch #view{--size:42px;right:auto;left:calc(var(--west) + var(--pad)*.9);bottom:calc(var(--low) + var(--pad)*.93)}
+.touch:has(#caption:not([hidden])) #touch #view{display:none}
+:is(.floating,.flying,.shooting) #touch #jump{--at:40deg}
+.floating #touch #call{--at:86deg}
+#touch :is(#jump,#lower){display:none}
 #touch button.resting:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0d0b20d9 calc(var(--rest)*360deg),transparent 0)}
-.flying #touch #lower,.shooting #touch #lower{display:grid}
+#touch.near #jump,.driving #touch #jump,:is(.flying,.shooting) #touch :is(#jump,#lower),.floating #touch #lower{display:grid}
 #jump .up,:is(.flying,.shooting) #jump small{display:none}
 :is(.flying,.shooting) #jump .up{display:block}
-.driving #touch :is(#jump,#call),.floating #touch #lower{display:grid}
 .sailing #touch #jump{display:none}
-.flying #touch :is(#dash,#call,#view),.shooting #touch :is(#dash,#call,#view),.riding:not(.driving) #touch :is(#jump,#call),.riding #touch #view,.riding:not(.driving) #touch #dash,.floating #touch #dash,.sailing #touch #dash,.shooting .hint{display:none}
+:is(.flying,.shooting) #touch :is(#dash,#call,#view),.riding:not(.driving) #touch :is(#dash,#call),.riding #touch #view,:is(.floating,.sailing) #touch #dash,.shooting .hint{display:none}
 /* Who is played. */
 #who{display:none}
 .touch #who{display:flex;gap:6px;flex-basis:100%}
@@ -134,7 +144,8 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
 .touch #fps canvas{width:72px;height:18px}
 .touch #fps b{font-size:13px}
 .touch #new-card{top:calc(var(--top) + 52px);right:var(--east)}
-.touch #action,.touch.riding #action{left:auto;translate:none;right:var(--east);bottom:calc(var(--low) + var(--pad) + 80px)}
+/* On a phone the big button says it. */
+.touch:not(.held) #action{display:none}
 .touch #toast{top:calc(var(--top) + 182px);bottom:auto;white-space:normal;width:max-content;max-width:94%}
 /* Below the switch of who drives. */
 @media (orientation:portrait){.touch.riding:not(.flying,.guided) #toast{top:calc(var(--top) + 224px)}}
@@ -143,6 +154,8 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
   .bubble{font-size:13px;line-height:1.45;max-width:230px;padding:5px 12px 6px}
   .bubble b{font-size:11px}
 }
+/* A small phone held sideways: the numbers without their curve, or the faces slip under the button that leads. */
+@media(orientation:landscape) and (max-width:760px){.touch #fps canvas{display:none}.touch #score{padding:6px 10px;font-size:12px}}
 @media(orientation:landscape){
   .touch #status{top:var(--top);right:calc(var(--east) + 296px)}
   .touch #toast{top:auto;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 24px);max-width:calc(100vw - 2*(var(--east) + var(--pad) + 92px))}
@@ -151,6 +164,16 @@ h1{font:normal clamp(40px,6.6vw,110px)/1.5 Srisakdi,serif;text-shadow:0 2px 3px 
   .touch{--low:calc(max(6px,env(safe-area-inset-bottom)) + 58px)}
   .touch #tools{right:12px;gap:4px}
   .touch #tools button{width:36px;height:36px}
+}
+/* Narrow phones, 360 wide: everything in the top rows a little smaller, so that five faces and six buttons stay on the screen. */
+@media(orientation:portrait) and (max-width:385px){
+  .touch #mini,.touch #mini canvas{width:98px}
+  .touch #mini canvas{height:98px}
+  .touch #tools{right:9px;gap:3px}
+  .touch #tools button{width:34px;height:34px}
+  .touch #status{left:calc(var(--west) + 105px);right:4px}
+  .touch #who{gap:4px}
+  #who button{width:41px;height:41px}
 }
 #play>.credit{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));font-size:10px;max-width:96vw;padding:2px 5px;background:#0c0b1982;border-radius:3px}
 /* Three lines on an upright phone, no higher than two were: the words under the pads stay free. */

@@ -1,6 +1,6 @@
 import {albumView} from './album.js'
 import {cityMap} from './citymap.js'
-import {sweep,thumbPad} from './pads.js'
+import {mainAction,meant,thumbPad} from './pads.js'
 import {guideView} from './guide-panel.js'
 const $=id=>document.getElementById(id)
 function element(tag,parent,text='',cls=''){
@@ -39,6 +39,11 @@ const paths={
   jump:'M4 13l8-8 8 8M12 6v14',down:'M4 11l8 8 8-8M12 18V4',
   run:'M3 6l6 6-6 6M12 6l6 6-6 6',
   dash:'M13 2L5 13h6l-1 9 9-12h-6z',
+  getin:'M12 1.8v6.4M9 5.4l3 3 3-3M3 18.6v-3.2l2.2-.9 2-3.4h8.6l2.6 3.4 2.6.8v3.3h-1.5M9 18.6h6.2M8.9 18.8a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 1 1 3.8 0M19.2 18.8a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 1 1 3.8 0',
+  getoff:'M12 8.6V2.2M9 5l3-3 3 3M3 18.6v-3.2l2.2-.9 2-3.4h8.6l2.6 3.4 2.6.8v3.3h-1.5M9 18.6h6.2M8.9 18.8a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 1 1 3.8 0M19.2 18.8a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 1 1 3.8 0',
+  boat:'M2.5 14.5h19l-3.2 5H6.2zM11.5 14.5V3.5l6.8 8.2h-6.8M2.5 21.8q2.4-1.6 4.8 0t4.7 0 4.8 0 4.7 0',
+  plane:'M12 2.2c1 0 1.7 1.3 1.7 3.1v4l7.5 4.4v2.1l-7.5-2.4v4.2l2.3 1.8v1.7L12 20l-4 1.1v-1.7l2.3-1.8v-4.2l-7.5 2.4v-2.1l7.5-4.4v-4c0-1.8.7-3.1 1.7-3.1z',
+  pause:'M8.5 5v14M15.5 5v14',
   call:'M4 10v4M8 7v10M12 3.5v17M16 7v10M20 10v4',
   high:'M3 8q9-7.5 18 0-9 7.5-18 0M12 15.5v5M9.5 18l2.5 2.5 2.5-2.5M14.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   behind:'M1.5 12q5.5-6.5 11 0-5.5 6.5-11 0M16 12h6M19.5 9.5l2.5 2.5-2.5 2.5M8.8 12a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 1 1 3.6 0',
@@ -90,10 +95,10 @@ export function panels(words,places,city,kitten,actions,book){
   function help(){
     if(!open('help',labels.help))return
     const grid=element('div',panel,'',touchscreen?'keys gestures':'keys')
-    const names=touchscreen?['move','run','look','focus','zoom','tap','jump','dash','call','view','who','use','drive',...toolsOrder.filter(name=>name!=='who')]:Object.keys(labels).filter(here)
+    const names=touchscreen?['move','run','look','focus','zoom','tap','act','dash','call','view','who','drive',...toolsOrder.filter(name=>name!=='who')]:Object.keys(labels).filter(here)
     for(const name of names){
       const row=element('span',grid)
-      if(touchscreen)icon(row,{view:'high',focus:'behind',drive:'wheel'}[name]??name,labels[name])
+      if(touchscreen)icon(row,{view:'high',focus:'behind',drive:'wheel',act:'jump'}[name]??name,labels[name])
       row.append(labels[name])
     }
     if(!touchscreen){
@@ -158,21 +163,56 @@ export function panels(words,places,city,kitten,actions,book){
     if(label && action.textContent!==label) action.textContent=label
     action.hidden=!label
   }
-  const stick=thumbPad($('left'),$('stick'),{onRun:on=>{if(on)navigator.vibrate?.(10)}}),view=thumbPad($('right'),$('look'),{onTap:()=>actions.key('focus')})
+  const stick=thumbPad($('left'),$('stick'),{onRun:on=>{if(on)navigator.vibrate?.(10)}})
   icon($('stick').firstElementChild,'paw',labels.move)
-  icon($('look').firstElementChild,'look',labels.look??'')
-  const touch={get x(){return stick.x},get z(){return stick.y},get power(){return stick.power},get run(){return stick.run},jump:false,lower:false,dash:false,
-    // What the right pad asks of the camera in this frame, in pixels of a finger on the picture.
-    look:dt=>view.power?sweep(view.x,view.y,dt):null}
+  const down={jump:false,lower:false,dash:false,act:false}
+  const touch={get x(){return stick.x},get z(){return stick.y},get power(){return stick.power},get run(){return stick.run},
+    get jump(){return down.jump||down.act},get lower(){return down.lower},get dash(){return down.dash}}
+  // A button of the right thumb answers when it is touched, not when it is let go. A finger that slides on from it turns the view, as anywhere on the picture.
+  function thumb(el,press,let_go){
+    let at=null,far=0
+    el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);at=[e.clientX,e.clientY];far=0;press()}
+    el.onpointermove=e=>{
+      if(!at)return
+      const dx=e.clientX-at[0],dy=e.clientY-at[1];at=[e.clientX,e.clientY];far+=Math.hypot(dx,dy)
+      if(far>16)actions.look(dx,dy)
+    }
+    el.onlostpointercapture=()=>{at=null;let_go?.()}
+    // From a keyboard, or read out by the phone.
+    el.onclick=e=>{if(!e.detail){press();let_go?.()}}
+  }
   for(const [name,picture,caption] of [['jump','jump'],['lower','down','down'],['dash','dash']]){
     const el=$(name)
     icon(el,picture,labels[name]??words.drone.down,words.caps[caption??name])
-    el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);touch[name]=true}
-    el.onlostpointercapture=()=>{touch[name]=false}
+    thumb(el,()=>{down[name]=true},()=>{down[name]=false})
   }
+  // The big one: its picture for everything that E does, by the words of the prompt, and a shorter word where the prompt is long.
+  const DOES=new Map([[words.ride,['getin']],[words.hop,['getin',words.act.hop]],[words.ride_off,['getoff']],[words.ride_skip,['run']],[words.drive.board,['boat']],[words.drive.fly,['plane',words.act.fly]],
+    [words.drive.halting,['brake']],[words.drive.ashore,['getoff']],[words.drive.land,['down']],[words.drive.off,['getoff']],[words.drone.free,['drone']],[words.drone.follow,['drone',words.act.follow]]])
+  const ALONE={jump:'jump',home:'drone',save:'photo',pause:'pause'}
+  const big=$('act');let now={does:null,word:null},before=null,since=0
+  function act(here){
+    if(!touchscreen)return
+    const does=mainAction(here),word=does==='use'?here.word:null
+    // Another button for the jump as long as the big one gets on something.
+    $('touch').classList.toggle('near',does==='use'&&!here.ride&&!here.drone)
+    if(does===now.does&&word===now.word)return
+    before=now;now={does,word};since=performance.now()
+    big.hidden=!does;big.dataset.does=does
+    const [picture,short]=word?DOES.get(word)??['getin']:[ALONE[does]]
+    if(does)icon(big,picture,word??words.act[does],short??word??words.act[does])
+  }
+  thumb(big,()=>{
+    const does=meant(now,before,performance.now()-since)
+    if(does)navigator.vibrate?.(8)
+    if(does==='jump')down.act=true
+    else if(does==='use'||does==='pause')actions.key('use')
+    else if(does==='home')actions.key('drone')
+    else if(does==='save')actions.save()
+  },()=>{down.act=false})
   element('small',$('jump'),words.caps.up,'up')
   icon($('call'),'call',labels.call,words.caps.call)
-  $('call').onclick=()=>actions.key('call')
+  thumb($('call'),()=>actions.key('call'))
   $('view').onclick=()=>actions.key('view')
   const faces={}
   for(const name of ROLES){
@@ -200,9 +240,9 @@ export function panels(words,places,city,kitten,actions,book){
   $('stick-hint').textContent=words.touch.walk_hint
   $('look-hint').textContent=words.touch.look_hint
   // The words under the pads go once the player has used them.
-  function hints(seconds){
+  function hints(seconds,turned){
     $('stick-hint').classList.toggle('known',stick.used>1||seconds>25)
-    $('look-hint').classList.toggle('known',view.used>1||seconds>25)
+    $('look-hint').classList.toggle('known',turned||seconds>25)
   }
   function photo(){
     const bar=$('photo')
@@ -248,7 +288,7 @@ export function panels(words,places,city,kitten,actions,book){
   function tick(now){if(panel.open&&panel.dataset.page==='map')atlas?.draw(now)}
   $('mini').onclick=()=>actions.key('map')
   $('mini').setAttribute('aria-label',labels.map)
-  return {guide:guided,map,help,friends,close,ride,photo,prompt,crew,setAudio,touch,hints,cards,fly,wheel,pilot,tick,album:cards.album,get open(){return panel.open},
+  return {guide:guided,map,help,friends,close,ride,photo,prompt,act,crew,setAudio,touch,hints,cards,fly,wheel,pilot,tick,album:cards.album,get open(){return panel.open},
     // The map hides the town: nothing behind it has to be drawn.
     get covers(){return panel.open&&panel.dataset.page==='map'},get atlas(){return atlas}}
 }
