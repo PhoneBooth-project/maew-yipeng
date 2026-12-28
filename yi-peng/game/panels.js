@@ -229,7 +229,7 @@ export function panels(words,places,city,kitten,actions,book){
     icon($('stick').firstElementChild,on?'drone':'paw',labels.move)
     $('stick-hint').textContent=on?words.touch.fly_hint:words.touch.walk_hint
   }
-  // With a wheel in hand the left pad drives, the jump button is the hand brake and the one that calls is the horn. The lanterns
+  // With a wheel in hand the left pad drives, the jump button is the hand brake, the dash the leap and the one that calls is the horn. The lanterns
   // of the tuk-tuk go up and down like the drone.
   function wheel(kind){
     if(!changed('wheel',kind))return
@@ -241,6 +241,8 @@ export function panels(words,places,city,kitten,actions,book){
     icon($('jump'),kind&&!floats?'brake':'jump',labels.jump,kind?floats?words.caps.up:words.caps.brake:words.caps.jump)
     if(!kind)element('small',$('jump'),words.caps.up,'up')
     icon($('call'),kind?'horn':'call',labels.call,kind?kind==='boat'?words.caps.bell:words.caps.horn:words.caps.call)
+    // The dash of the kitten is the leap of a car.
+    icon($('dash'),kind?'jump':'dash',labels.dash,kind?words.caps.hop:words.caps.dash)
   }
   // The map draws itself as long as the page shows pictures. This is for a page that is told when to draw.
   function tick(now){if(panel.open&&panel.dataset.page==='map')atlas?.draw(now)}

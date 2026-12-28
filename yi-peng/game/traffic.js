@@ -289,7 +289,7 @@ export async function createTraffic(scene, {
   const matrix = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0), lampMatrix = new THREE.Matrix4();
   const own = [], returning = new Map(), tilt = new THREE.Euler(0, 0, 0, "YXZ"), spin = new THREE.Quaternion(), where = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   // busy: the one that moves by itself just now. No car is in its own way.
-  let mine = null, busy = null, hours = 0;
+  let mine = null, busy = null, hours = 0, horn = null;
   let mounted = -1, ride = null, walkers = [], clear = null, away = new Set(), blinking = false, rideLit = false;
   const stops = normalizeStops(stopInput, world);
   const stopPosition = (stop) => stop.roadCenter ? leftLanePoint(stop.x, stop.z, stop.yaw || 0) : [stop.x, stop.z];
@@ -544,6 +544,7 @@ export async function createTraffic(scene, {
     if (lights) lights.time += frame;
     if (frame) attend(frame);
     tend(frame, eye, camera, drawLimit);
+    drivers.horn = horn && hours < horn.until ? { x: horn.car.x, z: horn.car.z, hx: horn.car.hx, hz: horn.car.hz, r: DIMENSIONS[horn.car.kind][1] / 2 } : null;
     drivers.step(frame, activeLimit, own.length ? walkers.concat(seen()) : walkers, truck, eye, drawLimit, mounted, camera);
     let activeCount = 0;
     for (const mesh of allMeshes) mesh.count = 0;
@@ -723,6 +724,8 @@ export async function createTraffic(scene, {
     own.push({ id: OWN + count + 1, index: -1, kind: "boat", color: new THREE.Color(0xffffff), car, room, home, roll: 0, way: 0, wait: 0, slot: 0 });
     return car;
   }
+  // The horn of the car in hand: for some seconds those in front of it make way.
+  function honk(car = mine?.car) { if (car) horn = { car, until: hours + 3.5 }; }
   // Whoever rowed it went ashore in the middle of the river: it is back at its landing stage at once.
   function boatHome() {
     const o = own.find(o => o.kind === "boat");
@@ -846,7 +849,7 @@ export async function createTraffic(scene, {
       mounted = index >= 0 && index < activeLimit ? index : -1;
       return riderPose();
     },
-    boatHome,
+    boatHome, honk,
     dismount() {
       const pose = riderPose(); mounted = -1;
       if (mine) mine.wait = 0;

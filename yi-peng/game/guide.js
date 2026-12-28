@@ -17,7 +17,7 @@ const STUCK=.75,PATIENT=5.5,TIRED=13,LIFTS=9
 // world: collision.js. room: what a car asks of the city (wheel.js). nets: {feet(),wheels()} of route.js, made when first needed.
 // act: what the game does for the guide: summon(spot), board(), leave(), hop(x,y,z), honk(), show(goal,seconds), said(kind,goal).
 export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.random}){
-  let job=null,pace=1,clock=0,hops=0,lifts=0,replans=0,passes=0,shies=0
+  let job=null,pace=1,clock=0,hops=0,lifts=0,replans=0,passes=0,shies=0,vaults=0
   const free=(x,z,r=.36)=>{
     for(const {polygon,box} of world.nearbyPolygons(x,z,r))if(x>box.minX-r&&x<box.maxX+r&&z>box.minZ-r&&z<box.maxZ+r&&circlePolygonPenetration(x,z,r,polygon))return false
     return !wet(x,z)
@@ -367,6 +367,8 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
     if(!l.path&&!planDrive(l,car,job.blocked)){act.said?.('lost',job.goal);stop();return null}
     const {path}=l,v=car.speed,[length,width]=DIMENSIONS[car.kind],h=HANDLING[car.kind]
     if(l.fly||car.air)return aloft(dt,l,car)
+    // In the middle of a leap there is nothing to steer.
+    if(car.leap){l.d=progress(path,car.x,car.z,l.d,30,2).d;l.wait=l.still=l.slow=0;l.over=null;return REST}
     const here=progress(path,car.x,car.z,l.d,15,4);l.d=here.d>l.d-4?here.d:l.d
     const at0=along(path,l.d),beside=(car.x-at0.x)*at0.hz-(car.z-at0.z)*at0.hx,lane=passing(dt,l,car,beside),off=lane?0:here.off
     if(here.off>13&&clock-l.asked>3){replans++;planDrive(l,car,job.blocked);return REST}
@@ -405,8 +407,11 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
     l.slow=slow?l.slow+(hit.speed<.4?dt/pace:dt):max(0,l.slow-dt*2)
     if(slow&&clock>=(l.tryAt??0)&&l.slow>(hit.speed>=.4?.4:corner(l,hit.s)?4:1.3)){l.tryAt=clock+.25;l.over=overtake(l,car,hit.index);if(l.over)l.slow=0}
     l.wait=waits?l.wait+dt:max(0,l.wait-dt*1.6)
+    // No way past it: the horn, and those in front make room. Nobody is sounded at in a queue at a red light.
+    if(!l.over&&hit&&hit.index>=0&&hit.dot>.8&&(l.slow>1.2||l.wait>1.8)&&clock-(l.honked??-99)>6&&light(car,90)===Infinity){l.honked=clock;act.honk?.(car.kind);traffic.honk?.(car)}
     if(waits){
-      if(l.wait>3.5&&clock-(l.honked??-99)>9&&hit.speed<.3){l.honked=clock;act.honk?.(car.kind)}
+      // Still there after the horn, or two that wait for each other at a corner: over it.
+      if(hit.speed<.4&&!l.over&&(hit.dot>.8?l.wait>3.2&&clock-(l.honked??clock)>1.4:l.wait>4.6)&&vault(l,car)){l.wait=0;return REST}
       if(abs(hit.dot)<.72&&hit.speed<.3&&l.wait>2.6&&clock-(l.gave??-99)>6){l.gave=clock;l.back={t:1.1,turn:0}}
       // Too close to swing out: a step back first.
       else if(hit.index>=0&&hit.dot>.8&&hit.speed<.4&&hit.gap<(l.over?1.6:2.6)&&l.wait>1.2&&clock-(l.gave??-99)>3){l.gave=clock;l.back={t:1.5,turn:0}}
@@ -436,6 +441,17 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
     if(y.down&&!clear&&car.height>3&&y.t<45&&l.path.length-l.d>12)y.down=false
     const speed=y.down?here.off>1.2?2.2:.8:car.height<4?.5:8.5
     return {gas:clamp((speed-v)*.6,-1,1),turn:clamp(-err*1.5,-1,1),hand:false,up:Number(!y.down&&car.height<6.5),down:Number(y.down)}
+  }
+  // Over whoever does not make room: from where it stands onto the first free piece of road behind them. A queue at a light is left in peace.
+  function vault(l,car){
+    if(!car.hop||light(car,120)<Infinity)return false
+    const {path}=l,long=DIMENSIONS[car.kind][0]/2
+    for(let s=l.d+long*2+4;s<min(path.length-3,l.d+36);s+=1.5){
+      const p=along(path,s),way=atan2(p.x-car.x,p.z-car.z);if(abs(wrap(way-car.yaw))>.4||abs(wrap(atan2(p.hx,p.hz)-way))>.5)return false
+      if([-long-.8,0,long+.8].some(o=>{const q=along(path,clamp(s+o,0,path.length));return traffic.nearestVehicle(q.x,q.z,1.4)}))continue
+      if(car.hop(hypot(p.x-car.x,p.z-car.z),way)){vaults++;return true}
+    }
+    return false
   }
   function leap(l,car){
     for(let s=l.d+9;s<min(l.path.length,l.d+110);s+=3){
@@ -594,7 +610,7 @@ export function guide({world,room,traffic,nets,act,wet=()=>false,random=Math.ran
     get on(){return Boolean(job)},get leads(){return Boolean(job&&!job.paused)},get paused(){return Boolean(job?.paused)},get goal(){return job?.goal??null},get how(){return job?.how??null},get job(){return job},
     get leg(){return leg()},get stage(){const l=job?.legs[job.i];return l?l.do:null},get blockedBy(){return leg()?.block??null},get red(){return Boolean(leg()?.red)},
     get pace(){return pace},set pace(n){pace=PACES.includes(n)?n:1},faster(){pace=PACES[(PACES.indexOf(pace)+1)%PACES.length];return pace},
-    get counts(){return {hops,lifts,replans,passes,shies}},get passing(){return Boolean(leg()?.over)},
+    get counts(){return {hops,lifts,replans,passes,shies,vaults}},get passing(){return Boolean(leg()?.over)},
   }
 }
 const STAND={x:0,z:0,run:false}

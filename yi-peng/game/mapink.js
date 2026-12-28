@@ -10,7 +10,7 @@ export const INK={
   campus:'#e9e0c8',school:'#f0e4c6',hospital:'#f6d9d9',market:'#fbdcc0',church:'#e4dfec',temple:'#f8dca6',square:'#e2dacb',wall:'#b0603c',
   airport:'#dde0ea',apron:'#c9cedc',runway:'#aeb6c8',terminal:'#b7bfd4',
   house:'#d9d2c5',houseEdge:'#c3baab',hall:'#ebb969',hallEdge:'#c28d38',
-  foot:'#bd8f6b',arrow:'#a99d8a',rail:'#8d8a92',
+  foot:'#bd8f6b',arrow:'#a99d8a',arrowFar:'#6d5a35',rail:'#8d8a92',
 }
 // Streets by weight, 5 the motorway and 0 the alley: fill, edge, from which scale on, and the least width in pixels at a scale.
 export const STREET=[
@@ -206,11 +206,12 @@ export function mapInk(city,houses,geo,coast,extra=null){
       }
     }
     // Which way a one-way street goes.
-    if(arrows&&c>(small?.8:.95)){
+    if(arrows&&c>(small?.5:.2)){
       const l=5.2*px,b=2.7*px
       g.beginPath()
       for(const r of roads){
-        if(!r.road.one||!seen(r,10))continue
+        // The wide ones first: from far away only those.
+        if(!r.road.one||c<=(small?.8:.95)&&!/^(trunk|primary|secondary|tertiary)$/.test(r.road.k)||!seen(r,10))continue
         // Evenly along every piece of street, however short, so that two squares of the map agree.
         let long=0;for(let i=1;i<r.p.length;i++)long+=hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1])
         if(long*c<30)continue
@@ -227,7 +228,7 @@ export function mapInk(city,houses,geo,coast,extra=null){
           left-=d
         }
       }
-      g.strokeStyle=INK.arrow;g.lineWidth=1.35*px;g.stroke()
+      g.strokeStyle=c>.95?INK.arrow:INK.arrowFar;g.lineWidth=(c>.95?1.35:1.6)*px;g.stroke()
     }
   }
   return {paint,roads,brooks,port,grounds,cells,houses,city,lights}

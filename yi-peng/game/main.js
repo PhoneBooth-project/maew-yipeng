@@ -27,6 +27,7 @@ import {streetLife} from './streets.js'
 import {createOldTown,footpath,solids} from './oldtown.js'
 import {createCrossings,redWatch} from './crossings.js'
 import {createStations} from './stations.js'
+import {againstOneWay,createArrows} from './oneway.js'
 import {createTemples,templeSolids} from './temples.js'
 import {createScenery} from './scenery.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -238,6 +239,7 @@ const drone=createDrone(scene,camera,collision,geo,traffic,tall)
 // What a car in hand asks of the city, see wheel.js.
 const roofs=skyline(collision,geo,tall),LIMITS=EDGE.map(v=>v-Math.sign(v)*400)
 const stations=createStations(scene,sights?.places??[],{floor:(x,z)=>collision.floorHeight(x,z,1500)?.y??geo.groundAt(x,z),light})
+scene.add(createArrows(city.roads,{groundAt:geo.groundAt,skip:geo.insideCut,lite}))
 const posts=postIndex([...stations.posts.map(p=>[p.x,p.z,p.r]),...skin.trees.spots.map(([x,z])=>[x,z,.34]),...Array.from({length:skin.lamps.spots.length/3},(_,i)=>[skin.lamps.spots[3*i],skin.lamps.spots[3*i+2],.1]),...corners.posts.map(p=>[p.x,p.z,.14])])
 const rails=railing(geo)
 const city3={edge:LIMITS,top:(x,z,y)=>Math.max(roofs(x,z,y),temples?.top(x,z)??-Infinity),aside:(p,r)=>{const q=collision.pushOut(p,r);return p.y-geo.groundAt(p.x,p.z)<2.4?forest.aside(rails(posts(q,r),r),r):q},
@@ -282,7 +284,7 @@ const lead=makeGuide({world:collision,room:city3,traffic,nets,wet:geo.isWater,ac
     waterCheck=0;quality.offer(innerWidth)
   },
   hop(x,y,z){kitten.setPosition(x,y,z);ring.add({x,y,z},{from:.2,to:1.2,seconds:.6,color:'#8ff6f0'})},
-  honk:kind=>audio.honk(kind),
+  honk(kind){audio.honk(kind);if(elapsed>hornTold){hornTold=elapsed+60;talk.tell('horn',-1,1)}},
   said(kind,goal,job){
     const name=nameOf(goal)
     if(kind==='there'){if(tours.arrived(goal,job))return;say(words.guide.there.replace('{p}',name),3.4);if(goal.id)tours.look(goal)}
@@ -447,7 +449,8 @@ const CALL=8
 // The first W, A, S or D on a roof takes the wheel, and the same keys drive from then on. E brings the car to a stand before
 // anybody gets off, out of the air as well.
 const sawRed=traffic.crossings?redWatch(traffic.crossings):()=>false
-let halting=false,shaken=0,angry=null,lowAt=0
+let halting=false,shaken=0,angry=null,lowAt=0,hornTold=0,sprung=false,inTheAir=false
+const against=againstOneWay(nets.wheels())
 const told=new Set()
 const once=(name,seconds)=>{if(!told.has(name)){told.add(name);say(words.drive[name+(touchscreen?'_touch':'')],seconds)}}
 let passed=false,passTold=0
@@ -459,6 +462,10 @@ function drive(dt,input){
   }
   const car=traffic.mine,plane=car.kind==='plane',floats=plane||car.kind==='tuktuk'
   const high=!idle&&(keys.has('Space')||ui.touch.jump),low=!idle&&(keys.has('KeyQ')||ui.touch.lower),was=car.air
+  // Q: over whoever is in the way. A tuk-tuk leaps from the ground as well.
+  const spring=!idle&&!plane&&car.kind!=='boat'&&!car.air&&(keys.has('KeyQ')||ui.touch.dash);if(spring&&!sprung)car.hop();sprung=spring
+  if(car.leap&&!inTheAir){audio.dash?.();talk.tell('hop',-1,1)}inTheAir=Boolean(car.leap)
+  if(!led&&!plane&&car.kind!=='boat'&&!car.air&&against(car,dt)&&!talk.tell('wrong_way',-1,2))say(words.drive.wrong,3)
   if(!led)once(car.kind==='boat'||floats?car.kind:'start',5.5)
   if(halting&&(asked||high||low))halting=false
   const still=Math.abs(car.speed)<.8
@@ -652,7 +659,7 @@ function key(name){
   else if(name==='who')become((crew.who+1)%3)
   else if(name==='view'){if(mode==='walk'&&!drone.on){lookFrom(!view.high);say(view.high?words.view.high:words.view.behind,1.8)}}
   else if(name==='focus'){if(mode==='walk'&&!drone.on)focus()}
-  else if(name==='call'){if(traffic.mine&&mode==='roof')audio.honk(traffic.mine.kind);else call()}
+  else if(name==='call'){if(traffic.mine&&mode==='roof'){audio.honk(traffic.mine.kind);if(!rowing()){traffic.honk();if(traffic.mine.kind!=='plane'&&elapsed>hornTold){hornTold=elapsed+45;talk.tell('horn',-1,1)}}}else call()}
   else if(name==='tuktuk')summon()
   else if(name==='drone'){
     if(mode==='walk'||mode==='roof'||mode==='truck')fly()

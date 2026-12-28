@@ -188,6 +188,8 @@ export function createDrivers(graph, fleet, random, hidden = null, lights = null
   const release = new Float64Array(n * slots), held = new Uint8Array(n);
   const wish = ids(), full = new Uint8Array(n);   // of a waiting car: the street it wants, and that there is no room in it yet
   let now = 0;
+  // The horn: {x, z, hx, hz, r}, the car that sounds it and half its width, or null. How far it is heard, in metres.
+  let horn = null; const HORN = 34;
 
   function dequeue(i) {
     const node = waiting[i];
@@ -460,6 +462,18 @@ export function createDrivers(graph, fleet, random, hidden = null, lights = null
         v = Math.min(v, 2.8);
       }
     }
+    // Somebody behind it sounds the horn: into the next lane where there is one, else to the edge of the street and slowly on. Not in a queue at a red light.
+    if (horn && red > 45) {
+      const dx = X[i] - horn.x, dz = Z[i] - horn.z, along = dx * horn.hx + dz * horn.hz;
+      if (along > 0 && along < HORN && HX[i] * horn.hx + HZ[i] * horn.hz > .8 && Math.abs(dx * horn.hz - dz * horn.hx) < width[i] + horn.r + .7) {
+        const k = edge[i];
+        if (lanes[k] > 1 && from[i] < 0 && !pull[i]) {
+          const to = [lane[i] - 1, lane[i] + 1].find(l => canChange(i, l) && !beside(i, l, walkers));
+          if (to !== undefined) { changeLane(i, to); cooldown[i] = now + 9; }
+        }
+        if (from[i] < 0 && !lane[i]) { pullGoal[i] = Math.max(0, shoulder[k] - width[i] - left[k]); v = Math.min(v, 2.8); }
+      }
+    }
     pedestrian[i] = 0;
     if (red < Infinity) {
       // It waits like for somebody on foot: nobody takes a car at a red light for one that is stuck.
@@ -656,6 +670,7 @@ export function createDrivers(graph, fleet, random, hidden = null, lights = null
   }
 
   return {X, Z, HX, HZ, speed, ON, respawns, edge, lane, distance, step, remove, rejoin, turns,
+    get horn() { return horn; }, set horn(value) { horn = value; },
     // Starts again somewhere else, out of sight.
     again(i, eye, drawLimit = 0) { spawn(i, eye, drawLimit); return Boolean(ON[i]); },
     // Car i stops and waits for `who`, a moving {x, z}. -1: nobody waits.

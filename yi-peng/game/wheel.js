@@ -18,7 +18,7 @@ export const HANDLING={
   boat:{top:50,push:6,stop:6,base:10,lock:1,grip:2},
 }
 export const RIVER=-1.4
-const BACK=5.5,HAND=6.5,LOOSE=1.5,FALL=9.81,CORNER=.34
+const BACK=5.5,HAND=6.5,LOOSE=1.5,FALL=9.81,CORNER=.34,RISE=8.4
 // In the air: metres a second up, down and by itself; forward; how much a wind-blown thing keeps of its way.
 export const AIR={up:4.6,down:4.2,sink:.35,top:19,push:4.2,drift:.9,turn:.95,ceiling:170}
 
@@ -119,10 +119,30 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     else if(!free&&car.y<here+.35){car.y=here+.35;car.vy=max(0,car.vy)}
     car.height=max(0,car.y-(land??here));car.free=free
   }
+  // One leap over whoever is in the way, higher than a bus, onto the first free piece of road behind: `far` metres on in the direction `way`, or the
+  // nearest spot that will do. Not into a wall, the river or somebody's roof.
+  car.hop=(far=null,way=car.yaw)=>{
+    if(boat||kind==='plane'||car.air||car.leap)return false
+    const a=sin(way),b=cos(way),fits=d=>[-half+.6,0,half-.6].every(o=>{const x=car.x+a*(d+o),z=car.z+b*(d+o),y=floor(x,z,car.y+1.2);if(y===null||abs(y-car.y)>1.3)return false;const q=room.aside({x,y,z},radius);return hypot(q.x-x,q.z-z)<.3})
+    const list=far===null?[13,14.5,16,17.5,19,20.5,22,23.5,11.5,10,8.5,7,0]:[far],d=list.find(fits);if(d===undefined)return false
+    car.leap={y:car.y,t:0};car.yaw=turned(way);car.steer=0;car.vy=RISE;go(d/(2*RISE/FALL),0);under=null;return true
+  }
+  function leap(dt){
+    const k=max(1,ceil(dt*90)),t=dt/k
+    for(let i=0;i<k&&car.leap;i++){
+      const {x,z}=car;car.x+=car.vx*t;car.z+=car.vz*t;car.vy-=FALL*t;car.y+=car.vy*t;car.leap.t+=t;car.height=max(0,car.y-car.leap.y)
+      const q=room.aside({x:car.x,y:car.y,z:car.z},radius*.8);if(hypot(q.x-car.x,q.z-car.z)>.06&&car.vy>0){car.x=x;car.z=z;car.vx=car.vz=0}
+      const below=floor(car.x,car.z,car.y+1.1);if(below===null&&car.vy<0){car.x=x;car.z=z;car.vx=car.vz=0}
+      if(car.vy<0&&car.y<=(below??car.leap.y)+.01){car.y=below??car.leap.y;car.vy=0;car.height=0;car.leap=null;car.hit=3;under=null}
+    }
+    const calm=1-exp(-dt*9);car.pitch+=((car.leap?clamp(-car.vy*.03,-.24,.24):0)-car.pitch)*calm;car.roll+=-car.roll*calm;car.slide=0
+    return car
+  }
   // input: gas and turn from -1 to 1 (turn: 1 is right), hand: the hand brake; up, down: the lanterns of the tuk-tuk.
   car.step=(dt,input)=>{
     const {gas=0,turn=0,hand=false,up=0,down=0}=input,flies=kind==='tuktuk'
     car.hit=0;car.wet=false
+    if(car.leap)return leap(dt)
     // Never further in one go than a third of a metre: no wall is that thin.
     const n=max(1,ceil(dt*90),ceil(hypot(car.vx,car.vz)*dt/.33)),t=dt/n
     if(flies)car.lamps+=((up?1:car.air?(down?.25:.62):0)-car.lamps)*(1-exp(-dt*2.6))
@@ -186,7 +206,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
   }
   // Whom the others see: nose, middle and tail, and a spot in front as far as it goes in the next moment. `by`: that spot is only where it will be. One that
   // drives in front of it must not brake for that.
-  car.seen=()=>boat||car.air&&car.height>2.5?[]:[half,0,-half,half+2+max(0,ahead())*.7].map((o,i)=>({x:car.x+sin(car.yaw)*o,z:car.z+cos(car.yaw)*o,r:radius,...i===3?{by:car}:{}}))
+  car.seen=()=>boat||car.air&&car.height>2.5||car.leap&&car.height>1.3?[]:[half,0,-half,half+2+max(0,ahead())*.7].map((o,i)=>({x:car.x+sin(car.yaw)*o,z:car.z+cos(car.yaw)*o,r:radius,...i===3?{by:car}:{}}))
   return car
 }
 
