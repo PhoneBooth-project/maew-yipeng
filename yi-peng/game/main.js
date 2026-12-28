@@ -348,21 +348,26 @@ const ui=panels(words,places,{...city,roads},kitten,{
 // What the panel of the guide shows and asks for.
 function spotAt(x,z){const s=nets.feet().near(x,z,60).find(s=>nets.feet().way(s.edge).n);return {id:null,n:s?words.guide.near.replace('{s}',nets.feet().way(s.edge).n):words.guide.spot,door:[x,z],kerb:null}}
 let reach=null
+const rowing=()=>mode==='roof'&&traffic.mine?.kind==='boat'
 const asked={places:sights.places,tours:words.guide.trips.map(t=>({...t,what:words.guide['trip_'+t.how].replace('{n}',t.stops.length)})),
   get state(){return lead.on||tours.tour?{name:nameOf(tours.place),paused:lead.paused||tours.held}:null},
-  get seated(){return mode==='roof'},get inCar(){return traffic.mine?.kind??null},
+  // Somebody in the boat is as good as on foot: from the nearest bank.
+  get seated(){return mode==='roof'&&!rowing()},get inCar(){return traffic.mine?.kind??null},
   // From here to there: on foot, and by car.
   far(p){
-    const at=kitten.position,seated=mode==='roof'
-    if(!reach||Math.hypot(reach.x-at.x,reach.z-at.z)>8||reach.seated!==seated)reach={x:at.x,z:at.z,seated,
-      foot:spread(nets.feet(),nets.feet().near(at.x,at.z,90).slice(0,12).map(s=>({edge:s.edge,at:s.at,cost:s.off}))),
-      car:spread(nets.wheels(),nets.wheels().near(at.x,at.z,300).slice(0,40).map(s=>({edge:s.edge,at:s.at,cost:s.off/4})))}
+    const at=kitten.position,{seated}=asked
+    if(!reach||Math.hypot(reach.x-at.x,reach.z-at.z)>8||reach.seated!==seated){
+      const [x,z]=rowing()?lead.stand([at.x,at.z]):[at.x,at.z]
+      reach={x:at.x,z:at.z,seated,
+        foot:spread(nets.feet(),nets.feet().near(x,z,90).slice(0,12).map(s=>({edge:s.edge,at:s.at,cost:s.off}))),
+        car:spread(nets.wheels(),nets.wheels().near(x,z,300).slice(0,40).map(s=>({edge:s.edge,at:s.at,cost:s.off/4})))}
+    }
     const goals=(net,x,z,far)=>net.near(x,z,far).slice(0,8).map(s=>({edge:s.edge,at:s.at,cost:s.off})),[dx,dz]=p.tail?.[0]??p.door
     const walk=reach.foot.to(goals(nets.feet(),dx,dz,p.id?30:80)),k=lead.kerbOf(p)??p.door,car=reach.car.to(goals(nets.wheels(),k[0],k[1],p.kerb?12:200))
     return {walk:walk&&{metres:walk.metres,seconds:walk.metres/4.9},car:car&&{metres:car.metres,seconds:car.metres/8.2+(seated?8:26)}}
   },
-  go(p,how){if(mode==='truck'){afterRide=()=>asked.go(p,how);return}tours.stop();if(traffic.mine?.kind==='boat'){say(words.guide.ashore,3);return}if(!lead.go(p,how))say(words.guide.lost,4);else heard()},
-  tour(id){if(mode==='truck'){afterRide=()=>asked.tour(id);return}if(traffic.mine?.kind==='boat'){say(words.guide.ashore,3);return}const t=words.guide.trips.find(t=>t.id===id);if(t){tours.start(t,kitten.position);heard()}},
+  go(p,how){if(mode==='truck'){afterRide=()=>asked.go(p,how);return}tours.stop();if(rowing())dismount();if(!lead.go(p,how))say(words.guide.lost,4);else heard()},
+  tour(id){if(mode==='truck'){afterRide=()=>asked.tour(id);return}if(rowing())dismount();const t=words.guide.trips.find(t=>t.id===id);if(t){tours.start(t,kitten.position);heard()}},
   stop(){tours.stop()},resume(){tours.resume()},skip(){tours.skip()},faster(){lead.faster()},arrive(){lead.arrive()}}
 let afterRide=null
 const heard=()=>{try{store?.setItem('yi-peng-guide','1')}catch{}}
@@ -565,7 +570,7 @@ function fly(){
 }
 function dismount(){
   const pos=kitten.position,{radius}=kitten.body,level=traffic.mine?.y??geo.groundAt(pos.x,pos.z),boat=traffic.mine?.kind==='boat'
-  let found=false
+  let found=false,far=null
   // Beside the car where there is room, as low as the road the car is on.
   for(const p of traffic.doorsteps(radius+.12)){
     const floor=collision.floorHeight(p.x,p.z,pos.y+.25)
@@ -573,16 +578,21 @@ function dismount(){
     const at=new T.Vector3(p.x,floor.y,p.z)
     if(collision.resolve(at,new T.Vector3(),radius).position.distanceTo(at)<.05){pos.copy(at);found=true;break}
   }
-  // Nobody jumps into the river.
-  if(boat&&!found){say(words.drive.no_shore,2.6);return false}
+  // Nobody jumps into the river, and nobody has to row to the bank first: from the middle it is one step onto the nearest one.
+  if(boat&&!found){
+    const [x,z]=lead.stand([pos.x,pos.z]);far=Math.atan2(x-pos.x,z-pos.z)
+    pos.set(x,collision.floorHeight(x,z,1500)?.y??0,z)
+  }
   traffic.dismount()
   kitten.leaveRide()
-  mode='walk'
+  mode='walk';halting=false
+  if(far!==null){traffic.boatHome();say(words.drive.landed,3)}
   if(tours.roams)tours.stop()
   const floor=collision.floorHeight(pos.x,pos.z,pos.y+.25)
   if(!floor||geo.isWater(pos.x,pos.z))return arrive(nearby)
-  kitten.setPosition(pos.x,floor.y,pos.z,kitten.yaw)
+  kitten.setPosition(pos.x,floor.y,pos.z,far??kitten.yaw)
   view.yaw=kitten.yaw
+  if(far!==null){view.cut();crew.gather(kitten.position,far);waterCheck=0;quality.offer(innerWidth)}
 }
 function use(){
   if(drone.on){
@@ -598,7 +608,7 @@ function use(){
     if(tours.roams){tours.stop();film.stop();if(car&&Math.abs(car.speed)>1.2){halting=true;return}}
     else if(lead.leads){tours.pause();return}
     if(car?.kind==='plane'&&car.air)say(words.drive[touchscreen?'first_touch':'first'],4)
-    else if(car&&(car.air||Math.abs(car.speed)>1.2))halting=!halting
+    else if(car&&!rowing()&&(car.air||Math.abs(car.speed)>1.2))halting=!halting
     else dismount()
     return
   }

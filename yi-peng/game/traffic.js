@@ -723,6 +723,12 @@ export async function createTraffic(scene, {
     own.push({ id: OWN + count + 1, index: -1, kind: "boat", color: new THREE.Color(0xffffff), car, room, home, roll: 0, way: 0, wait: 0, slot: 0 });
     return car;
   }
+  // Whoever rowed it went ashore in the middle of the river: it is back at its landing stage at once.
+  function boatHome() {
+    const o = own.find(o => o.kind === "boat");
+    if (!o || o === mine) return;
+    own.splice(own.indexOf(o), 1); moor(o.room, o.home);
+  }
   // The small aircraft on its stand at the airport.
   function hangar(room, home) {
     const car = flyer(home, room);
@@ -840,7 +846,14 @@ export async function createTraffic(scene, {
       mounted = index >= 0 && index < activeLimit ? index : -1;
       return riderPose();
     },
-    dismount() { const pose = riderPose(); mounted = -1; if (mine) mine.wait = 0; mine = null; return pose; },
+    boatHome,
+    dismount() {
+      const pose = riderPose(); mounted = -1;
+      if (mine) mine.wait = 0;
+      // Nobody rows on: an empty boat stays where it is.
+      if (mine?.kind === "boat") mine.car.vx = mine.car.vz = 0;
+      mine = null; return pose;
+    },
     takeWheel, summon, moor, hangar, follow,
     // The car in the player's hands, or null, and all that a player has had: for the map and the tests.
     get mine() { return mine?.car ?? null; }, get own() { return own; },

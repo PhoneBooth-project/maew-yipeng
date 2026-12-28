@@ -14,8 +14,8 @@ export const HANDLING={
   bus:{top:16,push:2.6,stop:7.5,base:5.9,lock:.52,grip:8},
   scooter:{top:19,push:6,stop:8.5,base:1.25,lock:.62,grip:9},
   tuktuk:{top:17,push:5.2,stop:9.5,base:2.05,lock:.7,grip:7.5},
-  // On the River Ping: slow to start, slower to stop, and it slides through every bend.
-  boat:{top:8,push:.8,stop:1,base:10,lock:1,grip:.6},
+  // On the River Ping nobody is in the way: 70 km/h down the middle, and it still slides through every bend.
+  boat:{top:50,push:6,stop:6,base:10,lock:1,grip:2},
 }
 export const RIVER=-1.4
 const BACK=5.5,HAND=6.5,LOOSE=1.5,FALL=9.81,CORNER=.34
@@ -57,11 +57,11 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     go(v,s);car.yaw=turned(car.yaw-v/h.base*tan(car.steer)*(hand?1.5:1)*t)
     v=ahead();s=beside()*exp(-t*(hand?LOOSE:h.grip));go(v,s);car.way+=v*t
   }
-  // The long oar at the stern turns a boat even when it hardly moves.
+  // The long oar at the stern turns a boat even when it hardly moves, and at full speed within the width of the river.
   function row(t,{gas,turn}){
     let v=ahead(),s=beside()
-    v+=t*(gas>0?gas*h.push*max(0,1-v/h.top):gas*(v>.2?h.stop:v>-1.8?h.push*.7:0));v-=sign(v)*min(abs(v),(.04+.009*v*v)*t)
-    car.steer+=(turn-car.steer)*(1-exp(-t*2.2));go(v,s);car.yaw=turned(car.yaw-car.steer*(.11+.034*min(abs(v),5))*(v<-.3?-1:1)*t)
+    v+=t*(gas>0?gas*h.push*max(0,1-v/h.top):gas*(v>.2?h.stop:v>-4?h.push*.5:0));v-=sign(v)*min(abs(v),(.04+.009*v*v)*t)
+    car.steer+=(turn-car.steer)*(1-exp(-t*3));go(v,s);car.yaw=turned(car.yaw-car.steer*(.11+.034*min(abs(v),5)+.014*clamp(abs(v)-5,0,15))*(v<-.3?-1:1)*t)
     v=ahead();s=beside()*exp(-t*h.grip);go(v,s);car.way+=v*t
   }
   function glide(t,{gas,turn}){
@@ -146,7 +146,7 @@ export function driver(kind,{x=0,y=0,z=0,yaw=0,speed=0}={},room){
     if(boat){
       // It lies still in the water and is never quite still.
       clock+=dt;car.y=RIVER+.025*sin(clock*.9);car.height=0
-      const k=1-exp(-dt*2),v=ahead();car.slide=0
+      const k=1-exp(-dt*2),v=clamp(ahead(),-12,12);car.slide=0
       car.pitch+=(.007*sin(clock*1.1)-.004*v-car.pitch)*k;car.roll+=(.011*sin(clock*.8+1)+car.steer*v*.009-car.roll)*k
       return car
     }

@@ -117,12 +117,19 @@ describe('the boat on the river',()=>{
   // A river forty metres wide that runs to the south, with banks at both sides and a low bridge at 300.
   const wet=(x,z)=>Math.abs(x)<20&&z<300,river={water:(x,z)=>wet(x,z)?RIVER:null,floor:()=>0,aside(p,r){
     let {x}=p;x=Math.max(-20+r,Math.min(20-r,x));return {x,z:Math.min(p.z,300-r)}}}
-  test('gathers way slowly, glides on, and turns wider than a bus',()=>{
-    const long={...river,water:()=>RIVER,aside:p=>p},boat=drive(driver('boat',{y:RIVER},long),2,{gas:1});expect(boat.speed).toBeLessThan(2)
-    drive(boat,30,{gas:1});expect(boat.speed).toBeGreaterThan(4.6);expect(boat.speed).toBeLessThan(5.7)
+  test('is as fast as a car in town within a few seconds, glides on, and turns within the width of the river',()=>{
+    const long={...river,water:()=>RIVER,aside:p=>p},boat=drive(driver('boat',{y:RIVER},long),2,{gas:1});expect(boat.speed).toBeGreaterThan(8)
+    drive(boat,6,{gas:1});expect(boat.kmh).toBeGreaterThan(60)
+    drive(boat,30,{gas:1});expect(boat.speed).toBeGreaterThan(19);expect(boat.speed).toBeLessThan(21)
     const z=boat.z;drive(boat,8,{});expect(boat.z-z).toBeGreaterThan(14);expect(boat.speed).toBeGreaterThan(.5)
     const turn=driver('boat',{y:RIVER,speed:4},long);let slide=0;for(let i=0;i<60*6;i++){turn.step(1/60,{gas:1,turn:1});slide=Math.max(slide,Math.abs(turn.vx*Math.cos(turn.yaw)-turn.vz*Math.sin(turn.yaw)))}
-    expect(slide).toBeGreaterThan(.4);expect(Math.abs(turn.yaw)).toBeGreaterThan(.8);expect(Math.abs(turn.yaw)).toBeLessThan(2.2)
+    expect(slide).toBeGreaterThan(.4);expect(Math.abs(turn.yaw)).toBeGreaterThan(.8);expect(Math.abs(turn.yaw)).toBeLessThan(3.1)
+    // At full speed all the way round: the Ping is about a hundred metres wide.
+    const fast=drive(driver('boat',{y:RIVER},long),12,{gas:1}),from=fast.x;let wide=0;for(let i=0;i<60*14;i++){fast.step(1/60,{gas:1,turn:1});wide=Math.max(wide,Math.abs(fast.x-from))}
+    expect(wide).toBeGreaterThan(40);expect(wide).toBeLessThan(100)
+    // The brake holds it within a few lengths, and backwards it comes off the bank.
+    const stop=drive(driver('boat',{y:RIVER},long),12,{gas:1}),z0=stop.z;let t=0;while(stop.speed>.3&&t++<60*20)stop.step(1/60,{gas:-1});expect(stop.z-z0).toBeLessThan(45)
+    drive(stop,4,{gas:-1});expect(stop.speed).toBeLessThan(-2)
     // With the oar alone it turns on the spot, slowly.
     expect(Math.abs(drive(driver('boat',{y:RIVER},long),4,{turn:1}).yaw)).toBeGreaterThan(.2)
   })
@@ -148,6 +155,9 @@ describe('the boat on the river',()=>{
     for(let i=0;i<60*20;i++){boat.step(1/60,{gas:1});foam.update(1/60,boat,RIVER)}
     expect(foam.mesh.visible).toBe(true);expect(foam.length).toBeLessThan(60)
     const at=foam.mesh.geometry.attributes.position.array,wide=i=>Math.hypot(at[i*6]-at[i*6+3],at[i*6+2]-at[i*6+5]);expect(wide(30)).toBeGreaterThan(wide(2)*2)
+    // Back at its landing stage it leaves no line across the river.
+    const home=wake(),other=driver('boat',{y:RIVER},{...river,water:()=>RIVER,aside:p=>p});for(let i=0;i<60*8;i++){other.step(1/60,{gas:1});home.update(1/60,other,RIVER)}
+    expect(home.length).toBeGreaterThan(10);home.update(1/60,driver('boat',{x:0,y:RIVER,z:-400},river),RIVER);expect(home.length).toBeLessThan(3)
     for(let i=0;i<60*14;i++)foam.update(1/60,null,RIVER)
     expect(foam.mesh.visible).toBe(false);expect(foam.length).toBe(0)
   })

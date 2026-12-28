@@ -39,6 +39,8 @@ export function wake(light){
       if(boat&&dt>0){
         const pace=Math.min(1,Math.abs(boat.speed)/3.4),head={x:boat.x-boat.hx*6.4,z:boat.z-boat.hz*6.4,hx:boat.hx,hz:boat.hz,age:0,pace:pace<.12?0:pace}
         since+=dt
+        // Back at its landing stage: no line over the river from where it was.
+        if(trail.length&&Math.hypot(trail[0].x-head.x,trail[0].z-head.z)>30)trail.length=0
         if(trail.length&&since<EVERY)trail[0]=head;else{trail.unshift(head);since=0;if(trail.length>n)trail.pop()}
       }
       mesh.visible=trail.length>1&&trail.some(s=>s.pace)

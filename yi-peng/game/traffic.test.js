@@ -428,5 +428,9 @@ test("the boat lies at its landing stage, can be boarded, and is back there when
   traffic.runner = null; camera.position.set(0, 3, -300);
   for (let i = 0; i < 60 * 40; i++) traffic.update(1 / 60, camera);
   expect(traffic.own).toHaveLength(1); expect(Math.hypot(traffic.own[0].car.x - 30, traffic.own[0].car.z - 40)).toBeLessThan(.5);
+  // Left in the middle of the river it is back at once. Not while somebody is in it.
+  traffic.mount(traffic.nearestVehicle(30, 40 - 7.25 - 1).index); Object.assign(traffic.mine, { x: 30, z: 900 });
+  traffic.boatHome(); expect(traffic.mine.z).toBe(900);
+  traffic.dismount(); traffic.boatHome(); expect(traffic.own).toHaveLength(1); expect(traffic.own[0].car.z).toBe(40);
   traffic.dispose();
 }, 20_000);
