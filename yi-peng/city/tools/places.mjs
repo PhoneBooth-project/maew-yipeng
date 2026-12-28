@@ -5,6 +5,8 @@
 // The files are answers of the Overpass API ("out body geom"), © OpenStreetMap contributors, ODbL. Which places there are, how they are
 // called and what is said about them stands in places-list.json, by hand. From the map comes where they are; from the streets, houses and
 // walls of the game, where somebody on foot stops (door) and where a car stops (kerb).
+//
+//   ADD=id,id bun city/tools/places.mjs      only these of places-list.json, with "at" given by hand, into the lists that are there already
 import {readFileSync,writeFileSync} from 'node:fs'
 import {bareCity} from '../../game/bare-city.js'
 import {findWay,lengthOf,stepper} from '../../game/footing.js'
@@ -18,7 +20,7 @@ const HERE=new URL('./',import.meta.url),LAT=18.7883,LON=98.9859,KX=111320*Math.
 const {hypot,min,max,abs,round,atan2,sign}=Math,r1=v=>round(v*10)/10,flat=g=>[r1((g.lon-LON)*KX),r1((LAT-g.lat)*KZ)]
 const all=new Map();for(const f of process.argv.slice(2))for(const e of JSON.parse(readFileSync(f)).elements)all.set(e.type+e.id,e)
 const list=JSON.parse(readFileSync(new URL('places-list.json',HERE))),bare=bareCity(),{city,geo,collision}=bare
-const inside=geo.insideCut
+const inside=geo.insideCut,add=process.env.ADD?.split(',')??null
 const clear=(x,z,r=.45)=>!geo.wet(x,z)&&!collision.nearbyPolygons(x,z,r).some(h=>{const q=collision.constructor;return hit(x,z,r,h.polygon)})
 function hit(x,z,r,p){
   let odd=false,near=Infinity
@@ -31,6 +33,7 @@ function hit(x,z,r,p){
 
 // ---- footpaths: those that one can walk on. A piece that runs through a house of the map is left out.
 const KINDS=/^(footway|path|pedestrian|steps|service|track|living_street|cycleway)$/,found=[],skipped={}
+const extra=[SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,n:'',keep:true})),roads=[...city.roads,...extra]
 for(const e of all.values()){
   const t=e.tags??{};if(e.type!=='way'||!KINDS.test(t.highway??'')||!e.geometry)continue
   const why=/^(private|no|permit)$/.test(t.foot??t.access??'')?'private':t.tunnel==='building_passage'||t.covered==='yes'||Number(t.layer)<0||t.indoor==='yes'?'covered':t.service==='parking_aisle'||t.service==='drive-through'?'parking':null
@@ -45,7 +48,6 @@ for(const e of all.values()){
   end()
 }
 // Pieces that hang together with no street are of no use: keep what the network reaches from Tha Phae Gate.
-const extra=[SOUTHERN_ROAD].map(p=>({p,k:'secondary',lanes:2,one:false,n:'',keep:true})),roads=[...city.roads,...extra]
 function reached(net,start){
   const seen=new Uint8Array(net.X.length),todo=[start];seen[start]=1
   while(todo.length){const n=todo.pop();for(let i=net.first[n];i<net.first[n+1];i++){const b=net.B[net.out[i]];if(!seen[b]){seen[b]=1;todo.push(b)}}}
@@ -54,7 +56,7 @@ function reached(net,start){
 
 // ---- through the modelled places: from the ends of the streets at their edge to where one starts there, and to each other
 const zones=[]
-{
+if(!add){
   const net=feet(roads,found,inside),live=reached(net,net.A[net.near(700,56,30)[0].edge])
   for(const place of bare.places){
     // A place on the ground of the town begins where its own things stand, and streets run past them.
@@ -88,7 +90,7 @@ const zones=[]
 }
 // The streets were simplified: many a footpath ends some metres beside the next corner point of its street. Such loose ends are joined to it.
 const links=[]
-{
+if(!add){
   const all=[...found,...zones],net=feet(roads,all,inside),grid=new Map(),key=(x,z)=>Math.floor(x/16)*8192+Math.floor(z/16)
   for(const r of roads)for(const [x,z] of r.p){const k=key(x,z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push([x,z])}
   for(let n=0;n<net.X.length;n++){
@@ -101,11 +103,15 @@ const links=[]
   }
   console.log('loose ends joined',links.length)
 }
+let paths
+if(add)paths=JSON.parse(readFileSync(new URL('../paths.json',HERE)))
+else{
 const everything=[...found,...zones,...links],walk=feet(roads,everything,inside),live=reached(walk,walk.A[walk.near(700,56,30)[0].edge])
 // Any point counts: a way may begin inside a modelled place, where it is not part of the net.
 const kept=everything.filter(w=>w.p.some(p=>walk.near(p[0],p[1],.3).some(s=>live[walk.A[s.edge]])))
-const paths={credit:'© OpenStreetMap contributors (ODbL)',unit:'dm, each point from the one before; x east, z south of 18.7883 N 98.9859 E',paths:kept.map(({k,n,p})=>({k,...n?{n}:{},d:packPath(p)}))}
+paths={credit:'© OpenStreetMap contributors (ODbL)',unit:'dm, each point from the one before; x east, z south of 18.7883 N 98.9859 E',paths:kept.map(({k,n,p})=>({k,...n?{n}:{},d:packPath(p)}))}
 writeFileSync(new URL('../paths.json',HERE),JSON.stringify(paths));console.log('paths',found.length,'kept',kept.length,'left out',skipped,'bytes',JSON.stringify(paths).length)
+}
 
 // ---- the places
 const cars=wheels(buildWorld(city,()=>.5,streets),extra),foot=feet(roads,readPaths(paths),inside),alive=reached(foot,foot.A[foot.near(700,56,30)[0].edge])
@@ -139,8 +145,9 @@ function stand(it,look,gate){
   return best&&{door:best,from:{x:start.x,z:start.z,y}}
 }
 const holy=JSON.parse(readFileSync(new URL('../temples.json',HERE))),HALLS=holy.put.filter(p=>holy.models[p[0]].startsWith('VIHARN')).map(([,x,z,yaw,w,l])=>({x,z,yaw,w,l}))
-const out=[]
+const out=add?JSON.parse(readFileSync(new URL('../places.json',HERE))).places.filter(p=>!add.includes(p.id)):[]
 for(const it of list.places){
+  if(add&&!add.includes(it.id))continue
   const e=it.osm?all.get(it.osm):it.find?byName(it.find)[0]:null
   if((it.osm||it.find)&&!e)console.warn('NOT FOUND',it.id,it.osm??it.find)
   const zone=it.zone?bare.place(it.zone):null,ring=ringOf(e)
@@ -172,13 +179,13 @@ for(const it of list.places){
     // The last steps, from the street or path to the door.
     if(got&&hypot(got.from.x-door[0],got.from.z-door[1])>1){const way=findWay(collision,got.from,{x:door[0],z:door[1]},{reach:140,most:60000});if(way){tail=way.map(p=>[r1(p.x),r1(p.z)]);tail[tail.length-1]=door}}
   }
-  // A door set by hand, away from every street: the last steps to it as well.
+  // A door set by hand, away from every street: the last steps to it as well, over open ground as far as "steps".
   else if(!zone&&!foot.near(door[0],door[1],6).length){
-    const from=foot.near(door[0],door[1],60).find(s=>alive[foot.A[s.edge]]&&clear(s.x,s.z,.3)),way=from&&findWay(collision,{x:from.x,z:from.z,y:collision.floorHeight(from.x,from.z,geo.groundAt(from.x,from.z)+2)?.y??0},{x:door[0],z:door[1]},{reach:140,most:60000})
+    const from=foot.near(door[0],door[1],it.steps??60).find(s=>alive[foot.A[s.edge]]&&clear(s.x,s.z,.3)),way=from&&findWay(collision,{x:from.x,z:from.z,y:collision.floorHeight(from.x,from.z,geo.groundAt(from.x,from.z)+2)?.y??0},{x:door[0],z:door[1]},{reach:max(140,(it.steps??0)+60),most:it.steps?400000:60000})
     if(way){tail=way.map(p=>[r1(p.x),r1(p.z)]);tail[tail.length-1]=door}else console.warn('no last steps to',it.id)
   }
   if(!door){console.warn('NO WAY to',it.id,'kerb',kerb?.join(','),'left out');continue}
-  const o={id:it.id,n:it.n,en:it.en,kind:it.kind,at,door,kerb,...it.front?{front:it.front}:{},zone:it.zone??null,...tail?{tail}:{},...it.high?{high:it.high}:{},...it.look||hall?{look:look.map(r1)}:{},...it.fact?{fact:it.fact,...it.src?{src:it.src}:{}}:{}}
+  const o={id:it.id,n:it.n,en:it.en,kind:it.kind,at,door,kerb,...it.front?{front:it.front}:{},zone:it.zone??null,...tail?{tail}:{},...it.high?{high:it.high}:{},...it.near?{near:it.near}:{},...it.arm!==undefined?{arm:it.arm}:{},...it.look||hall?{look:look.map(r1)}:{},...it.fact?{fact:it.fact,...it.src?{src:it.src}:{}}:{}}
   out.push(o)
   console.log(it.id.padEnd(15),'at',at.join(','),'door',door?.join(','),door?round(hypot(door[0]-look[0],door[1]-look[1]))+'m':'','kerb',kerb?.join(','),name,kerb?round(hypot(kerb[0]-door[0],kerb[1]-door[1]))+'m to the door':'')
 }

@@ -39,7 +39,7 @@ describe('the camera at a sight',()=>{
     for(const p of places){
       const v=viewpoint(collision,geo.groundAt,p),{eye,target}=v,y=collision.floorHeight(eye.x,eye.z,eye.y+1)?.y??geo.groundAt(eye.x,eye.z);expect(eye.y,p.id).toBeGreaterThan(y+1.2)
       for(const h of collision.nearbyPolygons(eye.x,eye.z,1))if(pointInPolygon(eye.x,eye.z,h.polygon))expect(eye.y,p.id).toBeGreaterThan(geo.groundAt(eye.x,eye.z)+h.height)
-      expect(Math.hypot(eye.x-target.x,eye.z-target.z),p.id).toBeGreaterThan(8);if(v.bad>1)hidden++
+      expect(Math.hypot(eye.x-target.x,eye.z-target.z),p.id).toBeGreaterThan(p.near?p.near*.7:8);if(v.bad>1)hidden++
     }
     expect(hidden).toBeLessThan(5)
   })

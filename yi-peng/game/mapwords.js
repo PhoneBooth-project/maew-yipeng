@@ -117,12 +117,12 @@ export const KINDS={
   temple:{ink:'#b0660f',size:12.5},gate:{ink:'#8a4a27',size:13},corner:{ink:'#8a4a27',size:12.5},monument:{ink:'#6c4b9e',size:13},museum:{ink:'#6c4b9e',size:12.5},
   market:{ink:'#c04f17',size:12.5},park:{ink:'#2d7c3c',size:12.5},bridge:{ink:'#3f6f94',size:12.5},mountain:{ink:'#3f6e3e',size:14},dream:{ink:'#2d7fb0',size:13},
   school:{ink:'#7d6a26',size:12},university:{ink:'#7d5f17',size:13},hospital:{ink:'#c13643',size:12.5},civic:{ink:'#4d6178',size:12.5},station:{ink:'#3e5d85',size:13},airport:{ink:'#3e5d85',size:13.5},
-  church:{ink:'#686b7d',size:12},mosque:{ink:'#2f7a68',size:12},shrine:{ink:'#ab3a30',size:12},water:{ink:'#24759f',size:12.5},ruin:{ink:'#8d6c43',size:12},
+  church:{ink:'#686b7d',size:12},mosque:{ink:'#2f7a68',size:12},shrine:{ink:'#ab3a30',size:12},water:{ink:'#24759f',size:12.5},ruin:{ink:'#8d6c43',size:12},flood:{ink:'#1f78b8',size:12},dust:{ink:'#a0702a',size:12},
   ref:{ink:'#4a4436',size:10.5},town:{ink:'#5a5348',size:15},village:{ink:'#736b5f',size:12.5},city:{ink:'#3d3830',size:24},place:{ink:'#4d6178',size:13},
 }
 // From which scale on a kind shows its sign, by the ground it covers: the bigger the sooner. The last number: nothing earlier.
 const SOONEST={temple:[.34,.62,1.1],church:[1,1.2,1.6],mosque:[.7,.9,1.2],shrine:[.7,.9,1.3],school:[.42,.8,1.5],university:[.085,.12,.3],hospital:[.13,.34,.9],market:[.3,.45,.8],park:[.16,.4,.9],museum:[.4,.55,.9],
-  mountain:[.05,.2,.34],station:[.09,.12,.2],airport:[.05,.05,.05],gate:[.17,.2,.3],corner:[.42,.5,.6],monument:[.24,.34,.7],bridge:[.3,.36,.6],civic:[.4,.5,.9],ruin:[.7,.8,1.3],water:[.2,.3,.5]}
+  mountain:[.05,.2,.34],station:[.09,.12,.2],airport:[.05,.05,.05],gate:[.17,.2,.3],corner:[.42,.5,.6],monument:[.24,.34,.7],bridge:[.3,.36,.6],civic:[.4,.5,.9],ruin:[.7,.8,1.3],water:[.2,.3,.5],flood:[.12,.16,.2],dust:[.12,.16,.2]}
 export function soonest(kind,ground){
   const [a,b,d]=SOONEST[kind]??[.5,.7,1]
   return ground>=20000?a:ground>=4000?a+(b-a)*(20000-ground)/16000:ground>0?b+(d-b)*(4000-ground)/4000:d

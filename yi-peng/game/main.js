@@ -26,6 +26,7 @@ import {life} from './life.js'
 import {streetLife} from './streets.js'
 import {createOldTown,footpath,solids} from './oldtown.js'
 import {createCrossings,redWatch} from './crossings.js'
+import {createStations} from './stations.js'
 import {createTemples,templeSolids} from './temples.js'
 import {createScenery} from './scenery.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -236,7 +237,8 @@ const tall={over:(x,z,y)=>Math.max(skin.trees?.over(x,z,y)??-Infinity,forest.ove
 const drone=createDrone(scene,camera,collision,geo,traffic,tall)
 // What a car in hand asks of the city, see wheel.js.
 const roofs=skyline(collision,geo,tall),LIMITS=EDGE.map(v=>v-Math.sign(v)*400)
-const posts=postIndex([...skin.trees.spots.map(([x,z])=>[x,z,.34]),...Array.from({length:skin.lamps.spots.length/3},(_,i)=>[skin.lamps.spots[3*i],skin.lamps.spots[3*i+2],.1]),...corners.posts.map(p=>[p.x,p.z,.14])])
+const stations=createStations(scene,sights?.places??[],{floor:(x,z)=>collision.floorHeight(x,z,1500)?.y??geo.groundAt(x,z),light})
+const posts=postIndex([...stations.posts.map(p=>[p.x,p.z,p.r]),...skin.trees.spots.map(([x,z])=>[x,z,.34]),...Array.from({length:skin.lamps.spots.length/3},(_,i)=>[skin.lamps.spots[3*i],skin.lamps.spots[3*i+2],.1]),...corners.posts.map(p=>[p.x,p.z,.14])])
 const rails=railing(geo)
 const city3={edge:LIMITS,top:(x,z,y)=>Math.max(roofs(x,z,y),temples?.top(x,z)??-Infinity),aside:(p,r)=>{const q=collision.pushOut(p,r);return p.y-geo.groundAt(p.x,p.z)<2.4?forest.aside(rails(posts(q,r),r),r):q},
   floor(x,z,y){const f=collision.floorHeight(x,z,y);return f&&(f.scene||!geo.isWater(x,z))?f.y:null}}
@@ -962,6 +964,8 @@ function frame(now){
     ui.prompt(prompt)
     ui.crew(drone.on?'drone':['sai','sri','cat'][crew.who],{view:view.high,dash:kitten.tired/DASH.rest,call:(callAt-elapsed)/CALL})
     ring.update(dt);paws.update(dt)
+    // Before a station of FloodBoy or DustBoy the grannies say what it does.
+    if(mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0&&elapsed-introTime>4){const s=stations.news(pos,elapsed);if(s)talk.tell(s.kind,-1,2)}
     if(!moored&&nearby.id==='ping'&&nearby.pos.distanceTo(pos)<90&&mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0&&elapsed-introTime>4){moored=true;say(words.drive.hint_boat,5)}
     if(!showed&&traffic.wings&&mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0&&Math.hypot(traffic.wings.x-pos.x,traffic.wings.z-pos.z)<70){showed=true;say(words.drive.hint_plane,5)}
     if(!called&&hinted&&elapsed-introTime>44&&!lead.on&&!tours.tour&&!film.on&&mode==='walk'&&!drone.on&&!ui.open&&talk.speaker<0){
@@ -1069,6 +1073,7 @@ function drawWorld(now){
   temples?.update(camera,hour)
   if(started)scenery.update(camera)
   corners.update(camera,traffic.lights?.time??0,light.u.day.value)
+  stations.update(camera)
   kerbs.update(camera,light.u.night.value)
   if(elapsed>=waterCheck){
     // By day the plaza is dry, and water that is far away needs no mirror.

@@ -2,7 +2,7 @@ import {tidy} from './route.js'
 
 // The words of the guide: the list of places with metres and minutes, the card of a place with "walk" and "drive", the tours, the bar
 // that says where it turns next, and the caption under a sight.
-const GROUPS=[['tour',null],['sights',['monument','museum','market','park']],['walls',['gate','corner']],['temples',['temple']],['far',['bridge','mountain','dream','airport']],['bearings',['school','hospital','civic']]]
+const GROUPS=[['tour',null],['sights',['monument','museum','market','park']],['walls',['gate','corner']],['temples',['temple']],['stations',['flood','dust']],['far',['bridge','mountain','dream','airport']],['bearings',['school','hospital','civic']]]
 export const minutes=seconds=>Math.max(1,Math.round(seconds/60))
 // Metres as somebody on a street says them.
 export const metres=(m,words)=>m<1000?words.m.replace('{n}',m<100?Math.max(5,Math.round(m/5)*5):Math.round(m/10)*10):words.km.replace('{n}',(m/1000).toFixed(1))

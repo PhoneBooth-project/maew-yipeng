@@ -92,3 +92,12 @@ the licence, and say what was changed. The author did not make, check or endorse
 | AssemblyScript 0.28.21 (compiles `src/engine.ts`; not shipped with the page) | Apache 2.0 |
 
 The full licence texts of what the page ships are in `docs/licenses.txt`, which `build.sh` writes.
+
+## Stations for water and dust
+
+Places of the kinds `flood` and `dust` in `places.json` are stations of the Climate Change Data Center (CCDC), Chiang Mai University (https://www.cmuccdc.org/).
+
+- FloodBoy: the spots of the public list of CCDC, read on 28 December 2026, moved by up to three metres so that the pole stands on the bank. Two of the five in this area are left out: one stands in a lane where people live, the river of the game does not reach the other.
+- DustBoy: stations that are listed in public under the name of a place (a gate, a faculty, a hospital). They stand here at that place on the map of OpenStreetMap or beside the nearest street, about where they are, not exactly. Whether each one is running today was not checked.
+- The machines are our own drawings, half as large again as the real ones, without a logo. No measured value is copied or shown.
+

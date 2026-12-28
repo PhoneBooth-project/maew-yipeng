@@ -11,7 +11,7 @@ export const reading=p=>clamp(4.6+(p.fact?.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\
 export function viewpoint(world,ground,p,shade=()=>-Infinity){
   const [lx,lz]=p.look??p.at,own=world.nearbyPolygons(lx,lz,2).find(h=>circlePolygonPenetration(lx,lz,.01,h.polygon)),wide=own?hypot(own.box.maxX-own.box.minX,own.box.maxZ-own.box.minZ)/2:3,high=Math.max(p.high??6,own?min(own.height*1.15,40):0)
   const base=world.floorHeight(lx,lz,ground(lx,lz)+60)?.y??ground(lx,lz),foot=min(base,world.floorHeight(p.door[0],p.door[1],ground(p.door[0],p.door[1])+3)?.y??base),target={x:lx,y:foot+high*.52,z:lz}
-  const front=atan2(p.door[0]-lx,p.door[1]-lz),near=clamp(high*1.35+wide*1.05+6,14,92);let best=null,least=Infinity
+  const front=atan2(p.door[0]-lx,p.door[1]-lz),near=p.near??clamp(high*1.35+wide*1.05+6,14,92);let best=null,least=Infinity
   for(const far of [1,1.25,.8,1.6])for(const turn of [.32,-.32,0,.7,-.7,1.1,-1.1,1.6,-1.6,2.2,-2.2])for(const up of [.34,.62,1.1]){
     const a=front+turn,d=near*far,x=lx+sin(a)*d,z=lz+cos(a)*d,g=world.floorHeight(x,z,ground(x,z)+3)?.y??ground(x,z),eye={x,y:max(g+2.2,foot+high*up+1.4),z}
     let bad=0
@@ -55,7 +55,7 @@ export function showing(camera,{seconds:swing=1.5}={}){
 // Only what lies in town and has a kerb to stop at. Whoever is on the mountain already stays there: from one view, temple or village to the next.
 const FOOT=-4700
 export function roaming(places,{x,z,hx=0,hz=0},{most=30,reach=x<FOOT?4500:2800}={}){
-  const up=x<FOOT,left=places.filter(p=>p.kerb&&(up?p.kerb[0]<FOOT&&/^(mountain|temple)$/.test(p.kind):!/^(school|hospital|civic|mountain|dream|airport)$/.test(p.kind))),out=[]
+  const up=x<FOOT,left=places.filter(p=>p.kerb&&(up?p.kerb[0]<FOOT&&/^(mountain|temple)$/.test(p.kind):!/^(school|hospital|civic|mountain|dream|airport|flood|dust)$/.test(p.kind))),out=[]
   while(out.length<most&&left.length){
     let best=-1,least=Infinity,far=0
     left.forEach((p,i)=>{
