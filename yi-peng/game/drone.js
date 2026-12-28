@@ -90,7 +90,9 @@ export function skyline(collision,geo,trees){
   }
 }
 
-const CEILING=720,EDGE=[-8200,-7600,6400,6200]
+// Five hundred kilometres an hour, in metres a second. Shift is there at once; whoever holds the way forward above the roofs gets there in some
+// seconds. Higher than twice the highest mountain, and past the shore on every side: the mountain goes on for seven kilometres behind its ridge.
+export const FAST=500/3.6,CEILING=3200,EDGE=[-17500,-11500,8500,8500]
 export function createDrone(scene,camera,collision,geo,traffic,trees=null){
   const {group,rotors,tip,lantern}=droneModel(),at=group.position
   group.visible=false;scene.add(group)
@@ -99,9 +101,21 @@ export function createDrone(scene,camera,collision,geo,traffic,trees=null){
   for(const o of [ring,thread]){o.visible=false;o.frustumCulled=false;scene.add(o)}
   const move=vector(),want=vector(),before=vector(),pull=vector(),dir=vector(),eye=vector(),look=vector()
   const from={position:vector(),quaternion:new T.Quaternion()},swing=[0,0],rate=[0,0]
-  let on=false,yaw=0,pitch=.3,range=3.1,body=0,clock=0,blend=1,rise=0,car=null,orbit=0,lift=.98,hang=29,home=null,scan=0,candidate=null,speed=0,height=0,climb=-Infinity
+  let on=false,yaw=0,pitch=.3,range=3.1,body=0,clock=0,blend=1,rise=0,car=null,orbit=0,lift=.98,hang=29,home=null,scan=0,candidate=null,speed=0,height=0,climb=-Infinity,rush=0,held=0
 
   const top=skyline(collision,geo,trees)
+  // What lies on the way of the next second: how high it has to be to pass over it, and how fast it may go so that it still gets up in time.
+  function lookOut(vx,vz,up){
+    const v=Math.hypot(vx,vz);let need=-Infinity,most=Infinity
+    if(v<.4)return {need,most}
+    const far=Math.max(5,v*1.3),n=Math.min(26,Math.ceil(far/6.5))
+    for(let i=1;i<=n;i++){
+      const d=far*i/n,h=top(at.x+vx/v*d,at.z+vz/v*d,at.y)+1.1
+      if(d<=v*.8+3)need=Math.max(need,h)
+      if(h>at.y)most=Math.min(most,Math.max(3,.8*d*up/(h-at.y)))
+    }
+    return {need,most}
+  }
   // Keep the camera out of a house or a temple wall that stands between it and the drone.
   function clip(){
     dir.subVectors(eye,at)
@@ -137,7 +151,7 @@ export function createDrone(scene,camera,collision,geo,traffic,trees=null){
     get yaw(){return car?body:yaw},get speed(){return speed},get height(){return height},
     // `clear` metres are free of lanterns and strings over the kitten; until then it goes on climbing by itself.
     launch(position,direction,vehicle=null,clear=0){
-      on=true;home=null;car=null;candidate=null;group.visible=true
+      on=true;home=null;car=null;candidate=null;group.visible=true;rush=held=0
       yaw=body=direction;pitch=.27;range=3.1;move.set(0,0,0);rise=1.15;climb=clear?position.y+clear:-Infinity
       at.copy(position).add(want.set(Math.sin(direction)*.9,.75,Math.cos(direction)*.9))
       hold()
@@ -149,7 +163,9 @@ export function createDrone(scene,camera,collision,geo,traffic,trees=null){
       if(car)freeView()
       car=null
       const far=at.distanceTo(position)
-      home={from:at.clone(),yaw,pitch,position,direction,pose,time:0,length:clamp(far/420,1,2.9),high:Math.max(at.y,position.y+Math.min(60,far*.08))}
+      // Over every ridge on the way.
+      let high=Math.max(at.y,position.y+Math.min(60,far*.08));for(let i=1;i<24;i++)high=Math.max(high,geo.groundAt(at.x+(position.x-at.x)*i/24,at.z+(position.z-at.z)*i/24)+30)
+      home={from:at.clone(),yaw,pitch,position,direction,pose,time:0,length:clamp(far/420,1,2.9)+clamp((far-3000)/5000,0,2.2),high}
     },
     stop(){on=false;home=car=candidate=null;group.visible=ring.visible=thread.visible=false},
     turn(dx,dy){
@@ -174,6 +190,7 @@ export function createDrone(scene,camera,collision,geo,traffic,trees=null){
         const x=home.from.x+(home.position.x-home.from.x)*k,z=home.from.z+(home.position.z-home.from.z)*k
         const end=home.position.y+.95
         at.set(x,t<.5?home.from.y+(home.high-home.from.y)*smooth(t*2):home.high+(end-home.high)*smooth(t*2-1),z)
+        if(home.high>200)at.y=Math.max(at.y,geo.groundAt(x,z)+18*(1-k))
         yaw=turnTo(home.yaw,home.direction,k);pitch=home.pitch+(.15-home.pitch)*k
       }else if(vehicle){
         if(input.x||input.z||up)follow(null)
@@ -185,7 +202,12 @@ export function createDrone(scene,camera,collision,geo,traffic,trees=null){
         }
       }
       if(!home&&!car){
-        const free=clamp(9+(at.y-geo.groundAt(at.x,at.z))*.42,9,170)*(input.run?2.6:1)
+        const over=at.y-geo.groundAt(at.x,at.z),slow=clamp(9+over*.42,9,170)
+        // Low between the houses it stays slow, so that one can film there.
+        held=Math.hypot(input.x,input.z)>.8&&over>16?held+dt:0
+        const eager=input.run?1:smooth((held-1.1)/2.6)
+        rush+=(eager-rush)*ease(dt,eager>rush?.4:.22)
+        const free=slow+(Math.max(FAST,slow*(input.run?2.6:1))-slow)*rush
         const sin=Math.sin(yaw),cos=Math.cos(yaw)
         if(up<0||at.y>climb)climb=-Infinity
         want.set(sin*input.z-cos*input.x,Math.max(up*.62+rise*.32,climb>at.y?.5:-1),cos*input.z+sin*input.x)
@@ -193,17 +215,20 @@ export function createDrone(scene,camera,collision,geo,traffic,trees=null){
         if(push>1){want.x/=push;want.z/=push}
         want.multiplyScalar(free)
         rise=Math.max(0,rise-dt)
-        move.lerp(want,ease(dt,.3))
+        move.lerp(want,ease(dt,.3+.3*rush))
+        // Up as steeply as it is fast: neither a tower nor the mountain stands in its way for long.
+        const steep=26+Math.hypot(move.x,move.z)*.55,way=lookOut(move.x,move.z,steep),quick=Math.hypot(move.x,move.z)
+        if(quick>way.most){move.x*=way.most/quick;move.z*=way.most/quick}
         const x=clamp(at.x+move.x*dt,EDGE[0],EDGE[2]),z=clamp(at.z+move.z*dt,EDGE[1],EDGE[3])
         // It sees the house in front of it, climbs, and waits at the wall until it is high enough.
         let need=top(x,z,at.y)
         const wall=need>at.y-.35
-        for(const t of [.3,.75])need=Math.max(need,top(at.x+move.x*t,at.z+move.z*t,at.y))
+        need=Math.max(need,way.need-1.1)
         if(wall)move.x=move.z=0
         else{at.x=x;at.z=z}
         at.y+=move.y*dt+Math.sin(clock*1.7)*.05*dt
-        if(at.y<need+1.1)at.y+=Math.min(26*dt,(need+1.1-at.y)*ease(dt,.16))
-        at.y=Math.min(at.y,geo.groundAt(at.x,at.z)+CEILING)
+        if(at.y<need+1.1)at.y+=Math.min(steep*dt,(need+1.1-at.y)*ease(dt,.16))
+        at.y=Math.min(at.y,CEILING)
       }
       // How it really moved: lean into it, let the lantern swing after it.
       const vx=(at.x-old.x)/dt,vy=(at.y-old.y)/dt,vz=(at.z-old.z)/dt

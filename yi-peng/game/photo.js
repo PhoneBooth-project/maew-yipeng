@@ -8,17 +8,19 @@ import {smooth} from './geography.js'
 
 // Metres from the middle of the old city to the edge of the picture, on every side, and how many dots it has across.
 export const REACH=9000,DOTS=1800
-export const photo={photoMap:{value:null},photoOn:{value:0},photoDots:{value:DOTS}}
+// Behind the ridge, where hardly anybody comes, a coarser one goes on: west, north, east, south (city/tools/satellite-west.py).
+export const WEST=[-16000,-9800,-7000,6400]
+export const photo={photoMap:{value:null},photoWest:{value:null},photoOn:{value:0},photoDots:{value:DOTS},photoRidge:{value:0}}
 
 // How much of the picture somebody sees `far` metres away from a height of `high` metres. The same sum as in the shader.
 export const share=(far,high)=>smooth((far+Math.max(0,high)*2.6-130)/420)
 
 export const photoGLSL=/* glsl */`
-uniform sampler2D photoMap;
-uniform float photoOn,photoDots;
+uniform sampler2D photoMap,photoWest;
+uniform float photoOn,photoDots,photoRidge;
 float photoShare(float far,float high){return photoOn*smoothstep(130.,550.,far+max(0.,high)*2.6);}
 // Between the dots along a smooth curve, so that nobody sees them; far away the small copies of the picture.
-vec3 photoDot(vec2 p){
+vec3 photoNear(vec2 p){
   vec2 uv=(p+${REACH.toFixed(1)})/${(REACH*2).toFixed(1)},s=uv*photoDots-.5,dx=dFdx(uv),dy=dFdy(uv);
   float foot=max(length(dx),length(dy))*photoDots;
   if(foot>.75)return textureGrad(photoMap,uv,dx,dy).rgb;
@@ -26,6 +28,12 @@ vec3 photoDot(vec2 p){
   vec2 a=g*g*g/6.,b=(4.-6.*f*f+3.*f*f*f)/6.,d=f*f*f/6.,c=1.-a-b-d,k=a+b;
   vec4 at=vec4(i-.5+b/k,i+1.5+d/(c+d))/photoDots;
   return mix(mix(textureLod(photoMap,at.zw,0.).rgb,textureLod(photoMap,at.xw,0.).rgb,k.x),mix(textureLod(photoMap,at.zy,0.).rgb,textureLod(photoMap,at.xy,0.).rgb,k.x),k.y);
+}
+vec3 photoDot(vec2 p){
+  vec3 c=photoNear(p);
+  vec2 uv=(p-vec2(-16000.,-9800.))/vec2(9000.,16200.),dx=dFdx(uv),dy=dFdy(uv);
+  float west=photoRidge*(1.-smoothstep(-8940.,-8620.,p.x));
+  return west>0.?mix(c,textureGrad(photoWest,uv,dx,dy).rgb,west):c;
 }
 `
 // `ground`: what the picture says about the land at a spot, as a colour that the light of the game can fall on. Asks for grain() of light.js.
@@ -81,6 +89,13 @@ export async function bringPhoto({url='./city/satellite.jpg',size=DOTS,fetchImpl
   map.needsUpdate=true
   photo.photoDots.value=image.width
   photo.photoMap.value=map
+  return map
+}
+// The part behind the ridge, for whoever flies that way or that high.
+export async function bringWest({url='./city/satellite-west.jpg',fetchImpl=globalThis.fetch}={}){
+  const map=new Texture(await createImageBitmap(await (await fetchImpl(url)).blob()))
+  map.colorSpace=SRGBColorSpace;map.flipY=false;map.minFilter=LinearMipmapLinearFilter;map.magFilter=LinearFilter;map.anisotropy=4;map.needsUpdate=true
+  photo.photoWest.value=map;photo.photoRidge.value=1
   return map
 }
 export function photoStep(dt){if(photo.photoMap.value&&photo.photoOn.value<1)photo.photoOn.value=Math.min(1,photo.photoOn.value+dt/2)}

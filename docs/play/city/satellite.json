@@ -14,5 +14,15 @@
   -1.1
  ],
  "credit": "Contains modified Copernicus Sentinel data 2026",
- "licence": "Copernicus Sentinel data: free, full and open access (Regulation (EU) No 377/2014 and Commission Delegated Regulation (EU) No 1159/2013), https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+ "licence": "Copernicus Sentinel data: free, full and open access (Regulation (EU) No 377/2014 and Commission Delegated Regulation (EU) No 1159/2013), https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+ "west": {
+  "file": "satellite-west.jpg",
+  "box": [
+   -16000,
+   -9800,
+   -7000,
+   6400
+  ],
+  "metres": 25
+ }
 }

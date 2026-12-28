@@ -129,6 +129,16 @@ export function panels(words,places,city,kitten,actions,book){
   }
   // On a phone the guide waits under the small map, where its directions appear later.
   icon($('take'),'guide',labels.guide);element('b',$('take'),words.guide.go);$('take').onclick=()=>actions.key('guide')
+  // In a car: who holds the wheel. A switch with two sides, and one key for it.
+  const seats=['self','auto'].map(who=>{
+    const b=button($('pilot'),'',()=>actions.pilot(who));icon(b,who==='self'?'wheel':'guide',words.pilot[who]);element('b',b,words.pilot[who]);return b
+  })
+  $('pilot').setAttribute('role','group');$('pilot').setAttribute('aria-label',labels.pilot);seats[1].dataset.key='X'
+  // who: 'self', 'auto', 'driver' (the one it belongs to), or null when there is nothing to choose.
+  function pilot(who){
+    if(!changed('pilot',who))return
+    $('pilot').hidden=!who;seats.forEach((b,i)=>b.setAttribute('aria-pressed',String(who===['self','auto'][i])))
+  }
   // On a phone the small map opens the big one, and a row of faces says who is played, the drone among them.
   for(const name of touchscreen?toolsOrder.filter(name=>!['guide','map','who','drone','tuktuk'].includes(name)):toolsOrder){
     const b=button(tools,'',()=>actions.key(name))
@@ -236,7 +246,7 @@ export function panels(words,places,city,kitten,actions,book){
   function tick(now){if(panel.open&&panel.dataset.page==='map')atlas?.draw(now)}
   $('mini').onclick=()=>actions.key('map')
   $('mini').setAttribute('aria-label',labels.map)
-  return {guide:guided,map,help,friends,close,ride,photo,prompt,crew,setAudio,touch,hints,cards,fly,wheel,tick,album:cards.album,get open(){return panel.open},
+  return {guide:guided,map,help,friends,close,ride,photo,prompt,crew,setAudio,touch,hints,cards,fly,wheel,pilot,tick,album:cards.album,get open(){return panel.open},
     // The map hides the town: nothing behind it has to be drawn.
     get covers(){return panel.open&&panel.dataset.page==='map'},get atlas(){return atlas}}
 }

@@ -55,6 +55,12 @@ const shoreGLSL=/* glsl */`
     }).join('\n    ')}
     return p.y+coast;
   }
+  // The beach lies in the south. Round the rest of the land the water gets deeper with the distance from the shore; three boxes stand
+  // for the land, the city and the mountain behind it.
+  float besideLand(vec2 w){
+    vec2 a=max(abs(w-vec2(1260.,-1325.))-vec2(4460.,5825.),0.),b=max(abs(w-vec2(-10600.,-1690.))-vec2(4700.,7460.),0.),c=max(abs(w-vec2(-4400.,-2250.))-vec2(1500.,6750.),0.);
+    return sqrt(min(dot(a,a),min(dot(b,b),dot(c,c))));
+  }
 `
 const tideVertex=/* glsl */`
   ${shoreGLSL}
@@ -163,7 +169,7 @@ const seaFragment=/* glsl */`
   // The same water at noon: sand shines through it near the shore, then it is jade, and far out as deep blue as the sky.
   vec3 daySea(vec3 V){
     vec2 p=wp.xz-seaOrigin;
-    float depth=offshore(p),d=length(cameraPosition-wp),t=clockTime;
+    float depth=offshore(p),d=length(cameraPosition-wp),t=clockTime,far=smoothstep(700.,2600.,length(p)),sunk=mix(depth,max(depth,6.+besideLand(wp.xz)*.05),far);
     vec2 q=vec2(p.x+.23*p.y,p.y-.23*p.x);
     vec3 a=texture2D(wind,q*vec2(.012,.021)+t*vec2(.001,.005)).rgb-.5;
     vec3 b=texture2D(wind,vec2(-p.y,p.x)*vec2(.062,.038)+t*vec2(-.009,.003)).rgb-.5;
@@ -172,9 +178,9 @@ const seaFragment=/* glsl */`
     vec3 N=normalize(vec3(slope.x,1.,slope.y)),R=reflect(-V,N);
     R.y=abs(R.y);
     float edge=.02+.98*pow(1.-clamp(dot(V,N),0.,1.),5.),open=daySunAt(wp,vec3(0.,1.,0.));
-    vec3 body=mix(vec3(.38,.47,.34),vec3(.085,.40,.36),smoothstep(-.4,4.5,depth+a.z));
-    body=mix(body,vec3(.014,.175,.235),smoothstep(3.,20.,depth+3.*a.z));
-    body=mix(body,vec3(.005,.062,.140),smoothstep(14.,120.,depth+14.*a.z));
+    vec3 body=mix(vec3(.38,.47,.34),vec3(.085,.40,.36),smoothstep(-.4,4.5,sunk+a.z));
+    body=mix(body,vec3(.014,.175,.235),smoothstep(3.,20.,sunk+3.*a.z));
+    body=mix(body,vec3(.005,.062,.140),smoothstep(14.,120.,sunk+14.*a.z));
     body*=(.92+.30*a.z+.16*b.z)*(ambientSky*.55+dayLight*daySun.y*(.22+.56*open));
     vec3 above=dayMirror(R);
     if(mirrorOn>0.){

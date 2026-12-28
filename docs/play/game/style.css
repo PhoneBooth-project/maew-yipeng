@@ -382,11 +382,25 @@ dialog[data-page=place]{width:min(540px,94vw)}
 .ways span,.ways small{grid-column:2;font-size:14px;font-variant-numeric:tabular-nums}
 .foot button{font-size:14px;background:none}
 #take{display:none}
+/* Who holds the wheel: beside the button to get off. On a phone where "take me there" waits otherwise. */
+#pilot{position:absolute;right:calc(50% + clamp(84px,7vw,118px));bottom:max(4.5%,34px);display:flex;gap:2px;padding:4px;border-radius:32px;background:#171629d9;box-shadow:0 0 0 1px #8ff6f05c}
+#pilot[hidden],.film #pilot,.shooting #pilot,.flying #pilot{display:none}
+#pilot button{display:flex;align-items:center;gap:8px;padding:.36em 1.05em .36em .75em;border:0;border-radius:28px;background:none;font-size:clamp(15px,1.25vw,20px);white-space:nowrap}
+#pilot button:hover,#pilot button:focus-visible{background:#1d6a7080}
+#pilot button[aria-pressed=true]{background:#14808a;color:#fffaf0}
+#pilot b{font-weight:normal}
+#pilot svg{width:1.25em;height:1.25em;color:#8ff6f0}
+#pilot button[data-key]::after{content:attr(data-key);padding:.1em .6em;border:1px solid #fbcfa975;border-radius:.6em;font-size:.72em;color:#ffe9c4}
 /* On a phone the bar lies under the small map, and before there is a way a button waits there. */
 .touch #take{position:absolute;display:flex;align-items:center;gap:8px;left:var(--west);top:calc(var(--top) + 170px);padding:6px 15px 6px 10px;background:#0e2a33e0;border:1.5px solid #8ff6f08c;font-size:15px}
 .touch #take svg{width:24px;height:24px;color:#8ff6f0}
 .touch #take b{font-weight:normal}
 .touch:is(.guided,.flying,.shooting,.film) #take,.touch:has(#caption:not([hidden])) #take{display:none}
+.touch #pilot{right:auto;bottom:auto;left:var(--west);top:calc(var(--top) + 170px);background:#0e2a33e0;padding:3px}
+.touch #pilot button{font-size:14px;gap:6px;padding:5px 11px 5px 8px}
+.touch #pilot button[data-key]::after{content:none}
+.touch.riding #take{display:none}
+.touch.guided #pilot,.touch:has(#caption:not([hidden])) #pilot{display:none}
 .touch #guide{left:var(--west);translate:none;top:calc(var(--top) + 172px);max-width:min(340px,calc(100vw - 24px));padding:7px 11px 8px 9px;border-radius:16px;gap:0 9px}
 .touch #guide>svg{width:28px;height:28px}
 .touch #guide>b{font-size:14px}
@@ -404,6 +418,7 @@ dialog[data-page=place]{width:min(540px,94vw)}
 @media(orientation:landscape){
   .touch #take{left:calc(var(--west) + 124px);top:calc(var(--top) + 98px)}
   .touch.riding #take{top:calc(var(--top) + 50px)}
+  .touch #pilot{left:calc(var(--west) + 124px);top:calc(var(--top) + 50px)}
   .touch #guide{left:calc(var(--west) + 124px);top:calc(var(--top) + 98px)}
   .touch.riding #guide{top:calc(var(--top) + 50px)}
   .touch #caption{top:auto;bottom:30px;left:calc(var(--west) + var(--pad) + 14px);right:calc(var(--east) + var(--pad) + 74px)}

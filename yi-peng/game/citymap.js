@@ -8,7 +8,7 @@ import {droneMark,far,streetAt} from './minimap.js'
 
 const {min,max,abs,hypot,round,floor,ceil,log2,exp,log,PI}=Math
 // The world of the game in metres, the most pixels a metre may get, and how much is laid out beyond the picture.
-export const BOUNDS=[-8700,-8000,6800,6500],CLOSEST=5,MORE=150
+export const BOUNDS=[-16000,-9000,6800,6500],CLOSEST=5,MORE=150
 export const STYLES=['map','sat','hybrid']
 // Squares: level 0 is made for a sixteenth of a pixel a metre, every next one for twice as much.
 export const FIRST=.0625,LEVELS=7,SQUARE=200
@@ -527,7 +527,8 @@ export function cityMap({ink,geo,labels=null,sights=[],places,words,actions,cred
   async function load(){
     const about=await (await fetch('./city/satellite.json')).json(),image=new Image()
     image.src='./city/satellite.jpg';await image.decode()
-    return {...photo(image,about.box),credit:about.credit}
+    const back=about.west&&new Image();if(back){back.src='./city/'+about.west.file;await back.decode()}
+    return {...photo(image,about.box,back&&{image:back,box:about.west.box}),credit:about.credit}
   }
 
   return {

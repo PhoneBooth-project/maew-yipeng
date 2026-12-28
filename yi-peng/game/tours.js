@@ -51,20 +51,37 @@ export function showing(camera,{seconds:swing=1.5}={}){
   }
 }
 
+// Where to next when nobody has named a place: the near ones first, rather ahead than back, and none twice. at: {x,z,hx,hz}, the car.
+// Only what lies in town and has a kerb to stop at.
+export function roaming(places,{x,z,hx=0,hz=0},{most=30,reach=2800}={}){
+  const left=places.filter(p=>p.kerb&&!/^(school|hospital|civic|mountain|dream|airport)$/.test(p.kind)),out=[]
+  while(out.length<most&&left.length){
+    let best=-1,least=Infinity,far=0
+    left.forEach((p,i)=>{
+      const dx=p.kerb[0]-x,dz=p.kerb[1]-z,d=hypot(dx,dz);if(d<70&&left.length>1)return
+      const cost=d*(1.3-.6*((dx*hx+dz*hz)/(d||1)));if(cost<least){least=cost;best=i;far=d}
+    })
+    if(best<0||out.length&&far>reach)break
+    const [p]=left.splice(best,1);out.push(p.id);hx=(p.kerb[0]-x)/(far||1);hz=(p.kerb[1]-z)/(far||1);[x,z]=p.kerb
+  }
+  return out
+}
+
 // guide: guide.js. places: city/places.json. act: {show(place|null), hour(n), done(tour)}.
 export function conductor({guide,places,act}){
-  let tour=null,i=0,phase='',left=0,held=false
+  let tour=null,i=0,phase='',left=0,held=false,alone=0
   const place=id=>places.find(p=>p.id===id),here=()=>tour&&place(tour.stops[i])
   function lead(){
     const p=here();if(!p){finish();return}
     phase='go';held=false
-    const stops=tour.stops.slice(i).map(id=>place(id)).filter(Boolean).map(p=>p.door)
+    const stops=(tour.roam?[tour.stops[i]]:tour.stops.slice(i)).map(id=>place(id)).filter(Boolean).map(p=>p.door)
     if(!guide.go(p,tour.how,{tour:tour.id,until:tour.until??'door',stops})){i++;if(i<tour.stops.length)lead();else finish()}
   }
   function finish(){const was=tour;tour=null;phase='';guide.stop();act.show(null);if(was)act.done?.(was)}
   return {
     get tour(){return tour},get showing(){return phase==='show'},get held(){return held},get place(){return here()??guide.goal},
-    get number(){return tour?{i:i+1,n:tour.stops.length}:null},
+    // A ride without an end has no numbers.
+    get number(){return tour&&!tour.roam?{i:i+1,n:tour.stops.length}:null},get roams(){return Boolean(tour?.roam)},
     // On a round trip one begins at the stop that is nearest.
     start(t,from=null){
       let stops=t.stops.filter(id=>place(id));if(t.round&&from){const d=stops.map(id=>hypot(place(id).kerb[0]-from.x,place(id).kerb[1]-from.z)),k=d.indexOf(min(...d));stops=[...stops.slice(k),...stops.slice(0,k)]}
@@ -80,6 +97,10 @@ export function conductor({guide,places,act}){
     // Somebody has taken the stick: the sight goes, the tour waits.
     pause(){if(phase==='show'){act.show(null);held=true;phase='wait'}else guide.pause()},
     resume(){if(phase==='wait'){held=false;this.skip();return true}return guide.resume()},
-    update(dt){if(phase==='show'&&(left-=dt)<=0)this.skip()},
+    update(dt){
+      if(phase==='show'&&(left-=dt)<=0)this.skip()
+      // No way there from here: on to the next one.
+      alone=phase==='go'&&tour&&!guide.on?alone+dt:0;if(alone>.8){alone=0;this.skip()}
+    },
   }
 }

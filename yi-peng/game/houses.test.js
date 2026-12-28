@@ -32,6 +32,14 @@ describe('the houses of the city',()=>{
   test('no roof rises like a mountain over a wide house',()=>{
     for(const known of ['house','temple','office','school'])for(let id=0;id<20;id++){const points=box(0,0,60,34),p=plan({id,points,height:8,roof:1+128,known}),s=new Sheet();addHouse(s,p,points,()=>0);let y=0;for(let k=0;k<s.n;k++)y=Math.max(y,s.at[3*k+1]);expect(y,known).toBeLessThan(p.height+5.6)}
   })
+  test('from high up by day the houses thin out with the distance and are gone before they glitter; at night all lights stay',()=>{
+    const n=40,start=new Uint32Array(n*9+1),xz=[],height=new Float32Array(n*9).fill(6),flag=new Uint8Array(n*9);let k=0
+    for(let t=0;t<9;t++)for(let i=0;i<n;i++){const x=t*1000+20+(i%8)*55,z=20+Math.floor(i/8)*80,w=6+i%9;xz.push(x,z,x+w,z,x+w,z+8,x,z+8);start[++k]=xz.length/2}
+    const houses=createHouses({n:n*9,start,xz:Float32Array.from(xz),height,flag},new Scene(),{sheet:null});while(houses.more(1e6)>0);
+    const seen=(y,bare)=>{houses.update({position:{x:0,y,z:0}},bare);return houses.group.children.map(m=>m.visible?Math.min(m.geometry.drawRange.count,m.geometry.index.count):0).sort((a,b)=>b-a)}
+    const day=seen(3000,6200),night=seen(3000),low=seen(200,6200);expect(day[0]).toBeGreaterThan(0);expect(day.at(-1)).toBe(0);expect(day.filter(c=>c>0&&c<day[0]*.6).length).toBeGreaterThan(1)
+    expect(night.every(c=>c>0)).toBeTrue();expect(low.every(c=>c>0)).toBeTrue()
+  })
   test('a coffee shop stands where the map has it, once',()=>{
     const points=box(0,0,24,9),p=plan({id:1,points,height:7,roof:6,fronts:[2,-1,-1,-1]}),s=new Sheet();addHouse(s,p,points,()=>0,[{word:'coffee',x:21,z:1}])
     const own=faces(s).filter(f=>(f.code&255)===EXACT+cellOf('coffee_glass'));expect(own.length).toBe(2);expect(own[0].mid.x).toBeGreaterThan(19);expect(own[0].mid.z).toBeCloseTo(0,4)

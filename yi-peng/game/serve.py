@@ -15,7 +15,7 @@ from urllib.parse import urlsplit, unquote
 ROOT = Path(__file__).resolve().parent.parent
 PLACES = ("ping", "thaphae", "street", "chediluang", "doisuthep", "sea")
 # What the game fetches while somebody already plays, when it is needed: not on the list of the loading bar.
-LATER = {"city/airport.json", "city/satellite.jpg", "city/satellite.json", "city/lanna/lanna.glb", "city/scans/phra-singh.glb", "city/scans/chiang-man.glb",
+LATER = {"city/airport.json", "city/satellite.jpg", "city/satellite-west.jpg", "city/satellite.json", "city/lanna/lanna.glb", "city/scans/phra-singh.glb", "city/scans/chiang-man.glb",
          "zones/kings/kings.glb"}
 ALLOWED = {
     "game/index.html", "game/style.css", "game/bundle.js", "game/texts.th.json", "game/app.json", "game/icon.png",

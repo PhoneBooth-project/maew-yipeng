@@ -6,6 +6,8 @@ import {UNSEEN} from './sight.js'
 import {DARK,EXACT,LOOSE,METAL,ROW,ROWS,SLAB,TILES,area,boxes,cellOf,doors,frontSides,plan,shopCell,units} from './house-plan.js'
 
 const TILE=500,FAR=4500,FAR_SHARE=.4,FINE=512
+// From high up by day the houses get fewer with the distance, the small ones first: [share of the houses, up to which part of `bare` metres].
+const THIN=[[.4,.65],[.15,.85],[.05,1.05]],GONE=1.25
 export const readRoofs=(file,n)=>{const b=new Uint8Array(file);if(b.length!==n)throw new Error('roofs.bin belongs to another map: '+b.length+' roofs, '+n+' houses');return b}
 // Kinds, floors and shops of the old town, by the number of the house.
 export function readShops(file){
@@ -308,15 +310,16 @@ export function createHouses(data,scene,options={}){
   // One square takes a few hundredths of a second, so it is made in slices.
   function*make(square){
     square.rows.sort((a,b)=>b.size-a.size)
-    const old=square.mesh,out=new Sheet(square.rows.length*48);let few=0
+    const old=square.mesh,out=new Sheet(square.rows.length*48),thin=[0,0,0];let few=0
     for(const [i,row] of square.rows.entries()){
       if(gone.has(row.id))continue
       const {points,plan:p}=planOf(row)
       addHouse(out,p,points,groundAt,town.shops.get(row.id));visible++
       if(i<square.rows.length*FAR_SHARE)few=out.index.length
+      THIN.forEach(([share],k)=>{if(i<square.rows.length*share)thin[k]=out.index.length})
       if(i%24===23)yield
     }
-    const mesh=finish(out,square,material);mesh.castShadow=Math.hypot(square.x,square.z)<1500;mesh.userData.few=few
+    const mesh=finish(out,square,material);mesh.castShadow=Math.hypot(square.x,square.z)<1500;mesh.userData.few=few;mesh.userData.thin=thin
     square.mesh=mesh;group.add(mesh)
     if(old){group.remove(old);old.geometry.dispose()}else tiles.push(square)
   }
@@ -344,15 +347,21 @@ export function createHouses(data,scene,options={}){
       }
       return pending.length+(work?1:0)
     },
-    update(camera){
+    // bare: from how many metres on no houses are drawn when somebody looks down from high up. By day the ground there is a picture of the real
+    // roofs, and houses smaller than a dot would only glitter. After dark their windows are the lights of the town.
+    update(camera,bare=Infinity){
       if(camera){eyeX=camera.position.x;eyeZ=camera.position.z}
       const high=camera?.position.y||0
       for(const t of tiles){
         const d=Math.hypot(Math.max(0,Math.abs(t.x-eyeX)-TILE/2),Math.max(0,Math.abs(t.z-eyeZ)-TILE/2)),{mesh}=t
-        mesh.visible=high>120||d<(lite?1200:1600)
+        mesh.visible=(high>120||d<(lite?1200:1600))
+        const e=high>700?Math.hypot(d,high)/bare:0
+        if(e>GONE)mesh.visible=false
         // The houses farther off are behind these in every reflection.
         mesh.layers.set(d<420?0:UNSEEN)
-        mesh.geometry.setDrawRange(0,d>FAR?mesh.userData.few:Infinity)
+        let most=d>FAR?mesh.userData.few:Infinity
+        THIN.forEach(([,from],k)=>{if(e>from)most=Math.min(most,mesh.userData.thin[k])})
+        mesh.geometry.setDrawRange(0,most)
       }
     },
     dispose(){group.traverse(o=>o.geometry?.dispose());material.dispose();group.removeFromParent()},

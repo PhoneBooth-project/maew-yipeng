@@ -47,16 +47,16 @@ import {loading} from './loading.js'
 import {frameMeter} from './fps.js'
 import {mapTiles,miniMap} from './minimap.js'
 import {mapInk} from './mapink.js'
-import {createDrone,skyline} from './drone.js'
+import {createDrone,EDGE,FAST,skyline} from './drone.js'
 import {RIVER} from './wheel.js'
 import {postIndex} from './posts.js'
 import {guide as makeGuide} from './guide.js'
 import {guideLine} from './guide-line.js'
 import {along,feet,readPaths,spread,wheels} from './route.js'
-import {conductor,showing,viewpoint} from './tours.js'
+import {conductor,roaming,showing,viewpoint} from './tours.js'
 import {createAirport,site} from './airport.js'
 import {WINGS} from './wings.js'
-import {bringPhoto,photo as satellite,photoStep} from './photo.js'
+import {bringPhoto,bringWest,photo as satellite,photoStep} from './photo.js'
 
 const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)
@@ -226,7 +226,7 @@ const trip=errand(),ring=rings(scene),paws=pawPrints(scene,floorAt)
 const tall={over:(x,z,y)=>Math.max(skin.trees?.over(x,z,y)??-Infinity,port.over(x,z))}
 const drone=createDrone(scene,camera,collision,geo,traffic,tall)
 // What a car in hand asks of the city, see wheel.js.
-const roofs=skyline(collision,geo,tall),LIMITS=[-8150,-7550,6350,6150]
+const roofs=skyline(collision,geo,tall),LIMITS=EDGE.map(v=>v-Math.sign(v)*400)
 const posts=postIndex([...skin.trees.spots.map(([x,z])=>[x,z,.34]),...Array.from({length:skin.lamps.spots.length/3},(_,i)=>[skin.lamps.spots[3*i],skin.lamps.spots[3*i+2],.1]),...corners.posts.map(p=>[p.x,p.z,.14])])
 const city3={edge:LIMITS,top:(x,z,y)=>Math.max(roofs(x,z,y),temples?.top(x,z)??-Infinity),aside:(p,r)=>{const q=collision.pushOut(p,r);return p.y-geo.groundAt(p.x,p.z)<2.4?posts(q,r):q},
   floor(x,z,y){const f=collision.floorHeight(x,z,y);return f&&(f.scene||!geo.isWater(x,z))?f.y:null}}
@@ -281,7 +281,28 @@ const nameOf=goal=>goal?.n??words.guide.spot
 const way=guideLine(scene,(x,z,y)=>collision.floorHeight(x,z,y)?.y??null),film=showing(camera)
 const tours=conductor({guide:lead,places:sights.places,act:{
   show(p){ui.guide.caption(p);if(p){film.start(sightOf(p));talk.hush()}else film.stop()},
-  hour:setHour,done(){say(words.guide.tour_done,4.5)}}})
+  hour:setHour,done(t){if(!t.roam)say(words.guide.tour_done,4.5);else if(mode==='roof')roam()}}})
+// Who holds the wheel: the player, or the granny who drives them round the town, from one sight to the next, for as long as they like.
+function roam(){
+  const car=traffic.mine??traffic.riderPose();if(!car)return
+  tours.start({id:'roam',roam:true,how:'car',until:'kerb',stops:roaming(sights.places,car)},kitten.position)
+}
+const chauffeur={
+  get kind(){const p=mode==='roof'&&traffic.riderPose();return p?traffic.mine?.kind??traffic.fleet[p.index]?.kind??null:null},
+  // 'auto', 'self', 'driver' (nobody has taken the wheel yet), or null: not in a car.
+  get who(){const {kind}=this;return !kind||kind==='boat'||kind==='plane'?null:lead.leads||tours.showing?'auto':traffic.mine?'self':'driver'},
+  // The player takes the wheel. A ride without a goal is over then; a way to a place one has chosen stays on the map.
+  yield(){if(tours.roams){tours.stop();film.stop();say(words.pilot.off,2.2)}else tours.pause()},
+  set(want){
+    const {who}=this
+    if(!who){if(mode==='roof')say(words.pilot.not,2.6);return}
+    want??=who==='auto'?'self':'auto'
+    if(want===who)return
+    if(want==='self'){if(who==='auto')this.yield();else if(traffic.takeWheel(city3))once('start',5.5);return}
+    halting=false
+    if(lead.paused||tours.held)tours.resume();else roam()
+    if(lead.on)say(words.pilot[touchscreen?'on_touch':'on'],5)
+  }}
 // At the end of a way without a tour one look at the place as well.
 const sightOf=p=>viewpoint(collision,geo.groundAt,p,(x,z)=>skin.trees.over(x,z,1e4))
 tours.look=p=>{const until=elapsed+(p.fact?9:5);ui.guide.caption(p);film.start(sightOf(p));sightUntil=until}
@@ -310,7 +331,7 @@ const ink=mapInk({...city,roads},outlines,geo,coast,signposts)
 const ui=panels(words,places,{...city,roads},kitten,{
   atlas:{ink,geo,labels:signposts,sights:sights?.places??[]},
   key,travel,get mouse(){return mouse},zoom:photo.fov,roll:photo.roll,time:setHour,
-  hour:()=>hour,save:()=>{takePhoto=true},
+  hour:()=>hour,save:()=>{takePhoto=true},pilot:who=>chauffeur.set(who),
   place(id){const p=sights.places.find(p=>p.id===id);if(p)ui.guide.card(p)},spot:(x,z)=>ui.guide.card(spotAt(x,z)),guide:()=>asked,
   online:visitors,live:()=>({route:lead.route(),players:visitors.players,who:['sai','sri','cat'][crew.who],friends:crew.feet,cars:traffic.drivers,fleet:traffic.fleet,count:traffic.count,kitten:{...at(kitten.position),yaw:kitten.yaw},drone:drone.on?{...at(drone.at),yaw:drone.yaw}:null}) // online
 },book)
@@ -543,6 +564,7 @@ function dismount(){
   traffic.dismount()
   kitten.leaveRide()
   mode='walk'
+  if(tours.roams)tours.stop()
   const floor=collision.floorHeight(pos.x,pos.z,pos.y+.25)
   if(!floor||geo.isWater(pos.x,pos.z))return arrive(nearby)
   kitten.setPosition(pos.x,floor.y,pos.z,kitten.yaw)
@@ -558,7 +580,9 @@ function use(){
   if(mode==='truck'){traffic.skipRide();arrive(rideDestination);return}
   if(mode==='roof'){
     const car=traffic.mine
-    if(lead.leads){tours.pause();return}
+    // Off the ride without a goal: the car stops, and then one gets off.
+    if(tours.roams){tours.stop();film.stop();if(car&&Math.abs(car.speed)>1.2){halting=true;return}}
+    else if(lead.leads){tours.pause();return}
     if(car?.kind==='plane'&&car.air)say(words.drive[touchscreen?'first_touch':'first'],4)
     else if(car&&(car.air||Math.abs(car.speed)>1.2))halting=!halting
     else dismount()
@@ -590,6 +614,7 @@ function key(name){
   if(name==='map'||name==='help'||name==='album'){keys.clear();ui[name]();return}
   if(name==='guide'){keys.clear();if(!ui.open&&(lead.paused||tours.held))tours.resume();else ui.guide.list();return}
   if(name==='faster'){lead.faster();return}
+  if(name==='pilot'){if(!ui.open)chauffeur.set();return}
   if(name==='sound'){
     say(audio.toggle()?words.sound_on:words.sound_off,1.5)
     return
@@ -625,7 +650,7 @@ function key(name){
 }
 $('start').onclick=start
 const ROLES={cat:CAT,sai:SAI,sri:SRI}
-const shortcuts={Digit1:'cat',Digit2:'sai',Digit3:'sri',Digit4:'drone',KeyV:'view',KeyC:'focus',KeyR:'call',KeyO:'friends',KeyE:'use',KeyM:'map',KeyB:'album',KeyH:'help',KeyP:'photo',KeyN:'sound',KeyT:'time',KeyF:'drone',KeyG:'tuktuk',KeyI:'fps',KeyJ:'guide',KeyK:'faster',Escape:'escape'}
+const shortcuts={Digit1:'cat',Digit2:'sai',Digit3:'sri',Digit4:'drone',KeyV:'view',KeyC:'focus',KeyR:'call',KeyO:'friends',KeyE:'use',KeyM:'map',KeyB:'album',KeyH:'help',KeyP:'photo',KeyN:'sound',KeyT:'time',KeyF:'drone',KeyG:'tuktuk',KeyI:'fps',KeyJ:'guide',KeyK:'faster',KeyX:'pilot',Escape:'escape'}
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey) return
   if(!started)start()
@@ -727,11 +752,12 @@ for(let i=0;i<15&&buildings.pending;i++){
   buildings.more((lite?1100:2250)/15)
   await gate.part((i+1)/15)
 }
+let westward=false,wide=0
 let last=performance.now(),nearWater=null,waterCheck=0,active=0,hinted=false,offered=false,called=false,moored=false,showed=false
 const qa=query.has('inspect')?{scene,camera,kitten,granny:people.pair[0],people,crew,talk,canopy,quality,places,geo,old,traffic,drone,mini,meter,gate,collision,buildings,light,renderer,tiles,sky,keys,skin,hunt,port,satellite,ui,key,travel,arrive,audio,
   online:visitors,crowd:others, // online
   get elapsed(){return elapsed},get active(){return active},get mode(){return mode},
-  setHour,guide:lead,tours,film,way,sights,nets,view,become,call,lookFrom,trip,paws, face(angle){view.yaw=angle},
+  setHour,guide:lead,tours,chauffeur,film,way,sights,nets,view,become,call,lookFrom,trip,paws, face(angle){view.yaw=angle},
   setView(eye,target){start();mode='fixed';camera.position.set(...eye);camera.lookAt(...target)},
   walk(x,y,z,angle){start();mode='walk';waterCheck=0;kitten.setPosition(x,y,z,angle);if(angle!==undefined)view.yaw=angle},
   tick(ms=16.667){frame(last+ms)}, seek(t){elapsed=t;waterCheck=0},start}:null
@@ -809,7 +835,7 @@ function frame(now){
     prompt=null
     if(!ui.open){
       // A hand on the stick, and the player leads again. The way stays where it is.
-      if((input.x||input.z||input.jump||input.dash)&&!flying&&(lead.leads||tours.showing||film.on)){if(lead.leads||tours.showing)tours.pause();film.stop();sightUntil=0;ui.guide.caption(null)}
+      if((input.x||input.z||input.jump||input.dash)&&!flying&&(lead.leads||tours.showing||film.on)){if(lead.leads||tours.showing)chauffeur.yield();film.stop();sightUntil=0;ui.guide.caption(null)}
       if(mode==='walk'||mode==='roof'){lead.update(dt,mode);tours.update(dt)}
       if(sightUntil&&elapsed>sightUntil){sightUntil=0;film.stop();ui.guide.caption(null)}
       if(mode==='walk'){
@@ -853,7 +879,7 @@ function frame(now){
           prompt=truck?words.ride_skip:halting?words.drive.halting:traffic.mine?.kind==='boat'?words.drive.ashore:traffic.mine?.air?words.drive.land:traffic.mine?.kind==='plane'?words.drive.off:words.ride_off
         }
         if(mode==='walk')ridePose=null
-        else if(lead.leads)prompt=null
+        else if(lead.leads&&!tours.roams)prompt=null
       }else if(mode==='photo'){
         photo.update(dt,input,held('KeyE','PageUp')-held('KeyQ','PageDown')+Number(ui.touch.jump)-Number(ui.touch.lower))
       }else if(mode==='finale'){
@@ -906,7 +932,7 @@ function frame(now){
     const hand=mode==='roof'?traffic.mine:null
     audio.drive(hand&&!ui.open?{kind:hand.kind,speed:hand.speed,gas:drone.on?0:input.z,slide:hand.slide,lamps:hand.lamps,air:hand.air,thrust:hand.thrust}:null)
     audio.aircraft(port.sounds(camera.position,toTheRight.setFromMatrixColumn(camera.matrixWorld,0),elapsed))
-    ui.wheel(hand&&!drone.on?hand.kind:null)
+    ui.wheel(hand&&!drone.on?hand.kind:null);ui.pilot(drone.on?null:chauffeur.who)
     ui.prompt(prompt)
     ui.crew(drone.on?'drone':['sai','sri','cat'][crew.who],{view:view.high,dash:kitten.tired/DASH.rest,call:(callAt-elapsed)/CALL})
     ring.update(dt);paws.update(dt)
@@ -927,14 +953,14 @@ function frame(now){
     if(!ui.open)film.update(dt)
     if(elapsed>=barAt){
       barAt=elapsed+.15
-      const on=lead.on||tours.tour,p=tours.place;ui.guide.show(on&&mode!=='photo'&&mode!=='finale'&&mode!=='truck'?{name:nameOf(p),turn:lead.turn(),left:lead.left(),paused:lead.paused||tours.held,pace:lead.pace,tour:tours.number,showing:tours.showing,waiting:lead.red?'red':lead.stage==='call'?'call':lead.stage==='off'?'off':lead.leg&&!lead.leg.path?'thinking':null}:null)
+      const on=lead.on||tours.tour,p=tours.place;ui.guide.show(on&&mode!=='photo'&&mode!=='finale'&&mode!=='truck'?{name:nameOf(p),turn:lead.turn(),left:lead.left(),paused:lead.paused||tours.held,pace:lead.pace,tour:tours.number,roam:tours.roams,showing:tours.showing,waiting:lead.red?'red':lead.stage==='call'?'call':lead.stage==='off'?'off':lead.leg&&!lead.leg.path?'thinking':null}:null)
     }
     visitors.update();others.update(dt,visitors.near);mini.players=visitors.players // online
     ui.tick(now)
     if(!$('play').hidden){
       const eye=flying?drone.at:pos
       camera.getWorldDirection(facing)
-      const route=lead.route();mini.draw(now,flying?{route,x:eye.x,z:eye.z,view:Math.atan2(facing.x,facing.z),body:drone.yaw,span:clamp(170+drone.height*2.4,170,2600),
+      const route=lead.route();mini.draw(now,flying?{route,x:eye.x,z:eye.z,view:Math.atan2(facing.x,facing.z),body:drone.yaw,span:clamp(170+drone.height*2.4,170,4600),
         home:{x:pos.x,z:pos.z,yaw:kitten.yaw},flight:{height:drone.height,speed:drone.speed}}
         :{route,x:eye.x,z:eye.z,view:mode==='walk'?view.yaw:kitten.yaw,body:kitten.yaw,span:mode==='truck'?420:mode==='roof'?210+(hand?.air?170:0)+3*(hand?.kmh??0):130,friends:crew.feet})
     }
@@ -946,6 +972,12 @@ function frame(now){
   talk.update(dt,{place:nearby&&nearby.root&&nearby.pos.distanceTo(pos)<120?nearby.id:null,
     calm:started&&(riding||kitten.velocity.lengthSq()<6),hide:!started||ui.open||mode==='photo'||mode==='finale'||film.part>.5,aside:Boolean(riding)})
   document.body.classList.toggle('riding',mode==='truck'||mode==='roof')
+  // The faster the drone, the wider the view and the louder the wind.
+  const rushing=drone.on&&mode!=='photo'&&mode!=='finale'?drone.speed:0,goal=smooth((rushing-34)/(FAST-34))
+  audio.gale(ui.open?0:rushing)
+  // The ridge of the mountain comes into sight: its picture is fetched.
+  if(!westward&&started&&(camera.position.x<-5200||camera.position.y>420)){westward=true;bringWest().catch(e=>console.warn('west',e))}
+  if(goal||wide){wide=goal||wide>.002?wide+(goal-wide)*(1-Math.exp(-dt/.35)):0;if(mode!=='photo'){camera.fov=viewAngle(camera.aspect)*(1+.17*wide);camera.updateProjectionMatrix()}}
   const terrace=mode==='finale'||crew.mode==='bench'&&pos.distanceToSquared(people.placements.finale.bench)<9
   light.open(!started||drone.on||film.on?0:mode==='walk'?view.open:mode==='roof'&&traffic.mine&&rideCam?atWheel(rideCam.far):0)
   const tuk=riding&&traffic.mine?.kind==='tuktuk'?traffic.mine:null,deck=riding&&traffic.mine?.kind==='boat'?traffic.mine:null
@@ -999,7 +1031,7 @@ function drawWorld(now){
     if(p.ring) p.ring.position.y=p.pos.y+.15+.08*Math.sin(elapsed*2)
   }
   if(elapsed>toastUntil) $('toast').textContent=''
-  buildings.update(camera)
+  buildings.update(camera,light.u.day.value>.7&&satellite.photoOn.value>=1?6200:undefined)
   // Evening, night, early morning, day: how many of the lamps in the houses burn.
   const late=[1,.8,.3,0]
   buildings.material.userData.uniforms.houseOn.value=late[Math.floor(hour)]+(hour%1&&(late[Math.ceil(hour)]-late[Math.floor(hour)])*(hour%1))

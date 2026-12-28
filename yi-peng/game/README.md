@@ -23,7 +23,8 @@ Press a key or touch Start to walk from Tha Phae Gate. Collect five lanterns in 
 | From behind or from above | V. From above a click on the ground walks there |
 | Camera behind the hero | C |
 | Call. Paw prints show the way to the nearest missing lantern here, or to the red truck | R |
-| Lantern drone up and back | F or 4. WASD flies, Space up, Q down, E follows a car |
+| Lantern drone up and back | F or 4. WASD flies, Space up to 3,200 m, Q down, Shift 500 km/h, E follows a car. It climbs over houses and the mountain by itself |
+| In a car: drive yourself, or be driven round the town from one sight to the next | X |
 | Other players: how many, your name, go and see one | O |
 | Drive the car you are on | W, A, S, D: gas, steer, brake and back. Space is the hand brake, R the horn, E stops and gets off |
 | Tuk-tuk with nine lanterns | G calls it. W, A, S, D drive it, hold Space to rise, Q to come down, E to land |

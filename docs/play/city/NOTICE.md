@@ -32,7 +32,7 @@ repository laris-co/chiang-mai-traffic-wasm (OpenStreetMap and AIP Thailand). `t
 `places.json` and `paths.json` (places one can be taken to, footpaths and lanes of the old town) are derived from OpenStreetMap as well, read through the
 Overpass API on 28 December 2026, © OpenStreetMap contributors, ODbL 1.0. The sentences about the places are our own words; each names its source.
 
-`satellite.jpg`: contains modified Copernicus Sentinel data 2026 (Sentinel-2, scene S2A_47QMA_20261211_0_L2A of 11 December 2026, bands of visible
+`satellite.jpg` and `satellite-west.jpg`: contains modified Copernicus Sentinel data 2026 (Sentinel-2, scene S2A_47QMA_20261211_0_L2A of 11 December 2026, bands of visible
 light, cut out, brightened, as a JPEG; `satellite.json` says which square it covers). It may be used, changed and passed on by anybody, also for
 money, under the [legal notice on Copernicus Sentinel data](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice). Whoever
 passes it on keeps this notice and does not give the impression that the European Union or ESA endorses what is made with it. Neither of them made,

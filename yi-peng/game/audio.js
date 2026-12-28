@@ -879,6 +879,20 @@ class YiPengAudio {
     });
   }
 
+  // The wind of a fast flight: metres a second, 0 when nobody flies. Once a picture.
+  gale(speed) {
+    if (!this.started || !speed && !this.blow) return;
+    const { context } = this, now = context.currentTime;
+    if (!this.blow) {
+      const source = context.createBufferSource(), tone = context.createBiquadFilter(), out = context.createGain();
+      source.buffer = circle(context, ROAR); source.loop = true; tone.type = "bandpass"; tone.Q.value = .55; out.gain.value = 0;
+      source.connect(tone).connect(out).connect(this.band.seats[2]); source.start(now);
+      this.blow = { out: out.gain, tone: tone.frequency, rate: source.playbackRate };
+    }
+    const fast = Math.min(1, Math.max(0, speed - 6) / 134);
+    this.blow.out.setTargetAtTime(.13 * fast ** 1.4, now, .18); this.blow.tone.setTargetAtTime(240 + 1250 * fast, now, .2); this.blow.rate.setTargetAtTime(.8 + .7 * fast, now, .2);
+  }
+
   honk(kind = "car") {
     if (!this.started || !this.enabled) return;
     const now = this.context.currentTime, pitch = { car: 1, songthaew: .88, truck: .6, bus: .66, tuktuk: 1.5, scooter: 1.32 }[kind] ?? 1;

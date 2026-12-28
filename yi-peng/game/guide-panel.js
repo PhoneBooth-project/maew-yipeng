@@ -70,9 +70,9 @@ export function guideView(words,ask,tools,touchscreen,captions){
     const {turn,left,paused,pace,tour,name}=state
     set('d',ARROWS[state.showing?'end':turn?.kind]??ARROWS.end,v=>path.setAttribute('d',v))
     set('text',paused&&!turn?w.waits.replace('{p}',name):state.showing?w.here.replace('{p}',name):state.waiting?w[state.waiting]:sentence(turn,name,w),v=>text.textContent=v)
-    set('sub',[paused?w.you_lead:'',tour?w.stop_of.replace('{i}',tour.i).replace('{n}',tour.n)+(state.showing||paused?'':' '+name):'',left&&!state.showing?w.left.replace('{m}',metres(left.metres,w)).replace('{n}',minutes(left.seconds)):''].filter(Boolean).join('  ·  '),v=>sub.textContent=v)
+    set('sub',[paused?w.you_lead:'',tour?w.stop_of.replace('{i}',tour.i).replace('{n}',tour.n)+(state.showing||paused?'':' '+name):state.roam&&!state.showing&&!paused?w.to.replace('{p}',name):'',left&&!state.showing?w.left.replace('{m}',metres(left.metres,w)).replace('{n}',minutes(left.seconds)):''].filter(Boolean).join('  ·  '),v=>sub.textContent=v)
     set('pace',pace,v=>{faster.textContent=w.pace.replace('{n}',v);faster.classList.toggle('on',v>1);faster.title=w.faster})
-    set('paused',paused?2:state.showing?1:0,v=>{on.hidden=v<2;faster.hidden=v>0});set('tour',Boolean(tour),v=>skip.hidden=!v);set('far',!paused&&!state.showing&&(left?.metres??0)>1500,v=>there.hidden=!v)
+    set('paused',paused?2:state.showing?1:0,v=>{on.hidden=v<2;faster.hidden=v>0});set('tour',Boolean(tour||state.roam),v=>skip.hidden=!v);set('far',!paused&&!state.showing&&(left?.metres??0)>1500,v=>there.hidden=!v)
   }
   // Under a sight: who speaks, and one sentence that is true.
   function caption(p,face='sai'){

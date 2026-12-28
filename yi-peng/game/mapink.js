@@ -77,7 +77,7 @@ export function mapInk(city,houses,geo,coast,extra=null){
 
   // The slopes of Doi Suthep, one point every 40 m, with light from the north-west as on every map: made once, when first needed.
   let slopes
-  const S=40,HX=-9200,HZ=-8600,HW=404,HH=392
+  const S=40,HX=-16000,HZ=-9400,HW=574,HH=412
   function hills(){
     if(slopes)return slopes
     const c=document.createElement('canvas');c.width=HW;c.height=HH
@@ -234,7 +234,7 @@ export function mapInk(city,houses,geo,coast,extra=null){
 
 // The town from above, 10 metres a pixel (Sentinel-2, box in metres of the game). From close up that would only be a blur: there
 // our own houses take its colours and lie over it, with a shadow, and the streets with them.
-export function photo(image,[bx0,bz0,bx1,bz1]){
+export function photo(image,[bx0,bz0,bx1,bz1],west=null){
   const small=document.createElement('canvas');small.width=image.width;small.height=image.height
   const s=small.getContext('2d',{willReadFrequently:true});s.drawImage(image,0,0)
   const W=small.width,H=small.height,sheet=s.getImageData(0,0,W,H),data=sheet.data
@@ -274,6 +274,8 @@ export function photo(image,[bx0,bz0,bx1,bz1]){
     const px=1/c,over=smooth((c-.13)/.36),shades=c<.36?24:c<.8?12:6,step=v=>min(250,Math.round(v/shades)*shades)
     g.fillStyle='#5a6a55';g.fillRect(x0,z0,x1-x0,z1-z0)
     g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high'
+    // west: {image, box}, the coarser picture that goes on behind the ridge.
+    if(west&&x0<bx0){const [a,b,d,e]=west.box;g.drawImage(west.image,a,b,d-a,e-b)}
     g.drawImage(small,bx0,bz0,bx1-bx0,bz1-bz0)
     if(over>.02){
       g.globalAlpha=over
