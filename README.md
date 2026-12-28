@@ -2,7 +2,9 @@
 
 A small Siamese kitten and two grannies in Chiang Mai on the night of the lanterns. A game for the browser, its landing page, its music and its film.
 
-**Play: https://phonebooth-project.github.io/maew-yipeng/play/** or https://maew-yipeng.pages.dev/play/ · landing page: https://phonebooth-project.github.io/maew-yipeng/ · make the kitten yourself: https://phonebooth-project.github.io/maew-yipeng/lesson/
+**Play: https://maew-yipeng.pages.dev/play/** · landing page: https://maew-yipeng.pages.dev/ · make the kitten yourself: https://maew-yipeng.pages.dev/lesson/
+
+The same site also stands at https://phonebooth-project.github.io/maew-yipeng/ (GitHub Pages, straight from `docs/`).
 
 Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, take a small aircraft from the airport, row a scorpion-tail boat down the River Ping, send up a drone, find thirty lanterns in six places. The city is the real one: 136,220 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
 

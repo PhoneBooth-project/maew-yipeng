@@ -9,7 +9,7 @@ from pathlib import Path
 
 from serve import ALLOWED, ROOT, start_files
 
-SITE = "https://phonebooth-project.github.io/maew-yipeng/"
+SITE = "https://maew-yipeng.pages.dev/"
 RULES = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
          "style-src 'self' 'unsafe-inline'; connect-src 'self' blob:")
 

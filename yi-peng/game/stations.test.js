@@ -5,8 +5,9 @@ import {ARM,EYE,NOSE,SIZE,createStations,dustShape,floodShape} from './stations.
 import {places} from '../city/places.json'
 
 const {geo,collision}=bareCity(),mine=places.filter(p=>p.kind==='flood'||p.kind==='dust')
-// No page here: a canvas that swallows everything.
-const pen=new Proxy({},{get:()=>()=>{},set:()=>true});globalThis.document??={createElement:()=>({getContext:()=>pen})}
+// No page here: a canvas that swallows everything, only for as long as the stations are made. Other tests ask whether there is a page.
+const pen=new Proxy({},{get:()=>()=>{},set:()=>true})
+function made(){const was=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>pen})};try{return createStations(new Scene(),places)}finally{globalThis.document=was}}
 
 describe('the stations of FloodBoy and DustBoy',()=>{
   test('stand where the real ones do: the arm over water, the box in the open, none on a road or in a house',()=>{
@@ -24,7 +25,7 @@ describe('the stations of FloodBoy and DustBoy',()=>{
     const dust=dustShape();dust.computeBoundingBox();expect(NOSE*SIZE).toBeCloseTo(1.5);expect(dust.boundingBox.max.y*SIZE).toBeLessThan(2.1)
   })
   test('is told about when somebody comes, not again and again, and is only drawn near by',()=>{
-    const s=createStations(new Scene(),places),[a,b]=mine,at=p=>({x:p.at[0]+2,z:p.at[1]+1})
+    const s=made(),[a,b]=mine,at=p=>({x:p.at[0]+2,z:p.at[1]+1})
     expect(s.list).toHaveLength(mine.length);expect(s.posts).toHaveLength(mine.length)
     expect(s.news({x:0,z:-900},10)).toBeNull();expect(s.news(at(a),20)?.id).toBe(a.id);expect(s.news(at(a),40)).toBeNull();expect(s.news(at(b),24)).toBeNull();expect(s.news(at(b),60)?.id).toBe(b.id);expect(s.news(at(a),190)?.id).toBe(a.id)
     s.update({position:{x:a.at[0]+300,z:a.at[1]}});expect(s.group.visible).toBe(true);s.update({position:{x:9000,z:-9000}});expect(s.group.visible).toBe(false);s.dispose()
