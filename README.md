@@ -4,6 +4,8 @@ A small Siamese kitten and two grannies in Chiang Mai on the night of the lanter
 
 **Play: https://maew-yipeng.pages.dev/play/** · landing page: https://maew-yipeng.pages.dev/ · make the kitten yourself: https://maew-yipeng.pages.dev/lesson/
 
+**The book: how the real town became a game** (Thai, 297 pages, free): [PDF](https://drive.google.com/file/d/1tvR1JTZsG7PLd9RgzeiOK2JhVJJfNv3B/view) · **หนังสือวิธีทำเกมนี้ 297 หน้า อ่านฟรี**
+
 The same site also stands at https://phonebooth-project.github.io/maew-yipeng/ (GitHub Pages, straight from `docs/`).
 
 Walk as the kitten or as a granny, drive any car, fly over the roofs in a tuk-tuk under nine lanterns, take a small aircraft from the airport, row a scorpion-tail boat down the River Ping, send up a drone, find thirty lanterns in six places. The city is the real one: 136,220 houses with heights, every street, the moat and the River Ping from open map data. Five places are modelled in Blender at their true spots; the sixth, a sea, is a dream.
